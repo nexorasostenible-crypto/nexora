@@ -156,3 +156,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .achievement-card.earned small{color:var(--shine)}
 .achievement-card p{margin:5px 0 0;font-size:13px}
 .achievement-pills li{display:inline-flex;gap:5px;align-items:center;padding:3px 8px;color:#f5c69f;border:1px solid #a77152;border-radius:15px;font-size:12px}
+.ecosystem-demo-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px;margin-bottom:20px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(125deg,#39261e,#211817)}
+.ecosystem-demo-card h2{margin:4px 0}
+.ecosystem-demo-card p{margin:0}
+.ecosystem-demo-card a{text-decoration:none;white-space:nowrap}

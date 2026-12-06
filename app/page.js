@@ -433,6 +433,14 @@ export default function Home() {
             {authNotice && <p role="status">{authNotice}</p>}
           </div>}
           {!portalId && !organization && <div className="organizations-index">
+            <section className="ecosystem-demo-card" aria-labelledby="hotel-demo-title">
+              <div>
+                <span className="mode">Espacio de demostración</span>
+                <h2 id="hotel-demo-title">Hotel Bahía Circular</h2>
+                <p>Recorre un proyecto de ejemplo con su plan, aliado, simulación y seguimiento.</p>
+              </div>
+              <a className="primary" href={`/?portal=${hotelDemoId}`}>Abrir hotel de prueba <ArrowRight size={17} /></a>
+            </section>
             <div className="section-heading"><h2>Organizaciones y espacios</h2>
               <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>
             </div>
