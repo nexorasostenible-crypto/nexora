@@ -104,7 +104,7 @@ export function ScenarioHistory({ scenarios = [], onReuse }) {
         <caption>Comparación de estimaciones mensuales</caption>
         <thead><tr><th scope="col">Resultado</th>{compared.map(item => <th scope="col" key={item.id}>Escenario {scenarios.indexOf(item) + 1}</th>)}</tr></thead>
         <tbody>
-          <tr><th scope="row">Material aprovechado</th>{compared.map(item => <td key={item.id}>{amounts.format(item.estimate.recovered)} kg</td>)}</tr>
+          <tr><th scope="row">Recurso aprovechado (ver unidad)</th>{compared.map(item => <td key={item.id}>{amounts.format(item.estimate.recovered)} {item.scenario?.unit || 'kg'}</td>)}</tr>
           <tr><th scope="row">Dinero disponible</th>{compared.map(item => <td key={item.id}>{pesos.format(item.estimate.net)}</td>)}</tr>
           <tr><th scope="row">Personas participantes</th>{compared.map(item => <td key={item.id}>{amounts.format(item.estimate.participants)}</td>)}</tr>
         </tbody>
