@@ -47,7 +47,7 @@ export default function AssistantChat({ organization, project, space }) {
         goal: organization?.environmentalGoal,
         challenge: project?.challenge,
         plan: project?.actionPlan || project?.solution?.title,
-        progress: latest ? `${latest.actual} de ${latest.target} kg en el registro de ${latest.date}` : undefined,
+        progress: latest ? `${latest.actual} de ${latest.target} ${latest.unit || 'kg'} en el registro de ${latest.date}` : undefined,
       };
       const response = await fetch('/api/asistente', {
         method: 'POST',
