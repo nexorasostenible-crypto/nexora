@@ -9,6 +9,7 @@ import { project } from '../lib/motor.mjs';
 import { getSupabase } from '../lib/supabase';
 import { emptyScenario, latestRevisions } from '../lib/ecosystems';
 import { useEcosystems } from '../lib/use-ecosystems';
+import Connections from './connections';
 
 const functions = [
   ['Buscar', Search, 'Interpreta tu desafío'],
@@ -81,6 +82,28 @@ export default function Home() {
   function saveInitiative(changes) {
     const { id, savedAt, syncedTo, synced, ...snapshot } = active;
     save({ ...snapshot, ...changes });
+  }
+
+  function updateConnectionDraft(key, changes) {
+    update(previous => {
+      const drafts = previous.connectionDrafts?.[active.initiativeId] || {};
+      return { ...previous, connectionDrafts: {
+        ...previous.connectionDrafts, [active.initiativeId]: { ...drafts, [key]: { ...drafts[key], ...changes } },
+      } };
+    });
+  }
+
+  function saveConnection(connection, draftKey) {
+    const connections = active.connections || [];
+    const next = connections.some(item => item.id === connection.id)
+      ? connections.map(item => item.id === connection.id ? connection : item)
+      : [...connections, connection];
+    saveInitiative({ connections: next });
+    update(previous => {
+      const drafts = { ...previous.connectionDrafts?.[active.initiativeId] };
+      delete drafts[draftKey];
+      return { ...previous, connectionDrafts: { ...previous.connectionDrafts, [active.initiativeId]: drafts } };
+    });
   }
 
   function openInitiative(item) {
@@ -296,7 +319,7 @@ export default function Home() {
           {initiatives.length === 0 && <p>El primer desafío analizado aparecerá aquí.</p>}
           <div className="result-grid">{initiatives.map(item => <article key={item.initiativeId}>
             <h3>{item.challenge}</h3>
-            <p>{item.solution?.title || 'Sin solución elegida'} · {item.simulations?.length || 0} simulaciones</p>
+            <p>{item.solution?.title || 'Sin solución elegida'} · {item.simulations?.length || 0} simulaciones · {item.connections?.length || 0} aliados</p>
             <small>{item.synced || item.syncedTo === userId && userId ? 'Respaldada en Supabase' : 'Copia en este navegador'}</small>
             <p><button className="primary" onClick={() => openInitiative(item)}>Retomar iniciativa <ArrowRight size={17} /></button></p>
             {revisions.filter(revision => revision.initiativeId === item.initiativeId).length > 1 && <details><summary>Historial de versiones</summary><ul>
@@ -310,7 +333,7 @@ export default function Home() {
                       planDrafts: { ...previous.planDrafts, [item.initiativeId]: snapshot.actionPlan },
                       scenarioDrafts: { ...previous.scenarioDrafts, [item.initiativeId]: snapshot.scenario },
                     }));
-                    save({ ...snapshot, simulations: item.simulations });
+                    save({ ...snapshot, simulations: item.simulations, connections: item.connections });
                     go('Generar');
                   }}>Recuperar como nueva versión</button>
                 </details></li>)}
@@ -338,7 +361,9 @@ export default function Home() {
                 }} /></label>
               <button className="primary">Guardar plan</button>
             </form>}
-            {view !== 'Generar' && <><h2>Perfiles de colaboración</h2><p>Perfiles sugeridos para explorar y verificar en tu territorio.</p><ul>{result.partners.map((partner, index) => <li key={index}>{partner}</li>)}</ul></>}
+            {view === 'Conectar' && <Connections key={active.initiativeId} initiative={active}
+              drafts={workspace.connectionDrafts?.[active.initiativeId] || {}}
+              updateDraft={updateConnectionDraft} saveConnection={saveConnection} />}
             <button className="primary" onClick={() => go(view === 'Generar' ? 'Conectar' : 'Simular')}>{view === 'Generar' ? 'Explorar aliados' : 'Simular impacto'} <ArrowRight size={18} /></button>
           </div> : <div className="panel"><p>Describe un desafío para construir tu ecosistema de oportunidades.</p><button className="primary" onClick={() => go('Buscar')}>Buscar un desafío <ArrowRight size={18} /></button></div>)}
         {view === 'Simular' && <div className="panel">

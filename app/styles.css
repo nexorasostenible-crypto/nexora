@@ -96,3 +96,15 @@ blockquote{margin:12px 0 18px;border-left:3px solid var(--copper);padding:8px 13
 .section-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
 .section-heading h2{margin:0}
 details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
+.connections>section+section{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
+.connection-profiles,.connection-actions{display:flex;flex-wrap:wrap;gap:10px}
+.connection-profiles button,.connection-filter{display:inline-flex;align-items:center;gap:8px}
+.connection-wide{grid-column:1/-1}
+.fields select{width:100%;min-width:0;border:1px solid #84624d;border-radius:8px;padding:10px;background:#191515;color:var(--ivory);font:inherit}
+.environment-review{padding:14px;border:1px solid var(--line);border-radius:12px}
+.environment-review p{margin-top:10px}
+.environment-review a{color:var(--shine)}
+.connection-actions{margin:16px 0}
+.connections dd{margin:2px 0 10px;color:var(--light)}
+.connections dt{font-weight:650}
+.connections details+button{margin-top:12px}
