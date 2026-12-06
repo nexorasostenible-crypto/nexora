@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ArrowRight, Building2, ChartNoAxesCombined, ClipboardList, GraduationCap, Handshake, Leaf, Activity, Sun, Waves } from 'lucide-react';
 
 const kinds = ['Empresa', 'Emprendimiento', 'Escuela o colegio', 'Hostal u hotel', 'Hogar o vivienda', 'Fundación o asociación', 'Otra organización'];
-const initial = { name: '', type: kinds[0], location: '', representative: '', email: '', website: '', cover: '', emblem: '', environmentalGoal: '' };
+const initial = { name: '', type: kinds[0], location: '', representative: '', email: '', website: '', cover: '', emblem: '', environmentalGoal: '', activity: '', resources: '', constraints: '' };
 
 async function resizeImage(file, emblem) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
@@ -83,8 +83,15 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
       <label>Tipo de organización o espacio<select name="type" value={fields.type} onChange={change} required>
         {kinds.map(kind => <option key={kind}>{kind}</option>)}
       </select></label>
-      <label>Ciudad o ubicación<input name="location" value={fields.location} onChange={change} maxLength={150} /></label>
+      <label>Municipio, departamento y ubicación<input name="location" value={fields.location} onChange={change} maxLength={150} /></label>
       <label>Enlace de su sitio web (opcional)<input name="website" type="url" value={fields.website} onChange={change} maxLength={300} placeholder="https://…" /></label>
+    </div>
+    <h3>Contexto operativo y territorial</h3>
+    <p>Estos datos permiten adaptar las soluciones a tu realidad. No incluyas información personal ni confidencial.</p>
+    <div className="fields">
+      <label>Actividad, procesos y escala<textarea name="activity" value={fields.activity} onChange={change} maxLength={1000} placeholder="Actividad principal, tamaño, población atendida, entorno rural o urbano" /></label>
+      <label>Recursos disponibles<textarea name="resources" value={fields.resources} onChange={change} maxLength={1000} placeholder="Personal, infraestructura, materiales, presupuesto disponible" /></label>
+      <label>Restricciones y condiciones locales<textarea name="constraints" value={fields.constraints} onChange={change} maxLength={1000} placeholder="Acceso a servicios, transporte, clima observado, horarios, límites técnicos o financieros" /></label>
     </div>
     <h3>Representante legal o persona responsable</h3>
     <p>Estos datos son para la administración del registro.</p>
