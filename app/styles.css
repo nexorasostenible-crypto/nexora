@@ -218,3 +218,15 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .module-progress strong{font-size:21px}
 .module-progress progress{width:100%;accent-color:var(--copper)}
 @media(max-width:540px){.module-banner{min-height:105px}.module-illustration{width:55px;height:55px}.module-illustration svg{width:36px;height:36px}.module-option-grid{grid-template-columns:1fr}}
+.pooling-rows{display:grid;gap:8px;margin-top:12px}
+.pooling-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:8px}
+.pooling-row label{display:grid;gap:5px;color:var(--light)}
+.pooling-row input{background:#191515;border:1px solid #84624d;border-radius:8px;color:var(--ivory);font:inherit;padding:9px;width:100%;min-width:0}
+.pooling-row button{min-height:40px}
+.pooling-tool .fields{align-items:end}
+.pooling-tool .fields button{display:inline-flex;align-items:center;gap:5px}
+.pooling-result{padding:12px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(125deg,#35251d,#211916)}
+.pooling-result>strong{color:var(--shine)}
+.pooling-result p,.pooling-hint{margin:4px 0 0}
+.pooling-tool .pooling-hint{margin:0 0 9px;font-size:13px}
+.assign-project select{min-width:0;width:100%}

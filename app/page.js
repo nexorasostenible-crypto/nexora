@@ -10,6 +10,7 @@ import { getSupabase } from '../lib/supabase';
 import { emptyScenario, latestRevisions } from '../lib/ecosystems';
 import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
+import PoolingTool from './pooling-tool';
 import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
 import { PortalNavigation, PortalProgress } from './portal-navigation';
@@ -564,6 +565,12 @@ export default function Home() {
           </details>}
           </>}
         </section>}
+        {view === 'Conectar' && <PoolingTool key={active?.initiativeId || 'general'}
+          draft={active ? workspace.poolingDrafts?.[active.initiativeId] : workspace.generalPooling}
+          saved={active?.pooling} onSave={active ? data => saveInitiative({ pooling: data }) : undefined}
+          onChange={data => update(previous => active ? {
+            ...previous, poolingDrafts: { ...previous.poolingDrafts, [active.initiativeId]: data },
+          } : { ...previous, generalPooling: data })} />}
         {['Generar', 'Conectar'].includes(view) && (result ?
           <div className="panel"><blockquote>{submitted}</blockquote>
             {view === 'Conectar' && <div className="module-jumps">
