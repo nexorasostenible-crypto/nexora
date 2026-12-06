@@ -92,7 +92,7 @@ export default function Home() {
     setAuthNotice('');
     try {
       const { error } = await cloud.auth.signInWithOtp({
-        email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+        email, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
       });
       setAuthNotice(error ? 'No se pudo enviar el acceso. Verifica que ese correo esté habilitado.' : 'Revisa tu correo para abrir el enlace de acceso.');
     } finally {
