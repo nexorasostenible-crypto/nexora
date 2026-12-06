@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronLeft, ChevronRight, CircleHelp,
-  Globe2, House, Layers3, Leaf, Network, Search, Users,
+  Globe2, House, Layers3, Leaf, Network, Search, Users, Trash2,
 } from 'lucide-react';
 import { project } from '../lib/motor.mjs';
 import LegalNotice, { legalVersion } from './legal-notice';
@@ -112,7 +112,8 @@ export default function Home() {
   const [recentDeletion, setRecentDeletion] = useState(null);
   const [trashNotice, setTrashNotice] = useState('');
   const allSaved = latestRevisions(revisions);
-  const organizations = allSaved.filter(item => item.kind === 'organization');
+  const organizations = allSaved.filter(item => item.kind === 'organization' && !item.inTrash);
+  const trashedOrganizations = allSaved.filter(item => item.kind === 'organization' && item.inTrash);
   const isHotelDemo = portalId === hotelDemoId;
   const scopedId = portalId || (showEcosystemIndex ? null : workspace.organizationId) || null;
   const organization = organizations.find(item => item.initiativeId === scopedId);
@@ -172,7 +173,7 @@ export default function Home() {
     const savedAt = new Date(Math.max(Date.now(), latestTime + 1)).toISOString();
     save({ initiativeId: item.initiativeId, visibility }, { activate: false, savedAt });
     setPendingTrash(null);
-    setTrashNotice(visibility === 'trashed' ? 'Proyecto movido a la papelera.' : 'Proyecto restaurado.');
+    setTrashNotice(item.kind === 'organization' ? (visibility === 'trashed' ? 'Ecosistema movido a la papelera.' : 'Ecosistema restaurado.') : (visibility === 'trashed' ? 'Proyecto movido a la papelera.' : 'Proyecto restaurado.'));
   }
 
   function openOrganization(id) {
@@ -530,10 +531,15 @@ export default function Home() {
               <OrganizationCard demo href={`/?portal=${hotelDemoId}`}
                 space={{ name: 'Hotel Bahía Circular', location: 'Cartagena, Bolívar', cover: '/cartagena.webp' }} />
               {organizations.map(item =>
-                <OrganizationCard key={item.initiativeId} space={item.organization}
+                <div key={item.initiativeId} style={{minWidth:0,position:'relative'}}>
+                <OrganizationCard space={item.organization}
                   projectCount={allSaved.filter(record => record.organizationId === item.initiativeId && !record.inTrash).length}
-                  onOpen={() => openOrganization(item.initiativeId)} />)}
+                  onOpen={() => openOrganization(item.initiativeId)} />
+                <button className="secondary" style={{marginTop:8,display:'inline-flex',alignItems:'center',gap:6}} aria-label={'Eliminar '+item.organization.name} onClick={()=>setPendingTrash(item.initiativeId)}><Trash2 size={15}/> Eliminar</button>
+                {pendingTrash===item.initiativeId && <div className="trash-confirmation"><p>¿Mover {item.organization.name} a la papelera? Sus proyectos se conservarán.</p><button className="secondary" onClick={()=>setProjectVisibility(item,'trashed')}>Mover a la papelera</button><button className="secondary" onClick={()=>setPendingTrash(null)}>Cancelar</button></div>}
+                </div>)}
             </div>
+            {trashedOrganizations.length>0 && <details className="project-trash"><summary>Papelera de ecosistemas ({trashedOrganizations.length})</summary>{trashedOrganizations.map(item=><div key={item.initiativeId} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:12}}><strong>{item.organization.name}</strong><button className="secondary" onClick={()=>setProjectVisibility(item,'active')}>Restaurar</button></div>)}</details>}
             {!organizations.length && <p>Crea un espacio para un negocio, una escuela, un hogar u otra organización.</p>}
           </div>}
           {organizationForm && !portalId && legalAccepted && <OrganizationForm key={organizationForm === 'new' ? 'new' : organizationForm.initiativeId}
