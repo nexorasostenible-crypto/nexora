@@ -4,7 +4,7 @@ export const legalVersion='2026-12-draft-1';
 export default function LegalNotice({session,cloud,accepted,onAccepted}){
  const [open,setOpen]=useState(false),[terms,setTerms]=useState(false),[privacy,setPrivacy]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const required=Boolean(session&&!accepted);
- async function accept(){setBusy(true);setError('');try{const {data,error}=await cloud.auth.updateUser({data:{nexora_legal:{version:legalVersion,terms:true,privacy:true,accepted_at:new Date().toISOString()}}});if(error)throw error;onAccepted(data.user.id);}catch(e){setError(e.message||'No se pudo registrar');}finally{setBusy(false);}}
+ async function accept(){setBusy(true);setError('');try{const {error}=await cloud.from('legal_acceptances').insert({version:legalVersion,terms:true,privacy:true});if(error&&error.code!=='23505')throw error;onAccepted(session.user.id);}catch(e){setError(e.message||'No se pudo registrar');}finally{setBusy(false);}}
  return <><button className="secondary" type="button" onClick={()=>setOpen(true)}>Privacidad y condiciones legales</button>
  {(open||required)&&<div role="dialog" aria-modal="true" aria-label="Privacidad y condiciones legales" style={{position:'fixed',inset:0,zIndex:9999,background:'#000b',display:'grid',placeItems:'center',padding:12}}><section className="panel" style={{width:'min(560px,100%)',maxHeight:'90dvh',overflow:'auto'}}>
  <h2 style={{marginTop:0,fontSize:"1.25rem"}}>Privacidad y condiciones legales</h2><p>Versión preliminar de pruebas · {legalVersion}. No introducir datos personales reales hasta que se publique la política definitiva.</p>
