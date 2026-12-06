@@ -1,0 +1,163 @@
+'use client';
+
+import { useState } from 'react';
+import { Building2, ChartNoAxesCombined, ClipboardList, Handshake, Leaf, Activity } from 'lucide-react';
+
+const kinds = ['Empresa', 'Emprendimiento', 'Escuela o colegio', 'Hostal u hotel', 'Hogar o vivienda', 'Fundación o asociación', 'Otra organización'];
+const initial = { name: '', type: kinds[0], location: '', representative: '', email: '', website: '', cover: '', emblem: '', environmentalGoal: '' };
+
+async function resizeImage(file, emblem) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+    throw new Error('Usa JPG, PNG o WebP, hasta 8 MB.');
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const size = emblem ? 240 : 1280;
+    const ratio = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+    canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const result = canvas.toDataURL('image/webp', .75);
+    if (!result.startsWith('data:image/webp;base64,') || result.length > 300000) throw new Error('La imagen es muy pesada. Prueba con una más pequeña.');
+    return result;
+  } finally {
+    bitmap.close();
+  }
+}
+
+export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, allowDocument }) {
+  const fields = { ...initial, ...current?.organization, ...draft };
+  const [documentNumber, setDocumentNumber] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(0);
+
+  function change(event) {
+    const { name, value } = event.target;
+    onDraft({ [name]: value });
+  }
+
+  async function image(event, key) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setUploading(value => value + 1);
+    try {
+      const data = await resizeImage(file, key === 'emblem');
+      onDraft({ [key]: data });
+    } catch (failure) {
+      setError(failure.message || 'No se pudo abrir la imagen.');
+    } finally {
+      setUploading(value => value - 1);
+    }
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    const data = Object.fromEntries(Object.keys(initial).map(key => [key, fields[key].trim()]));
+    if (!data.name) {
+      setError('Escribe el nombre de la organización o del hogar.');
+      return;
+    }
+    if (data.website && !/^https?:\/\//i.test(data.website)) {
+      setError('El enlace del sitio web debe empezar por https:// o http://.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await onSave(data, documentNumber.trim());
+    } catch (failure) {
+      setError(failure.message || 'No se pudo guardar la ficha.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <form className="organization-form" onSubmit={submit}>
+    <h2>{current ? 'Editar organización o espacio' : 'Registrar organización o espacio'}</h2>
+    <p>Solo el nombre y el tipo son obligatorios. Puedes completar los demás datos más adelante.</p>
+    <div className="fields">
+      <label>Nombre<input name="name" value={fields.name} onChange={change} maxLength={150} required /></label>
+      <label>Tipo de organización o espacio<select name="type" value={fields.type} onChange={change} required>
+        {kinds.map(kind => <option key={kind}>{kind}</option>)}
+      </select></label>
+      <label>Ciudad o ubicación<input name="location" value={fields.location} onChange={change} maxLength={150} /></label>
+      <label>Enlace de su sitio web (opcional)<input name="website" type="url" value={fields.website} onChange={change} maxLength={300} placeholder="https://…" /></label>
+    </div>
+    <h3>Representante legal o persona responsable</h3>
+    <p>Estos datos son para la administración del registro.</p>
+    <div className="fields">
+      <label>Nombre del representante legal o responsable<input name="representative" value={fields.representative} onChange={change} maxLength={150} /></label>
+      <label>Correo del representante legal o responsable<input name="email" type="email" value={fields.email} onChange={change} maxLength={254} /></label>
+      <label>Cédula del representante legal (opcional)<input type="password" autoComplete="off" inputMode="numeric" value={documentNumber} maxLength={30}
+        disabled={!allowDocument} onChange={event => setDocumentNumber(event.target.value)} /></label>
+    </div>
+    {!allowDocument && <small>Inicia sesión para guardar la cédula de forma privada. Puedes registrar el espacio sin ella.</small>}
+    {current && allowDocument && <small>Para cambiar la cédula, escribe la nueva. Si dejas el campo vacío, se conserva la registrada.</small>}
+    <h3>Imagen del portal</h3>
+    <div className="fields">
+      {[['cover', 'Imagen de portada'], ['emblem', 'Logo, escudo o imagen de la organización']].map(([key, label]) => <div key={key}>
+        <label>{label} (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void image(event, key)} /></label>
+        {fields[key] && <div className="organization-image-preview"><img src={fields[key]} alt={label} />
+          <button className="secondary" type="button" onClick={() => onDraft({ [key]: '' })}>Quitar imagen</button>
+        </div>}
+      </div>)}
+      <label>Meta ambiental (opcional)<textarea name="environmentalGoal" maxLength={1000} value={fields.environmentalGoal} onChange={change} placeholder="Ej. Reducir los restos de comida que van a la basura." /></label>
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+    <div className="project-actions">
+      <button className="primary" disabled={busy || uploading > 0}>{busy ? 'Guardando…' : uploading ? 'Preparando imagen…' : 'Guardar organización'}</button>
+      <button className="secondary" type="button" onClick={onCancel}>Cancelar</button>
+    </div>
+  </form>;
+}
+
+export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, standalone }) {
+  const [copied, setCopied] = useState(false);
+  const { organization: space } = item;
+  const allies = projects.reduce((sum, project) => sum + (project.connections?.length || 0), 0);
+  const simulations = projects.reduce((sum, project) => sum + (project.simulations?.length || 0), 0);
+  const progress = projects.reduce((sum, project) => sum + (project.progress?.length || 0), 0);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(portalLink);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return <section className="organization-portal">
+    <div className="organization-cover">
+      {space.cover && <img className="organization-cover-image" src={space.cover} alt="" />}
+      <div className="organization-identity">
+        <div className="organization-emblem">{space.emblem ? <img src={space.emblem} alt={`Identidad de ${space.name}`} /> : <Building2 size={31} aria-hidden="true" />}</div>
+        <div><h2>{space.name}</h2><p>{[space.type, space.location].filter(Boolean).join(' · ')}</p></div>
+      </div>
+    </div>
+    <div className="project-actions">
+      <button className="primary" onClick={onNew}>Registrar una necesidad</button>
+      {!standalone && <button className="secondary" onClick={onEdit}>Editar ficha e imágenes</button>}
+      {space.website && <a href={space.website} target="_blank" rel="noreferrer">Sitio web</a>}
+    </div>
+    {!standalone && <details>
+      <summary>Enlace al portal</summary>
+      <div className="fields">
+        <label>Enlace directo<input readOnly value={portalLink} onFocus={event => event.target.select()} /></label>
+        <button className="secondary" onClick={copy}>{copied ? 'Enlace copiado' : 'Copiar enlace'}</button>
+        <a href={portalLink} target="_blank" rel="noreferrer">Abrir portal</a>
+      </div>
+      <p>Este enlace abre el espacio con acceso de administración. El acceso para miembros de la organización se habilitará con invitaciones.</p>
+    </details>}
+    <div className="organization-metrics">
+      <div><ClipboardList size={20} /><strong>{projects.length}</strong><span>Necesidades</span></div>
+      <div><Handshake size={20} /><strong>{allies}</strong><span>Aliados</span></div>
+      <div><ChartNoAxesCombined size={20} /><strong>{simulations}</strong><span>Simulaciones</span></div>
+      <div><Activity size={20} /><strong>{progress}</strong><span>Avances</span></div>
+    </div>
+    {space.environmentalGoal && <p className="organization-goal"><Leaf size={19} aria-hidden="true" /><span><strong>Meta ambiental.</strong> {space.environmentalGoal}</span></p>}
+  </section>;
+}

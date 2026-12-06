@@ -10,6 +10,7 @@ import { getSupabase } from '../lib/supabase';
 import { emptyScenario, latestRevisions } from '../lib/ecosystems';
 import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
+import { OrganizationForm, OrganizationPortal } from './organizations';
 
 const functions = [
   ['Buscar', Search, 'Cuéntanos qué quieres mejorar'],
@@ -33,6 +34,15 @@ function Mark({ small = false }) {
 
 export default function Home() {
   const [view, setView] = useState('Inicio');
+  const [portalId, setPortalId] = useState(null);
+  const [organizationForm, setOrganizationForm] = useState(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('portal');
+    if (id && /^[a-f\d-]{36}$/i.test(id)) {
+      setPortalId(id);
+      setView('Mi ecosistema');
+    }
+  }, []);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -69,13 +79,19 @@ export default function Home() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [recentDeletion, setRecentDeletion] = useState(null);
   const [trashNotice, setTrashNotice] = useState('');
-  const projects = latestRevisions(revisions);
+  const allSaved = latestRevisions(revisions);
+  const organizations = allSaved.filter(item => item.kind === 'organization');
+  const scopedId = portalId || workspace.organizationId || null;
+  const organization = organizations.find(item => item.initiativeId === scopedId);
+  const projects = allSaved.filter(item => item.kind !== 'organization' && (item.organizationId || null) === scopedId);
   const initiatives = projects.filter(item => !item.inTrash);
   const trashed = projects.filter(item => item.inTrash);
   const historyRevisions = revisions.filter(item => !item.visibility);
   const active = initiatives.find(item => item.initiativeId === workspace.activeId);
   const { result, challenge: submitted } = active || {};
-  const challenge = workspace.draft;
+  const scopedProgress = Boolean(scopedId && active);
+  const progressDraft = scopedProgress ? workspace.projectProgressDrafts?.[active.initiativeId] || {} : workspace.progressDraft;
+  const challenge = scopedId ? workspace.organizationDrafts?.[scopedId] || '' : workspace.draft;
   const workingScenario = active ? workspace.scenarioDrafts?.[active.initiativeId] : workspace.scratchScenario;
   const scenario = workingScenario || active?.scenario || emptyScenario;
   const visibleProjection = active
@@ -83,7 +99,9 @@ export default function Home() {
     : workspace.scratchProjection;
 
   function setChallenge(draft) {
-    update(previous => ({ ...previous, draft }));
+    update(previous => scopedId ? {
+      ...previous, organizationDrafts: { ...previous.organizationDrafts, [scopedId]: draft },
+    } : { ...previous, draft });
   }
 
   function saveInitiative(changes) {
@@ -122,6 +140,36 @@ export default function Home() {
     save({ initiativeId: item.initiativeId, visibility }, { activate: false, savedAt });
     setPendingTrash(null);
     setTrashNotice(visibility === 'trashed' ? 'Proyecto movido a la papelera.' : 'Proyecto restaurado.');
+  }
+
+  function openOrganization(id) {
+    update(previous => ({ ...previous, organizationId: id, activeId: null }));
+    go('Mi ecosistema');
+  }
+
+  async function saveOrganization(fields, documentNumber) {
+    const id = organizationForm === 'new' ? crypto.randomUUID() : organizationForm.initiativeId;
+    if (documentNumber) {
+      const { error } = await cloud.from('organization_documents').upsert({
+        organization_id: id, owner_id: userId, representative_document: documentNumber,
+      }, { onConflict: 'owner_id,organization_id' });
+      if (error) throw new Error('No se pudo guardar la cédula. Revisa tu sesión e intenta de nuevo.');
+    }
+    save({ initiativeId: id, kind: 'organization', organization: fields }, { activate: false });
+    const draftKey = organizationForm === 'new' ? 'new' : id;
+    update(previous => {
+      const drafts = { ...previous.organizationFormDrafts };
+      delete drafts[draftKey];
+      return { ...previous, organizationFormDrafts: drafts };
+    });
+    setOrganizationForm(null);
+    openOrganization(id);
+  }
+
+  function assignOrganization(item, organizationId) {
+    const { id, savedAt, syncedTo, synced, inTrash, ...snapshot } = item;
+    save({ ...snapshot, organizationId: organizationId || null }, { activate: false });
+    setTrashNotice(organizationId ? 'Proyecto movido al espacio de la organización.' : 'Proyecto movido a proyectos sin organización.');
   }
 
   function openInitiative(item) {
@@ -184,7 +232,7 @@ export default function Home() {
     setAuthNotice('');
     try {
       const { error } = await cloud.auth.signInWithOtp({
-        email, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
+        email, options: { shouldCreateUser: true, emailRedirectTo: portalId ? `${window.location.origin}/?portal=${portalId}` : window.location.origin },
       });
       setAuthNotice(error ? 'No se pudo enviar el acceso. Verifica que ese correo esté habilitado.' : 'Revisa tu correo para abrir el enlace de acceso.');
     } finally {
@@ -198,6 +246,7 @@ export default function Home() {
   }
 
   async function search(textInput) {
+    if (scopedId && !organization) return;
     const text = textInput.trim();
     if (text.length < 12) {
       setError('Describe tu desafío con al menos 12 caracteres.');
@@ -211,7 +260,7 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      save({ initiativeId: crypto.randomUUID(), challenge: text, result: data });
+      save({ initiativeId: crypto.randomUUID(), challenge: text, result: data, organizationId: scopedId });
       go('Buscar');
     } catch (failure) {
       setError(failure.message || 'No se pudo analizar el desafío. Intenta de nuevo.');
@@ -232,7 +281,16 @@ export default function Home() {
       return;
     }
     const record = { initiative, target, actual, date: new Date().toISOString() };
-    const submittedDraft = workspace.progressDraft;
+    const submittedDraft = progressDraft;
+    if (scopedProgress) {
+      const progress = { ...record, id: crypto.randomUUID() };
+      saveInitiative({ progress: [progress, ...(active.progress || [])] });
+      update(previous => ({ ...previous, projectProgressDrafts: {
+        ...previous.projectProgressDrafts, [active.initiativeId]: {},
+      } }));
+      setStorageError('');
+      return;
+    }
     if (cloud) {
       if (!userId || syncing) return;
       if (initiative.length < 12) {
@@ -269,11 +327,17 @@ export default function Home() {
   }
 
   function progressField(name, value) {
-    update(previous => ({ ...previous, progressDraft: { ...previous.progressDraft, id: null, [name]: value } }));
+    update(previous => scopedProgress ? {
+      ...previous, projectProgressDrafts: {
+        ...previous.projectProgressDrafts, [active.initiativeId]: { ...previous.projectProgressDrafts?.[active.initiativeId], [name]: value },
+      },
+    } : { ...previous, progressDraft: { ...previous.progressDraft, id: null, [name]: value } });
   }
 
-  const history = [...cloudRecords, ...records];
-  const destinations = [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
+  const history = scopedId
+    ? initiatives.flatMap(project => project.progress || []).sort((left, right) => right.date.localeCompare(left.date))
+    : [...cloudRecords, ...records];
+  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization ? functions : [])] : [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
   const searchForm = <form className="search-form" onSubmit={event => {
     event.preventDefault();
     void search(challenge);
@@ -292,7 +356,7 @@ export default function Home() {
 
   return <div className="shell">
     <aside className="sidebar">
-      <button className="brand" onClick={() => go('Inicio')} aria-label="NEXORA, inicio"><Mark small /> NEXORA</button>
+      <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /> NEXORA</button>
       <nav aria-label="Navegación principal">{destinations.map(([label, Icon]) =>
         <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}><Icon size={19} aria-hidden="true" /><span>{label}</span></button>
       )}</nav>
@@ -323,8 +387,9 @@ export default function Home() {
         </section>
         <footer>Donde los problemas se convierten en oportunidades.</footer>
       </> : <section className="workspace">
-        <button className="back" onClick={() => go('Inicio')}>Inicio <ChevronRight size={15} /></button>
+        <button className="back" onClick={() => go(portalId || organization ? 'Mi ecosistema' : 'Inicio')}>{portalId || organization ? 'Volver al portal' : 'Inicio'} <ChevronRight size={15} /></button>
         <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>
+        {organization && view !== 'Mi ecosistema' && <p className="mode">Espacio: {organization.organization.name}</p>}
         {view === 'Buscar' && <>
           {searchForm}
           {result && <article className="panel">
@@ -336,7 +401,43 @@ export default function Home() {
           </article>}
         </>}
         {view === 'Mi ecosistema' && <section className="panel">
-          <div className="section-heading"><h2>Mis proyectos guardados</h2><button className="secondary" onClick={downloadBackup}>Descargar copia</button></div>
+          {portalId && !organization && <div className="portal-access">
+            <h2>{!loaded || ecosystems.syncing ? 'Abriendo el espacio…' : 'Acceso al portal'}</h2>
+            {loaded && !ecosystems.syncing && <p>{cloud && !userId ? 'Inicia sesión con la cuenta que administra este espacio.' : 'Este espacio no está disponible con tu cuenta.'}</p>}
+            {cloud && !userId && <form className="fields" onSubmit={sendLogin}>
+              <label>Correo para iniciar sesión<input name="email" type="email" required /></label>
+              <button className="primary" disabled={syncing}>Enviar enlace de acceso</button>
+            </form>}
+            {authNotice && <p role="status">{authNotice}</p>}
+          </div>}
+          {!portalId && !organization && <div className="organizations-index">
+            <div className="section-heading"><h2>Organizaciones y espacios</h2>
+              <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>
+            </div>
+            {organizations.length ? <div className="result-grid">{organizations.map(item => <article key={item.initiativeId}>
+              <h3>{item.organization.name}</h3><p>{[item.organization.type, item.organization.location].filter(Boolean).join(' · ')}</p>
+              <button className="secondary" onClick={() => openOrganization(item.initiativeId)}>Abrir espacio</button>
+            </article>)}</div> : <p>Crea un espacio para un negocio, una escuela, un hogar u otra organización.</p>}
+          </div>}
+          {organizationForm && !portalId && <OrganizationForm key={organizationForm === 'new' ? 'new' : organizationForm.initiativeId}
+            current={organizationForm === 'new' ? null : organizationForm} allowDocument={Boolean(cloud && userId)}
+            draft={workspace.organizationFormDrafts?.[organizationForm === 'new' ? 'new' : organizationForm.initiativeId]}
+            onDraft={changes => {
+              const key = organizationForm === 'new' ? 'new' : organizationForm.initiativeId;
+              update(previous => ({ ...previous, organizationFormDrafts: {
+                ...previous.organizationFormDrafts, [key]: { ...previous.organizationFormDrafts?.[key], ...changes },
+              } }));
+            }}
+            onSave={saveOrganization} onCancel={() => setOrganizationForm(null)} />}
+          {organization && <>
+            {!portalId && <button className="back" onClick={() => { setOrganizationForm(null); openOrganization(null); }}>Todos los espacios <ChevronRight size={15} /></button>}
+            <OrganizationPortal item={organization} projects={initiatives} standalone={Boolean(portalId)}
+              portalLink={typeof window === 'undefined' ? '' : `${window.location.origin}/?portal=${organization.initiativeId}`}
+              onNew={() => { update(previous => ({ ...previous, activeId: null })); go('Buscar'); }}
+              onEdit={() => setOrganizationForm(organization)} />
+          </>}
+          {(!portalId || organization) && <>
+          <div className="section-heading"><h2>{organization ? 'Necesidades y proyectos' : 'Proyectos sin organización'}</h2>{!portalId && <button className="secondary" onClick={downloadBackup}>Descargar copia</button>}</div>
           <p>{cloud && !userId ? 'Tus proyectos están guardados en este navegador. Inicia sesión en Monitorear para abrirlos también desde otro equipo.' : cloud ? 'Inicia sesión desde cualquier navegador para abrir tus proyectos guardados.' : 'Tus proyectos están guardados en este navegador.'}</p>
           {(cloudError || localError) && <div><p role="alert">{cloudError || localError}</p><button className="primary" onClick={retrySync}>Reintentar guardado</button></div>}
           {ecosystems.syncing && <p role="status">Guardando una copia de tus proyectos en línea…</p>}
@@ -353,6 +454,11 @@ export default function Home() {
               <button className="primary" onClick={() => openInitiative(item)}>Abrir proyecto <ArrowRight size={17} /></button>
               <button className="secondary" onClick={() => { setPendingTrash(item.initiativeId); setTrashNotice(''); setRecentDeletion(null); }} aria-expanded={pendingTrash === item.initiativeId}>Eliminar proyecto</button>
             </div>
+            {!portalId && organizations.length > 0 && <label className="assign-project">Mover a un espacio
+              <select value={item.organizationId || ''} onChange={event => assignOrganization(item, event.target.value)}>
+                <option value="">Sin organización</option>{organizations.map(space => <option key={space.initiativeId} value={space.initiativeId}>{space.organization.name}</option>)}
+              </select>
+            </label>}
             {pendingTrash === item.initiativeId && <div className="trash-confirmation">
               <p>¿Quieres mover este proyecto a la papelera? Podrás recuperarlo después.</p>
               <div className="project-actions">
@@ -371,7 +477,7 @@ export default function Home() {
                       planDrafts: { ...previous.planDrafts, [item.initiativeId]: snapshot.actionPlan },
                       scenarioDrafts: { ...previous.scenarioDrafts, [item.initiativeId]: snapshot.scenario },
                     }));
-                    save({ ...snapshot, simulations: item.simulations, connections: item.connections });
+                    save({ ...snapshot, organizationId: item.organizationId, simulations: item.simulations, connections: item.connections, progress: item.progress });
                     go('Generar');
                   }}>Recuperar como nueva versión</button>
                 </details></li>)}
@@ -401,6 +507,7 @@ export default function Home() {
               </div>}
             </article>)}</div>
           </details>}
+          </>}
         </section>}
         {['Generar', 'Conectar'].includes(view) && (result ?
           <div className="panel"><blockquote>{submitted}</blockquote>
@@ -445,16 +552,25 @@ export default function Home() {
           </div></div>}
         </div>}
         {view === 'Monitorear' && <div className="panel">
-          <p>Escribe cuántos kilos querías aprovechar y cuántos aprovechaste realmente. {cloud ? 'Tus avances quedan guardados en línea.' : 'El historial se guarda en este navegador.'}</p>
+          <p>Escribe cuántos kilos querías aprovechar y cuántos aprovechaste realmente. {scopedId ? 'Los avances se guardan dentro de este espacio.' : cloud ? 'Tus avances quedan guardados en línea.' : 'El historial se guarda en este navegador.'}</p>
           {cloud && !userId && <form className="fields" onSubmit={sendLogin}>
             <label>Correo para iniciar sesión<input name="email" type="email" required /></label>
             <button className="primary" disabled={syncing}>Enviar enlace de acceso</button>
           </form>}
           {authNotice && <p role="status">{authNotice}</p>}
-          {(!cloud || userId) && <form className="fields" onSubmit={saveProgress}>
-            <label>Iniciativa<input name="initiative" value={workspace.progressDraft.initiative ?? submitted ?? ''} onChange={event => progressField('initiative', event.target.value)} maxLength={1500} required /></label>
-            <label>¿Cuántos kilos quieres aprovechar?<input name="target" value={workspace.progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
-            <label>¿Cuántos kilos aprovechaste?<input name="actual" value={workspace.progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
+          {scopedId && <label className="assign-project">Proyecto para registrar el avance
+            <select value={active?.initiativeId || ''} onChange={event => {
+              const id = event.target.value;
+              update(previous => ({ ...previous, activeId: id || null }));
+            }}>
+              <option value="">Elige un proyecto de este espacio</option>
+              {initiatives.map(item => <option key={item.initiativeId} value={item.initiativeId}>{item.challenge}</option>)}
+            </select>
+          </label>}
+          {(scopedProgress || !scopedId && (!cloud || userId)) && <form className="fields" onSubmit={saveProgress}>
+            <label>Iniciativa<input name="initiative" value={progressDraft.initiative ?? submitted ?? ''} onChange={event => progressField('initiative', event.target.value)} maxLength={1500} required /></label>
+            <label>¿Cuántos kilos quieres aprovechar?<input name="target" value={progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
+            <label>¿Cuántos kilos aprovechaste?<input name="actual" value={progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
             <button className="primary" disabled={syncing}>Guardar avance <Activity size={18} /></button>
           </form>}
           {storageError && <p className="error" role="alert">{storageError}</p>}
