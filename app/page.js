@@ -6,6 +6,7 @@ import {
   Globe2, House, Layers3, Leaf, Network, Search, Users,
 } from 'lucide-react';
 import { project } from '../lib/motor.mjs';
+import LegalNotice, { legalVersion } from './legal-notice';
 import { getSupabase } from '../lib/supabase';
 import { emptyScenario, latestRevisions } from '../lib/ecosystems';
 import { useEcosystems } from '../lib/use-ecosystems';
@@ -95,6 +96,8 @@ export default function Home() {
   }, []);
 
   const userId = session?.user?.id;
+  const [legalAcceptedUser,setLegalAcceptedUser] = useState(null);
+  const legalAccepted = Boolean(userId && (legalAcceptedUser === userId || (session?.user?.user_metadata?.nexora_legal?.version === legalVersion && session.user.user_metadata.nexora_legal.terms === true && session.user.user_metadata.nexora_legal.privacy === true)));
   const ecosystems = useEcosystems(cloud, userId);
   const { workspace, loaded, update, save, revisions, localError, cloudError, retrySync } = ecosystems;
   const [pendingTrash, setPendingTrash] = useState(null);
@@ -388,13 +391,14 @@ export default function Home() {
 
   if (!authReady) return <main className="access-page"><p role="status">Abriendo NEXORA…</p></main>;
 
+  if (session && !legalAccepted) return <main className="access-page"><LegalNotice key={userId} session={session} cloud={cloud} accepted={false} onAccepted={setLegalAcceptedUser}/></main>;
   return <div className="shell">
     <aside className="sidebar">
       <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /> NEXORA</button>
       <nav aria-label="Navegación principal">{destinations.map(([label, Icon]) =>
         <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}><Icon size={19} aria-hidden="true" /><span>{label}</span></button>
       )}</nav>
-      <div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
+      <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
     </aside>
 
     <main>
@@ -494,7 +498,7 @@ export default function Home() {
           </section>}
           {!portalId && !organization && <div className="organizations-index">
             <div className="section-heading"><h2>Organizaciones y espacios</h2>
-              <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>
+              <button className="primary" disabled={!loaded || !legalAccepted} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>
             </div>
             <div className="organization-cards">
               <OrganizationCard demo href={`/?portal=${hotelDemoId}`}
@@ -506,7 +510,7 @@ export default function Home() {
             </div>
             {!organizations.length && <p>Crea un espacio para un negocio, una escuela, un hogar u otra organización.</p>}
           </div>}
-          {organizationForm && !portalId && <OrganizationForm key={organizationForm === 'new' ? 'new' : organizationForm.initiativeId}
+          {organizationForm && !portalId && legalAccepted && <OrganizationForm key={organizationForm === 'new' ? 'new' : organizationForm.initiativeId}
             current={organizationForm === 'new' ? null : organizationForm} allowDocument={Boolean(cloud && userId)}
             draft={workspace.organizationFormDrafts?.[organizationForm === 'new' ? 'new' : organizationForm.initiativeId]}
             onDraft={changes => {
