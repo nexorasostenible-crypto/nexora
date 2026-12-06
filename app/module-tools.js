@@ -122,8 +122,8 @@ export function ProgressOverview({ records }) {
   const latest = records[0];
   const percent = Math.round(latest.actual / latest.target * 100);
   return <section className="module-progress" aria-label="Resumen de avances">
-    <div><span>Último registro</span><strong>{amounts.format(latest.actual)} kg</strong></div>
-    <div><span>Meta de ese registro</span><strong>{amounts.format(latest.target)} kg</strong></div>
+    <div><span>Último registro</span><strong>{amounts.format(latest.actual)} {latest.unit || 'kg'}</strong></div>
+    <div><span>Meta de ese registro</span><strong>{amounts.format(latest.target)} {latest.unit || 'kg'}</strong></div>
     <div><span>Avance frente a la meta</span><strong>{percent} %</strong><progress aria-label="Porcentaje de la meta" value={Math.min(percent, 100)} max={100} /></div>
   </section>;
 }
