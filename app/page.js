@@ -476,9 +476,13 @@ export default function Home() {
           </div>}
           {!portalId && !organization && <section className="admin-access-card" aria-labelledby="admin-access-title">
             <h2 id="admin-access-title">Mi acceso de administración</h2>
-            {session ? <CredentialFields key={session.user.id} session={session} adminEmail={session.user.email} /> : <>
-              <p>Verifica tu correo de administración para crear tu contraseña e ingresar desde el formulario de NEXORA.</p>
-              <a className="secondary" href="/acceso?modo=primer-acceso">Configurar mi acceso</a>
+            {session ? <>
+              <p>Sesión activa: {session.user.email}</p>
+              <p>Para cambiar tu contraseña, solicita un enlace de recuperación por correo desde la pantalla de acceso.</p>
+              <a className="secondary" href="/acceso">Recuperar contraseña</a>
+            </> : <>
+              <p>Ingresa con tu correo y contraseña de administración.</p>
+              <a className="secondary" href="/acceso">Iniciar sesión</a>
             </>}
           </section>}
           {!portalId && !organization && <div className="organizations-index">
