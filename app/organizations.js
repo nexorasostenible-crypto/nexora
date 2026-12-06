@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ArrowRight, Building2, ChartNoAxesCombined, ClipboardList, GraduationCap, Handshake, Leaf, Activity, Sun, Waves } from 'lucide-react';
 
 const kinds = ['Empresa', 'Emprendimiento', 'Escuela o colegio', 'Hostal u hotel', 'Hogar o vivienda', 'Fundación o asociación', 'Otra organización'];
-const initial = { name: '', type: kinds[0], location: '', representative: '', email: '', website: '', cover: '', emblem: '', environmentalGoal: '', activity: '', resources: '', constraints: '' };
+const initial = { name: '', type: kinds[0], location: '', representative: '', email: '', website: '', cover: '', emblem: '', environmentalGoal: '', activity: '', resources: '', constraints: '', registrationStatus: '', businessNit: '', chamber: '' };
 
 async function resizeImage(file, emblem) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
@@ -85,6 +85,14 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
       </select></label>
       <label>Municipio, departamento y ubicación<input name="location" value={fields.location} onChange={change} maxLength={150} /></label>
       <label>Enlace de su sitio web (opcional)<input name="website" type="url" value={fields.website} onChange={change} maxLength={300} placeholder="https://…" /></label>
+    </div>
+    <h3>Registro empresarial (opcional)</h3>
+    <div className="fields">
+      <label>Situación declarada<select name="registrationStatus" value={fields.registrationStatus} onChange={change}><option value="">Sin declarar</option><option value="registrada">Registrada, pendiente de consulta</option><option value="no formalizada">No formalizada</option><option value="no aplica">No aplica</option></select></label>
+      <label>NIT de persona jurídica (opcional)<input name="businessNit" value={fields.businessNit} onChange={change} maxLength={25} /></label>
+      <label>Cámara de Comercio<input name="chamber" value={fields.chamber} onChange={change} maxLength={150} /></label>
+      <a href="https://www.rues.org.co/" target="_blank" rel="noreferrer">Consultar registro oficial en RUES</a>
+      <small>Datos declarados, no constituyen certificación ni verificación automática.</small>
     </div>
     <h3>Contexto operativo y territorial</h3>
     <p>Estos datos permiten adaptar las soluciones a tu realidad. No incluyas información personal ni confidencial.</p>
