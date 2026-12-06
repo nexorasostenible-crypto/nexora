@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Handshake, Search } from 'lucide-react';
+import { findPartners } from '../lib/partner-catalog.mjs';
 
 const statuses = ['Por contactar', 'Contactado', 'En evaluación', 'Acuerdo activo', 'Cerrado'];
 const blank = { organization: '', role: '', location: '', contact: '', status: statuses[0], agreement: '', followUp: '', aspect: '', control: '', evidence: '' };
@@ -20,10 +21,15 @@ const environmentalFields = [
 export default function Connections({ initiative, drafts, updateDraft, saveConnection }) {
   const [editing, setEditing] = useState('new');
   const [filter, setFilter] = useState('');
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogLocation, setCatalogLocation] = useState('');
+  const [browseAll, setBrowseAll] = useState(false);
   const [status, setStatus] = useState('');
   const [notice, setNotice] = useState('');
   const [environmentOpen, setEnvironmentOpen] = useState(false);
   const connections = initiative.connections || [];
+  const suggestions = findPartners(initiative, { query: catalogQuery, location: catalogLocation, all: browseAll });
+  const catalogSaved = new Set(connections.map(item => item.catalogId).filter(Boolean));
   const existing = connections.find(item => item.id === editing);
   const draft = { ...blank, ...existing, ...drafts[editing] };
   const query = filter.trim().toLocaleLowerCase('es');
@@ -39,7 +45,7 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
       setNotice('Escribe el nombre de la organización.');
       return;
     }
-    const connection = { ...cleaned, id: existing?.id || crypto.randomUUID() };
+    const connection = { ...existing, ...cleaned, id: existing?.id || crypto.randomUUID() };
     saveConnection(connection, editing);
     setEditing('new');
     setNotice('Puedes volver a ver este aliado en tu proyecto desde Mi ecosistema.');
@@ -47,7 +53,38 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
 
   return <div className="connections">
     <section>
-      <h2>Quién podría ayudarte</h2>
+      <h2>Portafolio de aliados</h2>
+      <p>NEXORA busca coincidencias en un directorio inicial, con cobertura principalmente en Cartagena. Puedes consultar la fuente de cada opción y confirmar si puede ayudarte.</p>
+      <div className="fields">
+        <label>Buscar en el portafolio<input value={catalogQuery} onChange={event => setCatalogQuery(event.target.value)} placeholder="Nombre o tipo de ayuda" /></label>
+        <label>Ciudad o zona<input value={catalogLocation} onChange={event => setCatalogLocation(event.target.value)} placeholder="Ej. Cartagena" /></label>
+      </div>
+      <div className="connection-actions">
+        <button type="button" className="secondary" aria-pressed={!browseAll} onClick={() => setBrowseAll(false)}>Sugeridos para mi reto</button>
+        <button type="button" className="secondary" aria-pressed={browseAll} onClick={() => setBrowseAll(true)}>Ver todos</button>
+      </div>
+      {suggestions.length === 0 && <p>No encontramos aliados para esos filtros en el portafolio. Puedes cambiar la búsqueda o registrar uno por tu cuenta.</p>}
+      {suggestions.length > 0 && <div className="result-grid">{suggestions.map(partner => <article key={partner.id}>
+        <div className="mode">{partner.score > 0 ? 'Relacionado con tu reto' : partner.categories.length === 0 ? 'Orientación empresarial' : 'Del portafolio'}</div>
+        <h3>{partner.name}</h3>
+        <p>{partner.location} · {partner.role}</p>
+        <p>{partner.evidence}</p>
+        <p><strong>Qué preguntar.</strong> {partner.next}</p>
+        <p><a href={partner.url} target="_blank" rel="noreferrer">Consultar fuente · {partner.source}</a></p>
+        <button type="button" className="secondary" disabled={catalogSaved.has(partner.id)} onClick={() => {
+          if (catalogSaved.has(partner.id)) return;
+          saveConnection({
+            ...blank, id: crypto.randomUUID(), catalogId: partner.id, sourceUrl: partner.url,
+            sourceLabel: partner.source, organization: partner.name, location: partner.location,
+            role: partner.role, agreement: partner.next,
+          });
+          setNotice(`${partner.name} se agregó a los aliados del proyecto.`);
+        }}>{catalogSaved.has(partner.id) ? 'Ya está en tu proyecto' : 'Agregar a mi proyecto'}</button>
+      </article>)}</div>}
+    </section>
+
+    <section>
+      <h2>Otros tipos de aliados que puedes buscar</h2>
       <p>Elige un tipo de aliado para empezar. Después puedes anotar el nombre de una organización de tu zona.</p>
       <div className="connection-profiles">{initiative.result.partners.map((partner, index) =>
         <button type="button" className="secondary" key={index} onClick={() => {
@@ -104,6 +141,7 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
           <h3>{item.organization}</h3>
           {(item.role || item.location) && <p>{[item.role, item.location].filter(Boolean).join(' · ')}</p>}
           {item.contact && <p>{item.contact}</p>}
+          {item.sourceUrl && <p><a href={item.sourceUrl} target="_blank" rel="noreferrer">Consultar fuente · {item.sourceLabel}</a></p>}
           {item.agreement && <p>{item.agreement}</p>}
           {item.followUp && <p>Próximo seguimiento: <time dateTime={item.followUp}>{item.followUp}</time></p>}
           {environmentalFields.some(([key]) => item[key]) && <details><summary>Revisión ambiental registrada</summary>

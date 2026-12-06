@@ -110,3 +110,5 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .connections details+button{margin-top:12px}
 .intro-copy{max-width:540px;text-align:center;color:var(--light);margin:-12px 0 22px;font-size:clamp(13px,2vw,16px)}
 .walkthrough{padding-left:23px}
+.connections a{color:var(--shine);text-underline-offset:3px}
+.connections .result-grid article{min-width:0;overflow-wrap:anywhere}

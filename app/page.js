@@ -95,10 +95,12 @@ export default function Home() {
 
   function saveConnection(connection, draftKey) {
     const connections = active.connections || [];
+    if (connection.catalogId && connections.some(item => item.catalogId === connection.catalogId && item.id !== connection.id)) return;
     const next = connections.some(item => item.id === connection.id)
       ? connections.map(item => item.id === connection.id ? connection : item)
       : [...connections, connection];
     saveInitiative({ connections: next });
+    if (!draftKey) return;
     update(previous => {
       const drafts = { ...previous.connectionDrafts?.[active.initiativeId] };
       delete drafts[draftKey];
