@@ -296,3 +296,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .nexora-chat-panel textarea{width:100%;border:1px solid #9a664a;border-radius:8px;padding:8px;background:#171515;color:var(--ivory);font:inherit;resize:vertical}
 .nexora-chat-panel form button{justify-self:end;min-height:36px;padding:5px 12px}
 .nexora-chat-status,.nexora-chat-note{margin:7px 16px 10px;font-size:.78rem;color:var(--light)}
+
+.admin-access-card{margin:0 0 22px;padding:clamp(14px,3vw,23px);border:1px solid var(--line);border-radius:13px;background:#241b17}
+.admin-access-card h2{margin-top:0}
+.admin-access-card a{display:inline-flex;text-decoration:none}

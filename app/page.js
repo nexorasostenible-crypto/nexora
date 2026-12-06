@@ -474,10 +474,13 @@ export default function Home() {
             </form>}
             {authNotice && <p role="status">{authNotice}</p>}
           </div>}
-          {!portalId && !organization && session && <details className="organization-access">
-            <summary>Mi acceso de administración</summary>
-            <CredentialFields key={session.user.id} session={session} adminEmail={session.user.email} />
-          </details>}
+          {!portalId && !organization && <section className="admin-access-card" aria-labelledby="admin-access-title">
+            <h2 id="admin-access-title">Mi acceso de administración</h2>
+            {session ? <CredentialFields key={session.user.id} session={session} adminEmail={session.user.email} /> : <>
+              <p>Verifica tu correo de administración para crear tu contraseña e ingresar desde el formulario de NEXORA.</p>
+              <a className="secondary" href="/acceso?modo=primer-acceso">Configurar mi acceso</a>
+            </>}
+          </section>}
           {!portalId && !organization && <div className="organizations-index">
             <div className="section-heading"><h2>Organizaciones y espacios</h2>
               <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>

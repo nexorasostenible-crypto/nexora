@@ -99,7 +99,9 @@ export default function AccessForm() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState('login');
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('cambio') === 'confirmado') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('modo') === 'primer-acceso') setMode('first');
+    if (params.get('cambio') === 'confirmado') {
       setNotice('Contraseña actualizada. Ya puedes iniciar sesión.');
     }
   }, []);
