@@ -1,0 +1,199 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronRight, CircleHelp,
+  Globe2, House, Layers3, Leaf, Network, Search, Users,
+} from 'lucide-react';
+import { project } from '../lib/motor.mjs';
+
+const functions = [
+  ['Buscar', Search, 'Interpreta tu desafío'],
+  ['Generar', Layers3, 'Diseña soluciones'],
+  ['Conectar', Network, 'Encuentra aliados'],
+  ['Simular', BarChart3, 'Proyecta el impacto'],
+  ['Monitorear', Activity, 'Mide tus resultados'],
+];
+const example = 'Tengo un hotel en Cartagena que genera residuos orgánicos y quiero aprovecharlos.';
+const number = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+const currency = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+const simulationFields = [
+  ['volume', 'Material disponible (kg/mes)', 100000000], ['rate', 'Aprovechamiento (%)', 100],
+  ['saving', 'Beneficio bruto por kg (COP)', 100000000], ['cost', 'Costo operativo mensual (COP)', 1000000000],
+  ['participants', 'Participantes previstos', 1000000],
+];
+
+function Mark({ small = false }) {
+  return <span className={`mark ${small ? 'small' : ''}`} aria-hidden="true"><i /><i /><i /></span>;
+}
+
+export default function Home() {
+  const [view, setView] = useState('Inicio');
+  const [challenge, setChallenge] = useState('');
+  const [submitted, setSubmitted] = useState('');
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [records, setRecords] = useState([]);
+  const [storageError, setStorageError] = useState('');
+  const [scenario, setScenario] = useState({ volume: '', rate: '', saving: '', cost: '', participants: '' });
+  const [projection, setProjection] = useState(null);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('nexora-avances') || '[]');
+      if (Array.isArray(saved)) setRecords(saved);
+    } catch {
+      setStorageError('Este navegador no pudo leer el historial local.');
+    }
+  }, []);
+
+  function go(destination) {
+    setView(destination);
+    window.scrollTo(0, 0);
+  }
+
+  async function search(event) {
+    event.preventDefault();
+    const text = challenge.trim();
+    if (text.length < 12) {
+      setError('Describe tu desafío con al menos 12 caracteres.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/motor', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ challenge: text }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setSubmitted(text);
+      setResult(data);
+      go('Buscar');
+    } catch (failure) {
+      setError(failure.message || 'No se pudo analizar el desafío. Intenta de nuevo.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function saveProgress(event) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const initiative = data.get('initiative').trim();
+    const target = Number(data.get('target'));
+    const actual = Number(data.get('actual'));
+    if (!initiative || target <= 0 || actual < 0) {
+      setStorageError('Escribe una iniciativa y una meta mayor que cero.');
+      return;
+    }
+    const next = [{ initiative, target, actual, date: new Date().toISOString() }, ...records];
+    try {
+      localStorage.setItem('nexora-avances', JSON.stringify(next));
+      setRecords(next);
+      setStorageError('');
+      event.currentTarget.reset();
+    } catch {
+      setStorageError('No se pudo guardar el avance en este navegador.');
+    }
+  }
+
+  const destinations = [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
+  const searchForm = <form className="search-form" onSubmit={search}>
+    <label className="search-box">
+      <Search size={23} aria-hidden="true" />
+      <input aria-label="Describe tu desafío empresarial" placeholder="¿Qué desafío quieres convertir en oportunidad?" value={challenge} onChange={event => setChallenge(event.target.value)} maxLength={1500} required />
+    </label>
+    <button className="primary" disabled={busy}>{busy ? 'Analizando…' : 'Explorar soluciones sostenibles'} <ArrowRight size={19} /></button>
+    {error && <p className="error" role="alert">{error}</p>}
+    <button className="example" type="button" onClick={() => setChallenge(example)}>Probar un ejemplo <ArrowDownRight size={14} /></button>
+  </form>;
+
+  return <div className="shell">
+    <aside className="sidebar">
+      <button className="brand" onClick={() => go('Inicio')} aria-label="NEXORA, inicio"><Mark small /> NEXORA</button>
+      <nav aria-label="Navegación principal">{destinations.map(([label, Icon]) =>
+        <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}><Icon size={19} aria-hidden="true" /><span>{label}</span></button>
+      )}</nav>
+      <div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
+    </aside>
+
+    <main>
+      <header className="top"><span>Motor de economía circular</span><button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Acerca de</button></header>
+      {view === 'Inicio' ? <>
+        <section className="hero">
+          <div className="city" aria-hidden="true" />
+          <div className="hero-inner">
+            <div className="hero-brand"><Mark /><h1>NEXORA</h1></div>
+            <p className="tagline">Motor inteligente de oportunidades sostenibles</p>
+            {searchForm}
+          </div>
+        </section>
+        <section className="tools" aria-label="Funciones de NEXORA">{functions.map(([label, Icon, description]) =>
+          <button className="tool-card" key={label} onClick={() => go(label)}><Icon size={29} strokeWidth={1.65} /><strong>{label}</strong><span>{description}</span></button>
+        )}</section>
+        <section className="impact" aria-label="Dimensiones de impacto">
+          <div className="leaves" aria-hidden="true" />
+          <div className="impact-item"><Leaf /><div><strong>Impacto ambiental</strong><span>Aprovecha recursos</span></div></div>
+          <div className="impact-item"><BarChart3 /><div><strong>Beneficio económico</strong><span>Evalúa costos y ahorros</span></div></div>
+          <div className="impact-item"><Users /><div><strong>Impacto social</strong><span>Impulsa la colaboración</span></div></div>
+        </section>
+        <footer>Donde los problemas se convierten en oportunidades.</footer>
+      </> : <section className="workspace">
+        <button className="back" onClick={() => go('Inicio')}>Inicio <ChevronRight size={15} /></button>
+        <h1>{view}</h1>
+        {view === 'Buscar' && <>
+          {searchForm}
+          {result && <article className="panel">
+            <div className="mode">{result.mode}</div><h2>Interpretación del desafío</h2>
+            <blockquote>{submitted}</blockquote><p>{result.summary}</p>
+            {result.notice && <p role="status">{result.notice}</p>}
+            <h3>Datos para afinar la propuesta</h3><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>
+            <button className="primary" onClick={() => go('Generar')}>Ver ecosistema <ArrowRight size={18} /></button>
+          </article>}
+        </>}
+        {['Generar', 'Conectar', 'Mi ecosistema'].includes(view) && (result ?
+          <div className="panel"><div className="mode">{result.mode}</div><blockquote>{submitted}</blockquote>
+            {view !== 'Conectar' && <><h2>Ecosistema de oportunidades sostenibles</h2>
+              <div className="ecosystem" aria-label="Actores potenciales del ecosistema">
+                <div className="hub"><Mark small /><strong>NEXORA</strong></div>
+                <div className="ecosystem-actors">{result.partners.map((partner, index) => <div key={index}><Network size={18} />{partner}</div>)}</div>
+              </div><h2>Soluciones sostenibles</h2><div className="result-grid">{result.solutions.map(([title, detail], index) => <article key={index}><Layers3 size={21} /><h3>{title}</h3><p>{detail}</p></article>)}</div></>}
+            {view !== 'Generar' && <><h2>Perfiles de colaboración</h2><p>Perfiles sugeridos para explorar y verificar en tu territorio.</p><ul>{result.partners.map((partner, index) => <li key={index}>{partner}</li>)}</ul></>}
+            <button className="primary" onClick={() => go(view === 'Generar' ? 'Conectar' : 'Simular')}>{view === 'Generar' ? 'Explorar aliados' : 'Simular impacto'} <ArrowRight size={18} /></button>
+          </div> : <div className="panel"><p>Describe un desafío para construir tu ecosistema de oportunidades.</p><button className="primary" onClick={() => go('Buscar')}>Buscar un desafío <ArrowRight size={18} /></button></div>)}
+        {view === 'Simular' && <div className="panel">
+          <p>Proyecta un escenario mensual de aprovechamiento de materiales con tus propios supuestos.</p>
+          <form className="fields" onSubmit={event => { event.preventDefault(); setProjection(project(Object.fromEntries(Object.entries(scenario).map(([key, value]) => [key, Number(value)])))); }}>
+            {simulationFields.map(([key, label, max]) => <label key={key}>{label}<input type="number" min="0" max={max} step={key === 'participants' ? '1' : 'any'} required value={scenario[key]} onChange={event => { setScenario({ ...scenario, [key]: event.target.value }); setProjection(null); }} /></label>)}
+            <button className="primary">Calcular impacto <BarChart3 size={18} /></button>
+          </form>
+          {projection && <div className="result-grid" role="status">
+            <article><h3>Beneficio operativo neto</h3><strong>{currency.format(projection.net)} / mes</strong><p>Material aprovechado × beneficio por kg − costo mensual.</p></article>
+            <article><h3>Material aprovechado</h3><strong>{number.format(projection.recovered)} kg / mes</strong><p>Material disponible × porcentaje de aprovechamiento.</p></article>
+            <article><h3>Alcance social previsto</h3><strong>{number.format(projection.participants)} participantes</strong><p>Supuesto ingresado para el escenario.</p></article>
+          </div>}
+        </div>}
+        {view === 'Monitorear' && <div className="panel">
+          <p>Registra el material aprovechado y compáralo con tu meta. El historial se guarda en este navegador.</p>
+          <form className="fields" onSubmit={saveProgress}>
+            <label>Iniciativa<input name="initiative" defaultValue={submitted} maxLength={1500} required /></label>
+            <label>Meta (kg)<input name="target" type="number" min="0.01" max="100000000" step="any" required /></label>
+            <label>Avance (kg)<input name="actual" type="number" min="0" max="100000000" step="any" required /></label>
+            <button className="primary">Guardar avance <Activity size={18} /></button>
+          </form>
+          {storageError && <p className="error" role="alert">{storageError}</p>}
+          <h2>Historial de avances</h2>
+          {records.length === 0 && <p>El historial aparecerá al guardar tu primer avance.</p>}
+          {records.map((record, index) => <article className="record" key={index}><h3>{record.initiative}</h3><small>{new Date(record.date).toLocaleDateString('es-CO')}</small>
+            <p>{number.format(record.actual)} de {number.format(record.target)} kg · {number.format(record.actual / record.target * 100)} %</p>
+            <progress aria-label="Avance frente a la meta" max={record.target} value={Math.min(record.actual, record.target)} />
+            <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} kg. Revisa dónde se pierde material y ajusta la recolección del siguiente periodo.`}</p>
+          </article>)}
+        </div>}
+        {view === 'Acerca de' && <article className="panel"><h2>NEXORA</h2><p>Prototipo para ECONOVA 2026. Transforma desafíos empresariales en oportunidades de economía circular.</p><p>El modo de exploración local adapta propuestas a recursos descritos en el reto. Con un proveedor configurado, el motor incorpora IA generativa.</p></article>}
+      </section>}
+    </main>
+  </div>;
+}
