@@ -425,7 +425,7 @@ export default function Home() {
           setChallenge(challenge.trim() ? `${challenge.trim()} ${prompt}`.slice(0, 1500) : prompt);
           go('Buscar');
         }} />
-        <section className="tools" aria-label="Funciones de NEXORA">{functions.map(([label, Icon, description]) =>
+        <section className="nx-home-paths"><article><Search size={28}/><h2>Resuelve una problemática</h2><p>Descubre una propuesta integral desde una sola búsqueda.</p><button className="primary" onClick={()=>go("Buscar")}>Explorar oportunidades <ArrowRight size={18}/></button></article><article><Network size={28}/><h2>Gestiona tu ecosistema</h2><p>Organiza proyectos, conexiones, impacto y seguimiento en tu espacio personalizado.</p><button className="secondary" onClick={()=>go("Mi ecosistema")}>Abrir Mi ecosistema <ArrowRight size={18}/></button></article></section><h2 className="nx-tools-title">Herramientas para profundizar</h2><section className="tools" aria-label="Funciones de NEXORA">{functions.map(([label, Icon, description]) =>
           <button className="tool-card" key={label} onClick={() => go(label)}><Icon size={29} strokeWidth={1.65} /><strong>{label}</strong><span>{description}</span></button>
         )}</section>
         <section className="impact" aria-label="Dimensiones de impacto">
@@ -467,26 +467,26 @@ export default function Home() {
             </select>
           </label>}
         {view === 'Buscar' && <>
-          <div className="panel module-section">{searchForm}</div>
+          <section className="nx-search-hero"><div className="nx-eyebrow"><Search size={16}/> MOTOR DE OPORTUNIDADES</div><h2>De una problemática<br/>a una oportunidad.</h2><p>Una búsqueda. Una propuesta integral. Tú decides cómo continuar.</p>{searchForm}<div className="nx-journey"><span>01 · Comprender</span><span>02 · Transformar</span><span>03 · Implementar</span></div></section>
           <SearchTopics onChoose={prompt => {
             setChallenge(challenge.trim() ? `${challenge.trim()} ${prompt}`.slice(0, 1500) : prompt);
             document.querySelector('input[aria-label="Describe tu desafío empresarial"]')?.focus();
           }} />
-          {result && <article className="panel">
-            <div className="mode">{result.mode === 'IA generativa' ? 'Ideas generadas con IA' : result.mode.startsWith('Demostración') ? 'Caso de ejemplo' : 'Ideas según el tipo de reto'}</div><h2>Esto entendimos de tu reto</h2>
+          {result && <article className="panel nx-integral">
+            <div className="nx-eyebrow"><Leaf size={16}/> PROPUESTA INTEGRAL</div><div className="mode">{result.mode === 'IA generativa' ? 'Ideas generadas con IA' : result.mode.startsWith('Demostración') ? 'Caso de ejemplo' : 'Ideas según el tipo de reto'}</div><h2>Esto entendimos de tu reto</h2>
             <blockquote>{submitted}</blockquote><p>{result.summary}</p>
             {result.providerFallback && <p role="status">{result.notice}</p>}
-            <h3>Preguntas para entender mejor tu caso</h3><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>
+            <details className="nx-fold"><summary>Preguntas para entender mejor tu caso</summary><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul></details><h2>01 · Soluciones recomendadas</h2>
             <div className="result-grid">{(result.solutions || []).map(([title,detail],index)=><article key={index}><Layers3 size={21}/><h3>{title}</h3><p style={{whiteSpace:'pre-line'}}>{detail}</p><button className="secondary" onClick={()=>saveInitiative({solution:{title,detail}})}> {active.solution?.title===title?'Solución elegida':'Elegir solución'}</button></article>)}</div>
-            <h2>Conexiones y oportunidades</h2>
+            <h2>02 · Conexiones y oportunidades</h2>
             <div className="ecosystem-actors">{(result.partners || []).map((partner,index)=><div key={index}><Network size={18}/>{partner}</div>)}</div>
-            <h2>Ruta de implementación</h2><p style={{whiteSpace:'pre-line'}}>{active.actionPlan || active.solution?.detail || 'Elige una solución para definir tu ruta de implementación.'}</p>
-            <h2>Impacto proyectado</h2>
+            <h2>03 · Ruta de implementación</h2><p style={{whiteSpace:'pre-line'}}>{active.actionPlan || active.solution?.detail || 'Elige una solución para definir tu ruta de implementación.'}</p>
+            <h2>04 · Impacto proyectado</h2>
             {active.projection ? <div className="result-grid"><article><h3>Recurso aprovechado</h3><strong>{number.format(active.projection.recovered)} {active.scenario?.unit || 'kg'}</strong></article><article><h3>Beneficio neto mensual estimado</h3><strong>{currency.format(active.projection.net)}</strong></article></div> : <p>Aún no hay datos suficientes para calcular el impacto. Puedes introducir tus estimaciones en Simular.</p>}
-            <h2>Seguimiento</h2>
+            <h2>05 · Seguimiento</h2>
             {(active.progress || []).length ? (active.progress || []).map((p,i)=><article key={i} style={{marginBottom:12}}><strong>{p.indicator || 'Indicador de avance'}</strong><p>{p.actual} / {p.target} {p.unit || 'kg'} · resultado reportado</p><progress value={Math.max(0,Math.min(Number(p.actual)||0,Number(p.target)||1))} max={Number(p.target)>0?Number(p.target):1} style={{width:'100%',accentColor:'#B97950'}}/></article>) : <p>Sin mediciones reales registradas.</p>}
             <div className="project-actions"><button className="secondary" onClick={()=>go('Generar')}>Profundizar soluciones</button><button className="secondary" onClick={()=>go('Conectar')}>Gestionar conexiones</button><button className="secondary" onClick={()=>go('Simular')}>Ajustar simulación</button><button className="secondary" onClick={()=>go('Monitorear')}>Registrar avances</button></div>
-            <h2>¿Cómo quieres continuar?</h2><div className="result-grid"><article><h3>Solucionar problemática</h3><p>Tu consulta queda guardada como proyecto. Puedes volver a ella desde Mi ecosistema.</p></article><article><h3>Gestionar en un ecosistema</h3><p>Continúa en tu espacio de trabajo y asigna el proyecto a una organización para darle seguimiento.</p><button className="primary" onClick={()=>go('Mi ecosistema')}>Ir a Mi ecosistema <ArrowRight size={18}/></button></article></div>
+            <h2>¿Cómo quieres continuar?</h2><div className="result-grid nx-paths"><article><h3>Solucionar problemática</h3><p>Tu consulta queda guardada como proyecto. Puedes volver a ella desde Mi ecosistema.</p></article><article><h3>Gestionar en un ecosistema</h3><p>Continúa en tu espacio de trabajo y asigna el proyecto a una organización para darle seguimiento.</p><button className="primary" onClick={()=>go('Mi ecosistema')}>Ir a Mi ecosistema <ArrowRight size={18}/></button></article></div>
           </article>}
         </>}
         {view === 'Mi ecosistema' && isHotelDemo && <HotelDemo section={hotelSection} setSection={setHotelSection} />}
