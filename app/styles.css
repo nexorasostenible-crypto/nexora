@@ -300,3 +300,21 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .admin-access-card{margin:0 0 22px;padding:clamp(14px,3vw,23px);border:1px solid var(--line);border-radius:13px;background:#241b17}
 .admin-access-card h2{margin-top:0}
 .admin-access-card a{display:inline-flex;text-decoration:none}
+
+/* Compact registration dialog */
+.organization-dialog { width:min(680px,calc(100vw - 24px)); max-height:calc(100dvh - 32px); padding:0; border:1px solid #9c6748; border-radius:18px; background:#211f20; color:#f5efe6; box-shadow:0 24px 90px #0009; overflow:hidden; }
+.organization-dialog::backdrop { background:#080708aa; backdrop-filter:blur(4px); }
+.organization-dialog .organization-form { display:flex; flex-direction:column; max-height:calc(100dvh - 34px); margin:0; padding:0; border:0; width:100%; background:transparent; gap:0; }
+.organization-dialog-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px 8px; }
+.organization-dialog-header h2 { margin:0; font-size:1.25rem; }
+.organization-dialog-header button { min-width:36px; padding:4px 10px; font-size:1.3rem; }
+.organization-dialog .organization-form > p { margin:0; padding:0 22px 14px; font-size:.85rem; }
+.organization-dialog-body { overflow-y:auto; min-height:0; padding:0 22px 16px; display:grid; gap:10px; }
+.organization-dialog-body > .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.organization-dialog-body details { border:1px solid #ffffff24; border-radius:10px; padding:10px 12px; margin:0; }
+.organization-dialog-body summary { cursor:pointer; font-weight:600; font-size:.9rem; color:#e5b18e; }
+.organization-dialog-body details[open] summary { margin-bottom:12px; }
+.organization-dialog-body label { font-size:.85rem; }
+.organization-dialog-body textarea { min-height:70px; }
+.organization-dialog-footer { display:flex; justify-content:flex-end; gap:10px; padding:14px 22px; margin:0; border-top:1px solid #ffffff24; flex-shrink:0; }
+@media(max-width:560px){.organization-dialog-body > .fields{grid-template-columns:1fr}.organization-dialog-header,.organization-dialog-footer{padding:12px 14px}.organization-dialog-body{padding:0 14px 12px}.organization-dialog .organization-form > p{padding:0 14px 12px}}
