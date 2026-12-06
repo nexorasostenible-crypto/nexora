@@ -247,3 +247,25 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .organization-access{margin:0 0 16px;border:1px solid var(--line);border-radius:10px;padding:11px}
 .organization-access a{color:var(--shine)}
 .member-workspace{margin:20px auto;padding:0 12px}
+.login-layout{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);background:#151211}
+.login-landscape{position:relative;isolation:isolate;min-height:100%;display:flex;align-items:end;padding:clamp(23px,5vw,68px);background:#36261e url('/nexora-login-cartagena.webp') center/cover no-repeat}
+.login-landscape::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#100d0bec,transparent 45%),linear-gradient(90deg,transparent 65%,#15121180)}
+.login-landscape p{font-size:clamp(21px,2.6vw,39px);letter-spacing:-.035em;line-height:1.13;font-weight:750;max-width:22ch;margin:0;color:var(--ivory)}
+.login-content{display:grid;place-items:center;background:radial-gradient(ellipse at 100% 0%,#442c1d60,transparent 66%),#151211;border-left:1px solid #a56b4a80;padding:clamp(22px,5vw,76px)}
+.login-inner{width:100%;max-width:480px;min-width:0}
+.login-logo{display:block;width:100%;height:auto;border-radius:9px;margin-bottom:clamp(21px,4vw,42px)}
+.login-inner h1{font-size:clamp(28px,4vw,53px);line-height:1.04;letter-spacing:-.045em;margin:0 0 9px}
+.login-intro,.login-help{color:var(--light);line-height:1.45}
+.login-form{display:grid;gap:14px;margin:20px 0}
+.login-form label{display:grid;gap:6px;color:var(--ivory);font-weight:610}
+.login-form input{width:100%;min-width:0;min-height:49px;border:1px solid #956a53;border-radius:8px;background:#211916;color:var(--ivory);padding:10px 12px;font:inherit}
+.login-password{position:relative;display:block}
+.login-password input{padding-right:50px}
+.login-eye{position:absolute;inset:3px 4px 3px auto;display:grid;place-items:center;aspect-ratio:1;border:0;border-radius:5px;background:transparent;color:var(--light)}
+.login-eye:hover{background:#4a3328}
+.login-submit{width:100%;border-radius:9px;margin-top:3px}
+.login-links{display:grid;justify-items:start;gap:8px}
+.login-link{display:inline-block;background:transparent;color:#efc5a8;border:0;padding:4px 0;text-align:left;text-decoration:underline;text-underline-offset:4px}
+.login-notice{color:#f0d2bd;margin-top:14px}
+@media(max-width:720px){.login-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(185px,34vh,300px) auto}.login-content{border-left:0;border-top:1px solid #a56b4a80;padding:23px 16px 34px}.login-landscape{background-position:center 50%;padding:17px 21px}.login-logo{width:min(100%,345px);margin-bottom:21px}.login-form{margin:15px 0}}
+.login-layout{width:100%;max-width:none;margin:0;padding:0}

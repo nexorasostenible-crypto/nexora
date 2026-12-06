@@ -2,16 +2,16 @@ import { accessClients, accessResponse, validAccessInput } from '../../../lib/ac
 
 export const runtime = 'nodejs';
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
-const invalid = () => accessResponse({ error: 'Revisa el correo y el PIN.' }, 401);
+const invalid = () => accessResponse({ error: 'Revisa el correo y la contraseña.' }, 401);
 
 export async function POST(request) {
   const clients = accessClients();
-  if (!clients) return accessResponse({ error: 'El acceso con PIN todavía no está configurado.' }, 503);
+  if (!clients) return accessResponse({ error: 'El acceso todavía no está configurado.' }, 503);
 
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const pin = body?.pin;
-  if (!validAccessInput(email, pin)) return accessResponse({ error: 'Escribe un correo y un PIN de seis dígitos.' }, 400);
+  if (!validAccessInput(email, pin)) return accessResponse({ error: 'Revisa el formato del correo y de la contraseña.' }, 400);
 
   const { admin, auth, adminEmail, password, fingerprint } = clients;
   if (body.action === 'entrar') {
@@ -33,7 +33,17 @@ export async function POST(request) {
   const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return accessResponse({ error: 'Inicia sesión como administradora para continuar.' }, 401);
   const { data: identity, error: authError } = await auth.auth.getUser(token);
-  if (authError || identity.user?.email?.toLowerCase() !== adminEmail) {
+  const verifiedEmail = identity.user?.email?.toLowerCase();
+  if (body.action === 'restablecer') {
+    const user = identity.user;
+    if (authError || verifiedEmail !== email || !user?.email_confirmed_at ||
+      (email !== adminEmail && user.app_metadata?.nexora_role !== 'organization')) {
+      return accessResponse({ error: 'Abre el enlace de recuperación que recibiste por correo.' }, 403);
+    }
+    const { error } = await admin.auth.admin.updateUserById(user.id, { password: password(email, pin) });
+    return error ? accessResponse({ error: 'No se pudo cambiar la contraseña.' }, 503) : accessResponse({ ok: true });
+  }
+  if (authError || verifiedEmail !== adminEmail) {
     return accessResponse({ error: 'Esta acción corresponde a la cuenta de administración.' }, 403);
   }
 
