@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Activity, ArrowRight, BarChart3, Droplets, Handshake, Layers3, Leaf, Recycle, Search, Zap } from 'lucide-react';
+import { project } from '../lib/motor.mjs';
+import { Activity, ArrowRight, BarChart3, Droplets, Factory, Handshake, Layers3, Leaf, Recycle, Search, Truck, Users, Zap } from 'lucide-react';
 
 const moduleInfo = {
   Buscar: [Search, 'Encuentra oportunidades en lo que hoy se desperdicia.', 'buscar'],
@@ -12,10 +13,12 @@ const moduleInfo = {
 };
 
 const topics = [
-  [Leaf, 'Restos de comida', 'En mi espacio sobran restos de comida. Quiero saber cómo puedo separarlos y aprovecharlos.'],
-  [Recycle, 'Empaques y materiales', 'En mi espacio usamos empaques de plástico y cartón. Quiero reducir lo que desechamos.'],
-  [Droplets, 'Consumo de agua', 'En mi espacio gastamos mucha agua. Quiero identificar dónde se pierde y cómo reducir el consumo.'],
-  [Zap, 'Calor y energía', 'En mi espacio se pierde calor de los equipos. Quiero explorar cómo volver a aprovecharlo.'],
+  [Zap, 'Energía', 'Quiero reducir el consumo de electricidad y aprovechar mejor la energía.'],
+  [Recycle, 'Economía circular', 'Quiero encontrar un nuevo uso para los materiales o residuos que se generan.'],
+  [Droplets, 'Agua', 'Quiero identificar dónde se pierde agua y cómo podemos ahorrar o reutilizarla.'],
+  [Factory, 'Productividad', 'Quiero reducir desperdicios y mejorar un proceso sin aumentar el consumo de recursos.'],
+  [Truck, 'Transporte sostenible', 'Quiero organizar mejor las rutas y entregas para reducir el consumo de combustible.'],
+  [Users, 'Impacto social', 'Quiero incluir a más personas de mi comunidad en una iniciativa sostenible y medir su participación.'],
 ];
 
 export function ModuleHeader({ view }) {
@@ -51,6 +54,33 @@ export function StartGenerating({ onNew, onExample, busy }) {
 
 const amounts = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 const pesos = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+
+const impactInputs = [
+  ['volume', 'Material disponible al mes', 2500, 10, 'kg'],
+  ['rate', 'Porcentaje que podrías aprovechar', 100, 1, '%'],
+  ['saving', 'Valor por cada kilo aprovechado', 2500, 50, 'COP'],
+];
+
+export function ImpactDemo() {
+  const [inputs, setInputs] = useState({ volume: 500, rate: 60, saving: 800 });
+  const { recovered, net: gross } = project({ ...inputs, cost: 0, participants: 0 });
+  return <section className="panel module-section impact-demo">
+    <h2>NEXORA Impact</h2>
+    <p>Mueve los controles y mira cómo cambia el resultado antes de poner en marcha una idea.</p>
+    <div className="impact-sliders">{impactInputs.map(([key, label, max, step, unit]) => <div key={key}>
+      <label htmlFor={`impact-${key}`}>{label}</label>
+      <output>{unit === 'COP' ? pesos.format(inputs[key]) : `${amounts.format(inputs[key])} ${unit}`}</output>
+      <input id={`impact-${key}`} type="range" min={0} max={max} step={step} value={inputs[key]}
+        onChange={event => setInputs(previous => ({ ...previous, [key]: event.target.valueAsNumber }))} />
+    </div>)}</div>
+    <div className="result-grid">
+      <article><h3>Material aprovechado al año</h3><strong>{amounts.format(recovered * 12)} kg</strong></article>
+      <article><h3>Valor estimado al mes</h3><strong>{pesos.format(gross)}</strong></article>
+      <article><h3>Valor estimado al año</h3><strong>{pesos.format(gross * 12)}</strong></article>
+    </div>
+    <p>Ejemplo en pesos colombianos, antes de gastos. La proyección anual supone que mantienes el mismo ritmo cada mes.</p>
+  </section>;
+}
 
 export function ScenarioHistory({ scenarios = [], onReuse }) {
   const [first, setFirst] = useState('');

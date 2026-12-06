@@ -65,6 +65,10 @@ function AccessLayout({ children }) {
   return <main className="login-layout">
     <div className="login-landscape">
       <p>Decisiones sostenibles. Resultados que se pueden medir.</p>
+      <svg className="login-divider" viewBox="0 0 120 800" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M118 0 C56 84 15 180 23 334 C29 491 106 620 40 800 H120 V0 Z" fill="#151211" />
+        <path d="M118 0 C56 84 15 180 23 334 C29 491 106 620 40 800" fill="none" stroke="#b97950" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
+      </svg>
     </div>
     <section className="login-content">
       <div className="login-inner">

@@ -249,9 +249,9 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .member-workspace{margin:20px auto;padding:0 12px}
 .login-layout{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);background:#151211}
 .login-landscape{position:relative;isolation:isolate;min-height:100%;display:flex;align-items:end;padding:clamp(23px,5vw,68px);background:#36261e url('/nexora-login-cartagena.webp') center/cover no-repeat}
-.login-landscape::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#100d0bec,transparent 45%),linear-gradient(90deg,transparent 65%,#15121180)}
-.login-landscape p{font-size:clamp(21px,2.6vw,39px);letter-spacing:-.035em;line-height:1.13;font-weight:750;max-width:22ch;margin:0;color:var(--ivory)}
-.login-content{display:grid;place-items:center;background:radial-gradient(ellipse at 100% 0%,#442c1d60,transparent 66%),#151211;border-left:1px solid #a56b4a80;padding:clamp(22px,5vw,76px)}
+.login-landscape::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#100d0bec,transparent 45%),linear-gradient(90deg,transparent 73%,#151211ec)}
+.login-landscape p{font-size:clamp(21px,2.6vw,39px);letter-spacing:-.035em;line-height:1.13;font-weight:750;max-width:22ch;margin:0;position:relative;z-index:1;color:var(--ivory)}
+.login-content{display:grid;place-items:center;background:radial-gradient(ellipse at 100% 0%,#442c1d60,transparent 66%),#151211;padding:clamp(22px,5vw,76px)}
 .login-inner{width:100%;max-width:480px;min-width:0}
 .login-logo{display:block;width:100%;height:auto;border-radius:9px;margin-bottom:clamp(21px,4vw,42px)}
 .login-inner h1{font-size:clamp(28px,4vw,53px);line-height:1.04;letter-spacing:-.045em;margin:0 0 9px}
@@ -269,3 +269,11 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .login-notice{color:#f0d2bd;margin-top:14px}
 @media(max-width:720px){.login-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(185px,34vh,300px) auto}.login-content{border-left:0;border-top:1px solid #a56b4a80;padding:23px 16px 34px}.login-landscape{background-position:center 50%;padding:17px 21px}.login-logo{width:min(100%,345px);margin-bottom:21px}.login-form{margin:15px 0}}
 .login-layout{width:100%;max-width:none;margin:0;padding:0}
+
+.login-divider{position:absolute;inset:0 -1px 0 auto;width:clamp(75px,9vw,155px);height:100%;pointer-events:none}
+.impact-sliders{display:grid;gap:16px;margin:20px 0}
+.impact-sliders>div{display:grid;grid-template-columns:1fr auto;gap:7px 14px;align-items:baseline}
+.impact-sliders input{grid-column:1/-1;width:100%;accent-color:var(--copper);min-height:27px}
+.impact-sliders output,.impact-demo .result-grid strong{color:var(--shine)}
+.impact-demo .result-grid h3{font-size:.95rem;font-weight:500}
+@media(max-width:720px){.login-divider{display:none}}

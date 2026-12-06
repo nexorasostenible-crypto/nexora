@@ -16,7 +16,7 @@ import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organi
 import HotelDemo, { hotelDemoId } from './hotel-demo';
 import { PortalNavigation, PortalProgress } from './portal-navigation';
 import AchievementBadges from './achievement-badges';
-import { ModuleHeader, ProgressOverview, ScenarioHistory, SearchTopics, StartGenerating } from './module-tools';
+import { ImpactDemo, ModuleHeader, ProgressOverview, ScenarioHistory, SearchTopics, StartGenerating } from './module-tools';
 
 const functions = [
   ['Buscar', Search, 'Cuéntanos qué quieres mejorar'],
@@ -403,6 +403,10 @@ export default function Home() {
             {searchForm}
           </div>
         </section>
+        <SearchTopics onChoose={prompt => {
+          setChallenge(challenge.trim() ? `${challenge.trim()} ${prompt}`.slice(0, 1500) : prompt);
+          go('Buscar');
+        }} />
         <section className="tools" aria-label="Funciones de NEXORA">{functions.map(([label, Icon, description]) =>
           <button className="tool-card" key={label} onClick={() => go(label)}><Icon size={29} strokeWidth={1.65} /><strong>{label}</strong><span>{description}</span></button>
         )}</section>
@@ -629,6 +633,7 @@ export default function Home() {
             <button className="primary" onClick={() => go('Buscar')}>Contar mi reto <ArrowRight size={18} /></button>
             <Connections catalogOnly />
           </div>)}
+        {view === 'Simular' && <ImpactDemo />}
         {view === 'Simular' && scopedId && !active && <div className="panel"><p>Elige una necesidad de este espacio para guardar la simulación con el proyecto.</p></div>}
         {view === 'Simular' && (!scopedId || active) && <div className="panel">
           <p>Escribe tus mejores estimaciones. NEXORA calcula cuánto material podrías aprovechar y cuánto dinero quedaría al mes después de pagar los costos.</p>
