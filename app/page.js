@@ -494,7 +494,7 @@ export default function Home() {
                 {active.projection && <p>Estimación mensual: {number.format(active.projection.recovered)} {active.scenario?.unit||'kg'} · {currency.format(active.projection.net)}</p>}
                 {(active.progress||[]).map((p,i)=><p key={i}>{p.indicator||'Avance'}: {p.actual} / {p.target} {p.unit||'kg'}</p>)}
               </details>
-              <div className="nx-focus-actions"><button className="secondary" onClick={()=>go('Generar')}>Profundizar</button><button className="primary" onClick={createFromSearch}>{organization?'Abrir mi ecosistema':'Crear mi mini página web'} <ArrowRight size={17}/></button></div>
+              <div className="nx-focus-actions"><button className="secondary" onClick={()=>go('Generar')}>Profundizar</button><button className="primary" onClick={createFromSearch}>{organization?'Abrir mi ecosistema':'Crear mi ecosistema'} <ArrowRight size={17}/></button></div>
             </article>
             <div className="nx-focus-composer"><p>Realizar otra consulta</p>{searchForm}</div>
           </>}
