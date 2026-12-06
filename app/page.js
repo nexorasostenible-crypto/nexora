@@ -292,7 +292,7 @@ export default function Home() {
       const response = await fetch('/api/motor', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
           challenge: text, demo: text === example && !organization,
-          context: organization ? Object.fromEntries(['name','type','location','environmentalGoal','activity','resources','constraints'].map(key => [key, organization.organization[key]])) : {},
+          context: organization ? Object.fromEntries(['name','type','location','environmentalGoal','activity','resources','constraints','budget','operatingScale'].map(key => [key, organization.organization[key]])) : {},
           history: organization ? initiatives.slice(0, 5).map(item => ({
             challenge: item.challenge, plan: item.actionPlan || item.solution?.detail,
             progress: (item.progress || []).slice(0, 4).map(({date,actual,target,notes,unit}) => ({date,actual,target,notes,unit})),
