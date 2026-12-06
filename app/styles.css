@@ -112,3 +112,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .walkthrough{padding-left:23px}
 .connections a{color:var(--shine);text-underline-offset:3px}
 .connections .result-grid article{min-width:0;overflow-wrap:anywhere}
+.project-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.trash-confirmation{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:8px}
+.trash-confirmation p{margin-bottom:0}
+.project-trash{border-top:1px solid var(--line);padding-top:14px}

@@ -65,7 +65,12 @@ export default function Home() {
   const userId = session?.user?.id;
   const ecosystems = useEcosystems(cloud, userId);
   const { workspace, loaded, update, save, revisions, localError, cloudError, retrySync } = ecosystems;
-  const initiatives = latestRevisions(revisions);
+  const [pendingTrash, setPendingTrash] = useState(null);
+  const [trashNotice, setTrashNotice] = useState('');
+  const projects = latestRevisions(revisions);
+  const initiatives = projects.filter(item => !item.inTrash);
+  const trashed = projects.filter(item => item.inTrash);
+  const historyRevisions = revisions.filter(item => !item.visibility);
   const active = initiatives.find(item => item.initiativeId === workspace.activeId);
   const { result, challenge: submitted } = active || {};
   const challenge = workspace.draft;
@@ -80,7 +85,7 @@ export default function Home() {
   }
 
   function saveInitiative(changes) {
-    const { id, savedAt, syncedTo, synced, ...snapshot } = active;
+    const { id, savedAt, syncedTo, synced, inTrash, ...snapshot } = active;
     save({ ...snapshot, ...changes });
   }
 
@@ -106,6 +111,15 @@ export default function Home() {
       delete drafts[draftKey];
       return { ...previous, connectionDrafts: { ...previous.connectionDrafts, [active.initiativeId]: drafts } };
     });
+  }
+
+  function setProjectVisibility(item, visibility) {
+    const previousEvents = revisions.filter(revision => revision.initiativeId === item.initiativeId && revision.visibility);
+    const latestTime = previousEvents.reduce((time, event) => Math.max(time, Date.parse(event.savedAt)), 0);
+    const savedAt = new Date(Math.max(Date.now(), latestTime + 1)).toISOString();
+    save({ initiativeId: item.initiativeId, visibility }, { activate: false, savedAt });
+    setPendingTrash(null);
+    setTrashNotice(visibility === 'trashed' ? 'Proyecto movido a la papelera.' : 'Proyecto restaurado.');
   }
 
   function openInitiative(item) {
@@ -324,14 +338,25 @@ export default function Home() {
           <p>{cloud && !userId ? 'Tus proyectos están guardados en este navegador. Inicia sesión en Monitorear para abrirlos también desde otro equipo.' : cloud ? 'Inicia sesión desde cualquier navegador para abrir tus proyectos guardados.' : 'Tus proyectos están guardados en este navegador.'}</p>
           {(cloudError || localError) && <div><p role="alert">{cloudError || localError}</p><button className="primary" onClick={retrySync}>Reintentar guardado</button></div>}
           {ecosystems.syncing && <p role="status">Guardando una copia de tus proyectos en línea…</p>}
-          {initiatives.length === 0 && <p>El primer desafío analizado aparecerá aquí.</p>}
+          {trashNotice && <p role="status">{trashNotice}</p>}
+          {initiatives.length === 0 && <p>{trashed.length ? 'No tienes proyectos activos.' : 'El primer desafío analizado aparecerá aquí.'}</p>}
           <div className="result-grid">{initiatives.map(item => <article key={item.initiativeId}>
             <h3>{item.challenge}</h3>
             <p>{item.solution?.title || 'Sin solución elegida'} · {item.simulations?.length || 0} simulaciones · {item.connections?.length || 0} aliados</p>
             <small>{item.synced || item.syncedTo === userId && userId ? 'Copia guardada en línea' : 'Copia en este navegador'}</small>
-            <p><button className="primary" onClick={() => openInitiative(item)}>Abrir proyecto <ArrowRight size={17} /></button></p>
-            {revisions.filter(revision => revision.initiativeId === item.initiativeId).length > 1 && <details><summary>Historial de versiones</summary><ul>
-              {revisions.filter(revision => revision.initiativeId === item.initiativeId && revision.id !== item.id).sort((left, right) => right.savedAt.localeCompare(left.savedAt)).map(revision =>
+            <div className="project-actions">
+              <button className="primary" onClick={() => openInitiative(item)}>Abrir proyecto <ArrowRight size={17} /></button>
+              <button className="secondary" onClick={() => { setPendingTrash(item.initiativeId); setTrashNotice(''); }} aria-expanded={pendingTrash === item.initiativeId}>Eliminar proyecto</button>
+            </div>
+            {pendingTrash === item.initiativeId && <div className="trash-confirmation">
+              <p>¿Quieres mover este proyecto a la papelera? Podrás recuperarlo después.</p>
+              <div className="project-actions">
+                <button className="secondary" onClick={() => setProjectVisibility(item, 'trashed')}>Mover a la papelera</button>
+                <button className="secondary" onClick={() => setPendingTrash(null)}>Cancelar</button>
+              </div>
+            </div>}
+            {historyRevisions.filter(revision => revision.initiativeId === item.initiativeId).length > 1 && <details><summary>Historial de versiones</summary><ul>
+              {historyRevisions.filter(revision => revision.initiativeId === item.initiativeId && revision.id !== item.id).sort((left, right) => right.savedAt.localeCompare(left.savedAt)).map(revision =>
                 <li key={revision.id}><details><summary>{new Date(revision.savedAt).toLocaleString('es-CO')} · {revision.solution?.title || 'Análisis inicial'}</summary>
                   <p>{revision.result.summary}</p>{revision.actionPlan && <p>{revision.actionPlan}</p>}
                   <button className="secondary" onClick={() => {
@@ -350,6 +375,12 @@ export default function Home() {
               <li key={simulation.id}>Escenario {index + 1} · {currency.format(simulation.estimate.net)} / mes · {number.format(simulation.estimate.recovered)} kg / mes</li>
             )}</ul></details>}
           </article>)}</div>
+          {trashed.length > 0 && <details className="project-trash"><summary>Papelera ({trashed.length})</summary>
+            <div className="result-grid">{trashed.map(item => <article key={item.initiativeId}>
+              <h3>{item.challenge}</h3>
+              <button className="secondary" onClick={() => setProjectVisibility(item, 'restored')}>Restaurar proyecto</button>
+            </article>)}</div>
+          </details>}
         </section>}
         {['Generar', 'Conectar'].includes(view) && (result ?
           <div className="panel"><blockquote>{submitted}</blockquote>
