@@ -12,6 +12,6 @@ El simulador utiliza supuestos del usuario y muestra sus fórmulas. El alcance s
 
 ## Infraestructura privada
 
-El código está listo para un repositorio privado exclusivo de NEXORA. El esquema inicial de Supabase está en `supabase/migrations` y debe aplicarse en un proyecto dedicado. Sus tablas usan políticas por usuario. La autenticación y sincronización todavía no están conectadas a la interfaz.
+El repositorio de NEXORA es privado. Las migraciones de Supabase están en `supabase/migrations` y requieren un proyecto dedicado. Para habilitar la sincronización, configura la URL y la clave publicable de ese proyecto, registra al usuario autorizado en Supabase Auth y agrega la URL protegida de Vercel a las redirecciones permitidas. En Monitorear se puede pedir un enlace de acceso para consultar y guardar avances. El registro en la nube usa políticas por usuario. Los avances previos en modo local quedan en el navegador.
 
 Para una vista alojada, vincula únicamente el repositorio privado de NEXORA a un proyecto propio de Vercel y verifica el acceso autenticado a todas sus URL antes de compartirlas. La versión entregada se ejecuta en local y no incluye credenciales ni referencias a proyectos externos.

@@ -6,6 +6,7 @@ import {
   Globe2, House, Layers3, Leaf, Network, Search, Users,
 } from 'lucide-react';
 import { project } from '../lib/motor.mjs';
+import { getSupabase } from '../lib/supabase';
 
 const functions = [
   ['Buscar', Search, 'Interpreta tu desafío'],
@@ -36,6 +37,11 @@ export default function Home() {
   const [error, setError] = useState('');
   const [records, setRecords] = useState([]);
   const [storageError, setStorageError] = useState('');
+  const [cloud, setCloud] = useState(null);
+  const [session, setSession] = useState(null);
+  const [cloudRecords, setCloudRecords] = useState([]);
+  const [authNotice, setAuthNotice] = useState('');
+  const [syncing, setSyncing] = useState(false);
   const [scenario, setScenario] = useState({ volume: '', rate: '', saving: '', cost: '', participants: '' });
   const [projection, setProjection] = useState(null);
 
@@ -47,6 +53,52 @@ export default function Home() {
       setStorageError('Este navegador no pudo leer el historial local.');
     }
   }, []);
+
+  useEffect(() => {
+    const client = getSupabase();
+    if (!client) return;
+    setCloud(client);
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const userId = session?.user?.id;
+  useEffect(() => {
+    setCloudRecords([]);
+    if (!cloud || !userId) return;
+    let current = true;
+    cloud.from('measurements')
+      .select('id, target_kg, actual_kg, recorded_at, initiatives(challenge)')
+      .eq('owner_id', userId).order('recorded_at', { ascending: false }).limit(100)
+      .then(({ data, error }) => {
+        if (!current) return;
+        if (error) setStorageError('No se pudo cargar el historial de Supabase.');
+        else setCloudRecords(previous => {
+          const incoming = data.map(row => ({
+            id: row.id, initiative: row.initiatives.challenge, target: row.target_kg,
+            actual: row.actual_kg, date: row.recorded_at,
+          }));
+          const ids = new Set(incoming.map(row => row.id));
+          return [...previous.filter(row => !ids.has(row.id)), ...incoming];
+        });
+      });
+    return () => { current = false; };
+  }, [cloud, userId]);
+
+  async function sendLogin(event) {
+    event.preventDefault();
+    const email = new FormData(event.currentTarget).get('email').trim();
+    setSyncing(true);
+    setAuthNotice('');
+    try {
+      const { error } = await cloud.auth.signInWithOtp({
+        email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+      });
+      setAuthNotice(error ? 'No se pudo enviar el acceso. Verifica que ese correo esté habilitado.' : 'Revisa tu correo para abrir el enlace de acceso.');
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   function go(destination) {
     setView(destination);
@@ -78,9 +130,10 @@ export default function Home() {
     }
   }
 
-  function saveProgress(event) {
+  async function saveProgress(event) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const initiative = data.get('initiative').trim();
     const target = Number(data.get('target'));
     const actual = Number(data.get('actual'));
@@ -88,17 +141,43 @@ export default function Home() {
       setStorageError('Escribe una iniciativa y una meta mayor que cero.');
       return;
     }
-    const next = [{ initiative, target, actual, date: new Date().toISOString() }, ...records];
+    const record = { initiative, target, actual, date: new Date().toISOString() };
+    if (cloud) {
+      if (!userId || syncing) return;
+      if (initiative.length < 12) {
+        setStorageError('Describe la iniciativa con al menos 12 caracteres.');
+        return;
+      }
+      const id = form.dataset.recordId ||= crypto.randomUUID();
+      setSyncing(true);
+      setStorageError('');
+      try {
+        const { error } = await cloud.rpc('record_progress', {
+          p_id: id, p_initiative: initiative, p_target: target, p_actual: actual,
+        });
+        if (error) throw error;
+        setCloudRecords(previous => [{ ...record, id }, ...previous.filter(item => item.id !== id)]);
+        delete form.dataset.recordId;
+        form.reset();
+      } catch {
+        setStorageError('Supabase no confirmó el guardado. Reintenta para confirmar este mismo avance.');
+      } finally {
+        setSyncing(false);
+      }
+      return;
+    }
+    const next = [record, ...records];
     try {
       localStorage.setItem('nexora-avances', JSON.stringify(next));
       setRecords(next);
       setStorageError('');
-      event.currentTarget.reset();
+      form.reset();
     } catch {
       setStorageError('No se pudo guardar el avance en este navegador.');
     }
   }
 
+  const history = cloud ? cloudRecords : records;
   const destinations = [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
   const searchForm = <form className="search-form" onSubmit={search}>
     <label className="search-box">
@@ -176,17 +255,22 @@ export default function Home() {
           </div>}
         </div>}
         {view === 'Monitorear' && <div className="panel">
-          <p>Registra el material aprovechado y compáralo con tu meta. El historial se guarda en este navegador.</p>
-          <form className="fields" onSubmit={saveProgress}>
+          <p>Registra el material aprovechado y compáralo con tu meta. {cloud ? 'El historial se guarda en Supabase.' : 'El historial se guarda en este navegador.'}</p>
+          {cloud && !userId && <form className="fields" onSubmit={sendLogin}>
+            <label>Correo autorizado<input name="email" type="email" required /></label>
+            <button className="primary" disabled={syncing}>Enviar enlace de acceso</button>
+          </form>}
+          {authNotice && <p role="status">{authNotice}</p>}
+          {(!cloud || userId) && <form className="fields" onSubmit={saveProgress}>
             <label>Iniciativa<input name="initiative" defaultValue={submitted} maxLength={1500} required /></label>
             <label>Meta (kg)<input name="target" type="number" min="0.01" max="100000000" step="any" required /></label>
             <label>Avance (kg)<input name="actual" type="number" min="0" max="100000000" step="any" required /></label>
-            <button className="primary">Guardar avance <Activity size={18} /></button>
-          </form>
+            <button className="primary" disabled={syncing}>Guardar avance <Activity size={18} /></button>
+          </form>}
           {storageError && <p className="error" role="alert">{storageError}</p>}
           <h2>Historial de avances</h2>
-          {records.length === 0 && <p>El historial aparecerá al guardar tu primer avance.</p>}
-          {records.map((record, index) => <article className="record" key={index}><h3>{record.initiative}</h3><small>{new Date(record.date).toLocaleDateString('es-CO')}</small>
+          {history.length === 0 && <p>El historial aparecerá al guardar tu primer avance.</p>}
+          {history.map((record, index) => <article className="record" key={record.id || index}><h3>{record.initiative}</h3><small>{new Date(record.date).toLocaleDateString('es-CO')}</small>
             <p>{number.format(record.actual)} de {number.format(record.target)} kg · {number.format(record.actual / record.target * 100)} %</p>
             <progress aria-label="Avance frente a la meta" max={record.target} value={Math.min(record.actual, record.target)} />
             <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} kg. Revisa dónde se pierde material y ajusta la recolección del siguiente periodo.`}</p>
