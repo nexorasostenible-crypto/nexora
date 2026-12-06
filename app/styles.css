@@ -137,3 +137,4 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .assign-project select{background:#191515;color:var(--ivory);border:1px solid var(--line);padding:7px;border-radius:7px}
 .organization-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:540px){.organization-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.demo-source{color:var(--shine);text-underline-offset:3px}

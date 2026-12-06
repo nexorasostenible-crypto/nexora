@@ -11,6 +11,7 @@ import { emptyScenario, latestRevisions } from '../lib/ecosystems';
 import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
 import { OrganizationForm, OrganizationPortal } from './organizations';
+import HotelDemo, { hotelDemoId } from './hotel-demo';
 
 const functions = [
   ['Buscar', Search, 'Cuéntanos qué quieres mejorar'],
@@ -81,6 +82,7 @@ export default function Home() {
   const [trashNotice, setTrashNotice] = useState('');
   const allSaved = latestRevisions(revisions);
   const organizations = allSaved.filter(item => item.kind === 'organization');
+  const isHotelDemo = portalId === hotelDemoId;
   const scopedId = portalId || workspace.organizationId || null;
   const organization = organizations.find(item => item.initiativeId === scopedId);
   const projects = allSaved.filter(item => item.kind !== 'organization' && (item.organizationId || null) === scopedId);
@@ -337,7 +339,7 @@ export default function Home() {
   const history = scopedId
     ? initiatives.flatMap(project => project.progress || []).sort((left, right) => right.date.localeCompare(left.date))
     : [...cloudRecords, ...records];
-  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization ? functions : [])] : [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
+  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : [])] : [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
   const searchForm = <form className="search-form" onSubmit={event => {
     event.preventDefault();
     void search(challenge);
@@ -400,7 +402,8 @@ export default function Home() {
             <button className="primary" onClick={() => go('Generar')}>Ver ideas de solución <ArrowRight size={18} /></button>
           </article>}
         </>}
-        {view === 'Mi ecosistema' && <section className="panel">
+        {view === 'Mi ecosistema' && isHotelDemo && <HotelDemo />}
+        {view === 'Mi ecosistema' && !isHotelDemo && <section className="panel">
           {portalId && !organization && <div className="portal-access">
             <h2>{!loaded || ecosystems.syncing ? 'Abriendo el espacio…' : 'Acceso al portal'}</h2>
             {loaded && !ecosystems.syncing && <p>{cloud && !userId ? 'Inicia sesión con la cuenta que administra este espacio.' : 'Este espacio no está disponible con tu cuenta.'}</p>}

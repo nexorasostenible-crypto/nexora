@@ -139,7 +139,7 @@ export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, 
       </div>
     </div>
     <div className="project-actions">
-      <button className="primary" onClick={onNew}>Registrar una necesidad</button>
+      {onNew && <button className="primary" onClick={onNew}>Registrar una necesidad</button>}
       {!standalone && <button className="secondary" onClick={onEdit}>Editar ficha e imágenes</button>}
       {space.website && <a href={space.website} target="_blank" rel="noreferrer">Sitio web</a>}
     </div>
