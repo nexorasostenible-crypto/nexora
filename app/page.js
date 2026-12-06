@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
-  Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronRight, CircleHelp,
+  Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronLeft, ChevronRight, CircleHelp,
   Globe2, House, Layers3, Leaf, Network, Search, Users,
 } from 'lucide-react';
 import { project } from '../lib/motor.mjs';
@@ -38,12 +38,17 @@ function Mark({ small = false }) {
 export default function Home() {
   const [view, setView] = useState('Inicio');
   const [portalId, setPortalId] = useState(null);
+  const [showEcosystemIndex, setShowEcosystemIndex] = useState(false);
   const [hotelSection, setHotelSection] = useState('Mi ecosistema');
   const [organizationForm, setOrganizationForm] = useState(null);
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('portal');
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('portal');
     if (id && /^[a-f\d-]{36}$/i.test(id)) {
       setPortalId(id);
+      setView('Mi ecosistema');
+    } else if (params.get('vista') === 'ecosistema') {
+      setShowEcosystemIndex(true);
       setView('Mi ecosistema');
     }
   }, []);
@@ -86,7 +91,7 @@ export default function Home() {
   const allSaved = latestRevisions(revisions);
   const organizations = allSaved.filter(item => item.kind === 'organization');
   const isHotelDemo = portalId === hotelDemoId;
-  const scopedId = portalId || workspace.organizationId || null;
+  const scopedId = portalId || (showEcosystemIndex ? null : workspace.organizationId) || null;
   const organization = organizations.find(item => item.initiativeId === scopedId);
   const projects = allSaved.filter(item => item.kind !== 'organization' && (item.organizationId || null) === scopedId);
   const initiatives = projects.filter(item => !item.inTrash);
@@ -148,6 +153,7 @@ export default function Home() {
   }
 
   function openOrganization(id) {
+    setShowEcosystemIndex(false);
     update(previous => ({ ...previous, organizationId: id, activeId: null }));
     go('Mi ecosistema');
   }
@@ -393,9 +399,19 @@ export default function Home() {
         </section>
         <footer>Donde los problemas se convierten en oportunidades.</footer>
       </> : <section className="workspace">
-        {(!(portalId || organization) || view !== 'Mi ecosistema' || isHotelDemo && hotelSection !== 'Mi ecosistema') &&
-          <button className="back" onClick={() => go(portalId || organization ? 'Mi ecosistema' : 'Inicio')}>
-            {portalId || organization ? 'Volver al portal' : 'Inicio'} <ChevronRight size={15} />
+        {view === 'Mi ecosistema' && portalId && (!isHotelDemo || hotelSection === 'Mi ecosistema')
+          ? <a className="back workspace-back" href="/?vista=ecosistema"><ChevronLeft size={17} />Volver a Mi ecosistema</a>
+          : <button className="back workspace-back" onClick={() => {
+            if (view === 'Mi ecosistema' && organization && !portalId) {
+              setOrganizationForm(null);
+              openOrganization(null);
+            } else {
+              go(portalId || organization ? 'Mi ecosistema' : 'Inicio');
+            }
+          }}>
+            <ChevronLeft size={17} />
+            {view === 'Mi ecosistema' && organization && !portalId ? 'Volver a Mi ecosistema'
+              : portalId || organization ? 'Volver al portal' : 'Volver al inicio'}
           </button>}
         <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>
         {organization && !isHotelDemo && view !== 'Mi ecosistema' && <>
@@ -457,7 +473,6 @@ export default function Home() {
             }}
             onSave={saveOrganization} onCancel={() => setOrganizationForm(null)} />}
           {organization && <>
-            {!portalId && <button className="back" onClick={() => { setOrganizationForm(null); openOrganization(null); }}>Todos los espacios <ChevronRight size={15} /></button>}
             <OrganizationPortal item={organization} projects={initiatives} standalone={Boolean(portalId)}
               portalLink={typeof window === 'undefined' ? '' : `${window.location.origin}/?portal=${organization.initiativeId}`}
               onNew={() => { update(previous => ({ ...previous, activeId: null })); go('Buscar'); }}
