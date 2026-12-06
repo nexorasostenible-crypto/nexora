@@ -77,7 +77,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
 
   return <form className="organization-form" onSubmit={submit}>
     <h2>{current ? 'Editar organización o espacio' : 'Registrar organización o espacio'}</h2>
-    <p>Solo el nombre y el tipo son obligatorios. Puedes completar los demás datos más adelante.</p>
+    <p>Solo el nombre y el tipo son obligatorios. No necesitas NIT, matrícula mercantil ni documentos para usar NEXORA. Puedes completar los demás datos más adelante.</p>
     <div className="fields">
       <label>Nombre<input name="name" value={fields.name} onChange={change} maxLength={150} required /></label>
       <label>Tipo de organización o espacio<select name="type" value={fields.type} onChange={change} required>
@@ -86,7 +86,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
       <label>Municipio, departamento y ubicación<input name="location" value={fields.location} onChange={change} maxLength={150} /></label>
       <label>Enlace de su sitio web (opcional)<input name="website" type="url" value={fields.website} onChange={change} maxLength={300} placeholder="https://…" /></label>
     </div>
-    <h3>Registro empresarial (opcional)</h3>
+    <details><summary>Registro empresarial (opcional, solo si aplica)</summary>
     <div className="fields">
       <label>Situación declarada<select name="registrationStatus" value={fields.registrationStatus} onChange={change}><option value="">Sin declarar</option><option value="registrada">Registrada, pendiente de consulta</option><option value="no formalizada">No formalizada</option><option value="no aplica">No aplica</option></select></label>
       <label>NIT de persona jurídica (opcional)<input name="businessNit" value={fields.businessNit} onChange={change} maxLength={25} /></label>
@@ -94,14 +94,15 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
       <a href="https://www.rues.org.co/" target="_blank" rel="noreferrer">Consultar registro oficial en RUES</a>
       <small>Datos declarados, no constituyen certificación ni verificación automática.</small>
     </div>
-    <h3>Contexto operativo y territorial</h3>
+    </details>
+    <h3>Contexto operativo y territorial (opcional)</h3>
     <p>Estos datos permiten adaptar las soluciones a tu realidad. No incluyas información personal ni confidencial.</p>
     <div className="fields">
       <label>Actividad, procesos y escala<textarea name="activity" value={fields.activity} onChange={change} maxLength={1000} placeholder="Actividad principal, tamaño, población atendida, entorno rural o urbano" /></label>
       <label>Recursos disponibles<textarea name="resources" value={fields.resources} onChange={change} maxLength={1000} placeholder="Personal, infraestructura, materiales, presupuesto disponible" /></label>
       <label>Restricciones y condiciones locales<textarea name="constraints" value={fields.constraints} onChange={change} maxLength={1000} placeholder="Acceso a servicios, transporte, clima observado, horarios, límites técnicos o financieros" /></label>
     </div>
-    <h3>Representante legal o persona responsable</h3>
+    <details><summary>Datos del representante o responsable (opcional)</summary>
     <p>Estos datos son para la administración del registro.</p>
     <div className="fields">
       <label>Nombre del representante legal o responsable<input name="representative" value={fields.representative} onChange={change} maxLength={150} /></label>
@@ -111,7 +112,8 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
     </div>
     {!allowDocument && <small>Inicia sesión para guardar la cédula de forma privada. Puedes registrar el espacio sin ella.</small>}
     {current && allowDocument && <small>Para cambiar la cédula, escribe la nueva. Si dejas el campo vacío, se conserva la registrada.</small>}
-    <h3>Imagen del portal</h3>
+    </details>
+    <h3>Imagen del portal (opcional)</h3>
     <div className="fields">
       {[['cover', 'Imagen de portada'], ['emblem', 'Logo, escudo o imagen de la organización']].map(([key, label]) => <div key={key}>
         <label>{label} (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void image(event, key)} /></label>
