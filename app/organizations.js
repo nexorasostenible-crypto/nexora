@@ -33,6 +33,25 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(0);
 
+  const [documents, setDocuments] = useState([]);
+  const [analysis, setAnalysis] = useState(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState('');
+  const labels = {name:'Nombre',type:'Tipo',location:'Ubicación',activity:'Actividad',resources:'Recursos',constraints:'Restricciones',environmentalGoal:'Meta ambiental'};
+  async function characterize() {
+    setAnalysis(null); setAnalysisError('');
+    if (!documents.length || documents.length > 5 || documents.reduce((n,f)=>n+f.size,0)>2500000) {setAnalysisError('Selecciona hasta cinco archivos, máximo 2,5 MB en total.');return;}
+    setAnalyzing(true);
+    try {
+      const form = new FormData();
+      documents.forEach(file=>form.append('documents',file));
+      const response = await fetch('/api/caracterizacion',{method:'POST',body:form});
+      const data = await response.json();
+      if(!response.ok) throw new Error(data.error);
+      setAnalysis(data.fields);
+    } catch(e){setAnalysisError(e.message || 'No se pudo analizar.');}
+    finally{setAnalyzing(false);}
+  }
   function change(event) {
     const { name, value } = event.target;
     onDraft({ [name]: value });
@@ -78,6 +97,19 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
   return <form className="organization-form" onSubmit={submit}>
     <h2>{current ? 'Editar organización o espacio' : 'Registrar organización o espacio'}</h2>
     <p>Solo el nombre y el tipo son obligatorios. No necesitas NIT, matrícula mercantil ni documentos para usar NEXORA. Puedes completar los demás datos más adelante.</p>
+    <section className="panel">
+      <h3>Caracterización inteligente con IA (opcional)</h3>
+      <p>Adjunta documentos para sugerir datos de la ficha. Los archivos se envían al proveedor de IA para analizarlos; no se guardan en la ficha. Elimina datos personales y confidenciales antes de subirlos.</p>
+      <label>Documentos de caracterización<input type="file" multiple accept=".txt,.csv,.md,image/jpeg,image/png,image/webp" disabled={analyzing} onChange={event=>{setDocuments(Array.from(event.target.files || []));setAnalysis(null);}} /></label>
+      <small>Hasta cinco archivos, 2,5 MB en total. TXT, CSV, MD, JPG, PNG y WebP.</small>
+      <div className="project-actions"><button className="secondary" type="button" disabled={analyzing || !documents.length} onClick={characterize}>{analyzing?'Analizando…':'Analizar y caracterizar con IA'}</button></div>
+      {analysisError && <p role="alert" className="error">{analysisError}</p>}
+      {analysis && <div><h4>Revisa las sugerencias antes de aplicarlas</h4>
+        {Object.keys(analysis).length===0 && <p>No se identificaron datos suficientes.</p>}
+        {Object.entries(analysis).map(([key,item])=><div key={key}><strong>{labels[key]}</strong><p>{item.value}</p><small>Fuente sugerida: {item.source}</small><div className="project-actions"><button type="button" className="secondary" onClick={()=>{onDraft({[key]:item.value});setAnalysis(previous=>Object.fromEntries(Object.entries(previous).filter(([k])=>k!==key)));}}>Aplicar este dato</button></div></div>)}
+        <button type="button" className="secondary" onClick={()=>setAnalysis(null)}>Descartar sugerencias restantes</button>
+      </div>}
+    </section>
     <div className="fields">
       <label>Nombre<input name="name" value={fields.name} onChange={change} maxLength={150} required /></label>
       <label>Tipo de organización o espacio<select name="type" value={fields.type} onChange={change} required>
@@ -125,7 +157,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
     </div>
     {error && <p className="error" role="alert">{error}</p>}
     <div className="project-actions">
-      <button className="primary" disabled={busy || uploading > 0}>{busy ? 'Guardando…' : uploading ? 'Preparando imagen…' : 'Guardar organización'}</button>
+      <button className="primary" disabled={busy || uploading > 0 || analyzing}>{busy ? 'Guardando…' : uploading ? 'Preparando imagen…' : 'Guardar organización'}</button>
       <button className="secondary" type="button" onClick={onCancel}>Cancelar</button>
     </div>
   </form>;
