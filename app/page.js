@@ -190,7 +190,7 @@ export default function Home() {
     setError('');
     try {
       const response = await fetch('/api/motor', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ challenge: text }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ challenge: text, demo: text === example }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -264,7 +264,7 @@ export default function Home() {
     </label>
     <button className="primary" disabled={busy || !loaded}>{busy ? 'Analizando…' : 'Explorar soluciones sostenibles'} <ArrowRight size={19} /></button>
     {error && <p className="error" role="alert">{error}</p>}
-    <button className="example" type="button" disabled={!loaded} onClick={() => setChallenge(example)}>Probar un ejemplo <ArrowDownRight size={14} /></button>
+    <button className="example" type="button" disabled={!loaded} onClick={() => setChallenge(example)}>Probar un ejemplo con el motor local <ArrowDownRight size={14} /></button>
   </form>;
 
   return <div className="shell">
@@ -306,7 +306,7 @@ export default function Home() {
           {result && <article className="panel">
             <div className="mode">{result.mode}</div><h2>Interpretación del desafío</h2>
             <blockquote>{submitted}</blockquote><p>{result.summary}</p>
-            {result.notice && <p role="status">{result.notice}</p>}
+            {result.providerFallback && <p role="status">{result.notice}</p>}
             <h3>Datos para afinar la propuesta</h3><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>
             <button className="primary" onClick={() => go('Generar')}>Ver ecosistema <ArrowRight size={18} /></button>
           </article>}

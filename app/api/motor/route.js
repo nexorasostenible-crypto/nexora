@@ -7,8 +7,12 @@ export async function POST(request) {
     return Response.json({ error: 'Escribe un desafío de 12 a 1.500 caracteres.' }, { status: 400 });
   }
 
+  if (input.demo === true) {
+    return Response.json({ ...analyze(challenge), mode: 'Demostración · motor local' });
+  }
+
   const directKey = process.env.OPENAI_API_KEY;
-  const gatewayToken = process.env.VERCEL_ENV === 'preview'
+  const gatewayToken = process.env.NEXORA_ENABLE_AI_GATEWAY === 'true' && process.env.VERCEL_ENV === 'preview'
     ? request.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN
     : undefined;
   const useGateway = !directKey && Boolean(gatewayToken);
@@ -74,6 +78,6 @@ export async function POST(request) {
     }
     return Response.json({ ...result, mode: 'IA generativa' });
   } catch {
-    return Response.json({ ...analyze(challenge), notice: 'La IA generativa está temporalmente indisponible. Se usó la exploración local.' });
+    return Response.json({ ...analyze(challenge), providerFallback: true, notice: 'El proveedor de IA no respondió. Este resultado se generó con el motor local.' });
   }
 }
