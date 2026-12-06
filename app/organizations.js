@@ -43,7 +43,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
   const [analysis, setAnalysis] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState('');
-  const labels = {name:'Nombre',type:'Tipo',location:'Ubicación',activity:'Actividad',resources:'Recursos',constraints:'Restricciones',environmentalGoal:'Meta ambiental'};
+  const labels = {name:'Nombre',type:'Tipo',location:'Ubicación',activity:'Actividad',resources:'Recursos',constraints:'Restricciones',budget:'Presupuesto',operatingScale:'Escala operativa',environmentalGoal:'Meta ambiental'};
   async function characterize() {
     setAnalysis(null); setAnalysisError('');
     if (!documents.length || documents.length > 5 || documents.reduce((n,f)=>n+f.size,0)>2500000) {setAnalysisError('Selecciona hasta cinco archivos, máximo 2,5 MB en total.');return;}
@@ -137,7 +137,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
     <div className="fields">
       <label>Actividad, procesos y escala<textarea name="activity" value={fields.activity} onChange={change} maxLength={1000} placeholder="Actividad principal, tamaño, población atendida, entorno rural o urbano" /></label>
       <label>Recursos disponibles<textarea name="resources" value={fields.resources} onChange={change} maxLength={1000} placeholder="Personal, infraestructura, materiales, presupuesto disponible" /></label>
-      <label>Restricciones y condiciones locales<textarea name="constraints" value={fields.constraints} onChange={change} maxLength={1000} placeholder="Acceso a servicios, transporte, clima observado, horarios, límites técnicos o financieros" /></label>
+      <label>Presupuesto disponible (opcional)<input name="budget" value={fields.budget} onChange={change} maxLength={150} placeholder="Ej. $200.000 COP al mes"/></label><label>Escala operativa (opcional)<input name="operatingScale" value={fields.operatingScale} onChange={change} maxLength={200} placeholder="Ej. 3 personas, 50 unidades por semana"/></label><label>Restricciones y condiciones locales<textarea name="constraints" value={fields.constraints} onChange={change} maxLength={1000} placeholder="Acceso a servicios, transporte, clima observado, horarios, límites técnicos o financieros" /></label>
     </div>
     </details><details><summary>Datos del representante o responsable (opcional)</summary>
     <p>Estos datos son para la administración del registro.</p>
