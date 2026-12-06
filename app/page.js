@@ -450,13 +450,13 @@ export default function Home() {
             {view === 'Mi ecosistema' && organization && !portalId ? 'Volver a Mi ecosistema'
               : portalId || organization ? 'Volver al portal' : 'Volver al inicio'}
           </button>}
-        {functions.some(([label]) => label === view) ? <ModuleHeader view={view} />
+        {view === 'Buscar' ? null : functions.some(([label]) => label === view) ? <ModuleHeader view={view} />
           : <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>}
         {organization && !isHotelDemo && view !== 'Mi ecosistema' && <>
           <p className="mode">Espacio: {organization.organization.name}</p>
           <PortalNavigation current={view} onSelect={go} />
         </>}
-        {initiatives.length > 0 && ['Buscar', 'Generar', 'Conectar', 'Simular', 'Monitorear'].includes(view) &&
+        {initiatives.length > 0 && ['Generar', 'Conectar', 'Simular', 'Monitorear'].includes(view) &&
           <label className="assign-project portal-project-picker">Proyecto que estás trabajando
             <select value={active?.initiativeId || ''} onChange={event => {
               const id = event.target.value;
@@ -466,29 +466,25 @@ export default function Home() {
               {initiatives.map(item => <option key={item.initiativeId} value={item.initiativeId}>{item.challenge}</option>)}
             </select>
           </label>}
-        {view === 'Buscar' && <>
-          <section className="nx-search-hero" style={result?{padding:"18px 24px",margin:"0 0 16px"}:undefined}>{!result && <><div className="nx-eyebrow"><Search size={16}/> MOTOR DE OPORTUNIDADES</div><h2>¿Qué necesitas solucionar?</h2><p>Cuéntanos tu problema y encuentra una forma de resolverlo.</p></>}{searchForm}</section>
-          {!result && <SearchTopics onChoose={prompt => {
-            setChallenge(challenge.trim() ? `${challenge.trim()} ${prompt}`.slice(0, 1500) : prompt);
-            document.querySelector('input[aria-label="Describe tu desafío empresarial"]')?.focus();
-          }} />}
-          {result && <article className="panel nx-integral">
-            <div className="nx-eyebrow"><Leaf size={16}/> PROPUESTA INTEGRAL</div><div className="mode">{result.mode === 'IA generativa' ? 'Ideas generadas con IA' : result.mode.startsWith('Demostración') ? 'Caso de ejemplo' : 'Ideas según el tipo de reto'}</div><h2>Tu respuesta</h2>
-            <blockquote>{submitted}</blockquote><p>{result.summary}</p>
-            {result.providerFallback && <p role="status">{result.notice}</p>}
-            <details className="nx-fold"><summary>Preguntas para entender mejor tu caso</summary><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul></details><h2>Qué puedes hacer</h2>
-            <div style={{display:"grid",gap:12}}>{(result.solutions || []).map(([title,detail],index)=><article key={index} style={{borderBottom:"1px solid #b9795044",padding:"8px 0 16px"}}><h3>{index+1}. {title}</h3><p style={{whiteSpace:'pre-line'}}>{detail}</p></article>)}</div>
-            <details className="nx-fold"><summary>Profundizar: conexiones, implementación e impacto</summary><h2>Conexiones y oportunidades</h2>
-            <div className="ecosystem-actors">{(result.partners || []).map((partner,index)=><div key={index}><Network size={18}/>{partner}</div>)}</div>
-            <h2>03 · Ruta de implementación</h2><p style={{whiteSpace:'pre-line'}}>{active.actionPlan || active.solution?.detail || (result.solutions || []).map(([title,detail],i)=>`${i+1}. ${title}: ${detail}`).join('\n\n')}</p>
-            <h2>04 · Impacto proyectado</h2>
-            {active.projection ? <div className="result-grid"><article><h3>Recurso aprovechado</h3><strong>{number.format(active.projection.recovered)} {active.scenario?.unit || 'kg'}</strong></article><article><h3>Beneficio neto mensual estimado</h3><strong>{currency.format(active.projection.net)}</strong></article></div> : <p>Aún no hay datos suficientes para calcular el impacto. Puedes introducir tus estimaciones en Simular.</p>}
-            <h2>05 · Seguimiento</h2>
-            {(active.progress || []).length ? (active.progress || []).map((p,i)=><article key={i} style={{marginBottom:12}}><strong>{p.indicator || 'Indicador de avance'}</strong><p>{p.actual} / {p.target} {p.unit || 'kg'} · resultado reportado</p><progress value={Math.max(0,Math.min(Number(p.actual)||0,Number(p.target)||1))} max={Number(p.target)>0?Number(p.target):1} style={{width:'100%',accentColor:'#B97950'}}/></article>) : <p>Sin mediciones reales registradas.</p>}
-            <div className="project-actions"><button className="secondary" onClick={()=>go('Generar')}>Profundizar soluciones</button><button className="secondary" onClick={()=>go('Conectar')}>Gestionar conexiones</button><button className="secondary" onClick={()=>go('Simular')}>Ajustar simulación</button><button className="secondary" onClick={()=>go('Monitorear')}>Registrar avances</button></div>
-            </details><h2>¿Cómo quieres continuar?</h2><div className="result-grid nx-paths"><article><h3>Solucionar problemática</h3><p>Tu consulta queda guardada como proyecto. Puedes volver a ella desde Mi ecosistema.</p></article><article><h3>Gestionar en un ecosistema</h3><p>Continúa en tu espacio de trabajo y asigna el proyecto a una organización para darle seguimiento.</p><button className="primary" onClick={()=>go('Mi ecosistema')}>Ir a Mi ecosistema <ArrowRight size={18}/></button></article></div>
-          </article>}
-        </>}
+        {view === 'Buscar' && <section className="nx-focus">
+          {!result ? <div className="nx-focus-welcome"><Mark/><h1>¿Qué necesitas solucionar?</h1><p>Transforma tu necesidad en una oportunidad sostenible.</p>{searchForm}</div> : <>
+            <div className="nx-focus-top"><span>NEXORA · Asesor sostenible</span><button className="secondary" onClick={()=>{update(previous=>({...previous,activeId:null}));setChallenge('');}}>Nueva consulta</button></div>
+            <div className="nx-question">{submitted}</div>
+            <article className="nx-answer"><div className="nx-eyebrow"><Leaf size={16}/> NEXORA</div>
+              <p className="nx-answer-lead">{result.summary}</p>
+              {(result.solutions||[]).map(([title,detail],i)=><section key={i}><h3>{i+1}. {title}</h3><p style={{whiteSpace:'pre-line'}}>{detail}</p></section>)}
+              {result.providerFallback && <small role="status">{result.notice}</small>}
+              <details className="nx-focus-more"><summary>Conexiones y detalles adicionales</summary>
+                {(result.partners||[]).map((p,i)=><p key={i} style={{whiteSpace:'pre-line'}}>{p}</p>)}
+                {(result.questions||[]).map((q,i)=><p key={i}>{q}</p>)}
+                {active.projection && <p>Estimación mensual: {number.format(active.projection.recovered)} {active.scenario?.unit||'kg'} · {currency.format(active.projection.net)}</p>}
+                {(active.progress||[]).map((p,i)=><p key={i}>{p.indicator||'Avance'}: {p.actual} / {p.target} {p.unit||'kg'}</p>)}
+              </details>
+              <div className="nx-focus-actions"><button className="secondary" onClick={()=>go('Generar')}>Profundizar</button><button className="primary" onClick={()=>go('Mi ecosistema')}>Continuar en mi ecosistema <ArrowRight size={17}/></button></div>
+            </article>
+            <div className="nx-focus-composer"><p>Realizar otra consulta</p>{searchForm}</div>
+          </>}
+        </section>}
         {view === 'Mi ecosistema' && isHotelDemo && <HotelDemo section={hotelSection} setSection={setHotelSection} />}
         {view === 'Mi ecosistema' && !isHotelDemo && <section className="panel">
           {portalId && !organization && <div className="portal-access">
