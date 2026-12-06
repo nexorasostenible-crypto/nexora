@@ -8,7 +8,9 @@ export async function POST(request) {
   }
 
   const directKey = process.env.OPENAI_API_KEY;
-  const gatewayToken = process.env.VERCEL_ENV === 'preview' ? process.env.VERCEL_OIDC_TOKEN : undefined;
+  const gatewayToken = process.env.VERCEL_ENV === 'preview'
+    ? request.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN
+    : undefined;
   const useGateway = !directKey && Boolean(gatewayToken);
   const apiKey = directKey || gatewayToken;
   if (!apiKey) return Response.json(analyze(challenge));
