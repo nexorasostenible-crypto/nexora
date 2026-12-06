@@ -43,6 +43,7 @@ export default function AssistantChat({ organization, project, space }) {
       const context = {
         name: organization?.name,
         type: organization?.type,
+        location: organization?.location,
         goal: organization?.environmentalGoal,
         challenge: project?.challenge,
         plan: project?.actionPlan || project?.solution?.title,
