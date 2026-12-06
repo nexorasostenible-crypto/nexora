@@ -30,8 +30,8 @@ const example = 'Tengo un hotel en Cartagena. Nos sobran cáscaras y restos de c
 const number = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 const currency = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 const simulationFields = [
-  ['volume', '¿Cuántos kilos de material tienes al mes?', 100000000], ['rate', '¿Qué porcentaje podrías aprovechar?', 100],
-  ['saving', '¿Cuánto ahorrarías o recibirías por cada kilo (pesos)?', 100000000], ['cost', '¿Cuánto costaría hacerlo al mes (pesos)?', 1000000000],
+  ['volume', '¿Cuántas unidades del recurso tienes al mes?', 100000000], ['rate', '¿Qué porcentaje podrías aprovechar?', 100],
+  ['saving', '¿Cuánto ahorrarías o recibirías por unidad (pesos)?', 100000000], ['cost', '¿Cuánto costaría hacerlo al mes (pesos)?', 1000000000],
   ['participants', '¿Cuántas personas participarían?', 1000000],
 ];
 
@@ -579,7 +579,7 @@ export default function Home() {
                 </details></li>)}
             </ul></details>}
             {item.simulations?.length > 0 && <details><summary>Simulaciones guardadas</summary><ul>{item.simulations.map((simulation, index) =>
-              <li key={simulation.id}>Escenario {index + 1} · {currency.format(simulation.estimate.net)} / mes · {number.format(simulation.estimate.recovered)} kg / mes</li>
+              <li key={simulation.id}>Escenario {index + 1} · {currency.format(simulation.estimate.net)} / mes · {number.format(simulation.estimate.recovered)} {simulation.scenario?.unit || 'kg'} / mes</li>
             )}</ul></details>}
           </article>)}</div>
           {trashed.length > 0 && <details className="project-trash"><summary>Papelera ({trashed.length})</summary>
@@ -657,12 +657,15 @@ export default function Home() {
           })}>Usar números de ejemplo</button>}
           <form className="fields" onSubmit={calculate}>
             {active && <p className="simulation-context">Iniciativa: {active.challenge}</p>}
+            <label>Unidad del recurso<select value={scenario.unit || 'kg'} onChange={event => setScenario({ ...scenario, unit: event.target.value, volume: '', saving: '' })}>
+              {['kg','litros','m³','kWh','unidades','horas','toneladas'].map(unit => <option key={unit}>{unit}</option>)}
+            </select></label>
             {simulationFields.map(([key, label, max]) => <label key={key}>{label}<input type="number" min="0" max={max} step={key === 'participants' ? '1' : 'any'} required value={scenario[key]} onChange={event => { setScenario({ ...scenario, [key]: event.target.value }); }} /></label>)}
             <button className="primary">Calcular estimación <BarChart3 size={18} /></button>
           </form>
           {visibleProjection && <div role="status"><p>Estos resultados son estimaciones. Los puedes comparar con tus datos reales más adelante.</p><div className="result-grid">
-            <article><h3>Dinero que quedaría al mes</h3><strong>{currency.format(visibleProjection.net)} / mes</strong><p>Multiplicamos los kilos que aprovecharías por el valor de cada kilo y restamos los gastos del mes.</p></article>
-            <article><h3>Material aprovechado</h3><strong>{number.format(visibleProjection.recovered)} kg / mes</strong><p>Material disponible × porcentaje de aprovechamiento.</p></article>
+            <article><h3>Dinero que quedaría al mes</h3><strong>{currency.format(visibleProjection.net)} / mes</strong><p>Multiplicamos las unidades que aprovecharías por el valor de cada unidad y restamos los gastos del mes.</p></article>
+            <article><h3>Recurso aprovechado o ahorrado</h3><strong>{number.format(visibleProjection.recovered)} {scenario.unit || 'kg'} / mes</strong><p>Recurso disponible × porcentaje de aprovechamiento o ahorro.</p></article>
             <article><h3>Personas que podrían participar</h3><strong>{number.format(visibleProjection.participants)} participantes</strong><p>Es la cantidad que tú estimaste.</p></article>
           </div></div>}
           <ScenarioHistory key={active?.initiativeId || 'scratch'}
