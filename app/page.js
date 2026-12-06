@@ -522,8 +522,8 @@ export default function Home() {
             </>}
           </section>}
           {!portalId && !organization && <div className="organizations-index">
-            <div className="section-heading"><h2>Organizaciones y espacios</h2>
-              {!session ? <a className="primary" href="/acceso">Crear ecosistema</a> : <button className="primary" disabled={!loaded} onClick={() => {setEcosystemSource(null);setOrganizationForm('new');}}>{loaded ? "Crear ecosistema" : "Cargando espacios…"}</button>}
+            <div className="section-heading"><h2>Mis ecosistemas</h2>
+              {!session ? <a className="primary" href="/acceso">Crear ecosistema</a> : <button className="primary" disabled={!loaded} onClick={() => {setEcosystemSource(null);setOrganizationForm('new');}}>{loaded ? "Crear ecosistema" : "Cargando ecosistemas…"}</button>}
             </div>
             {!session && <p>Inicia sesión para registrar y guardar tu organización de forma privada.</p>}
             <div className="organization-cards">
