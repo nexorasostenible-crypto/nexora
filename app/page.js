@@ -66,6 +66,8 @@ export default function Home() {
   const ecosystems = useEcosystems(cloud, userId);
   const { workspace, loaded, update, save, revisions, localError, cloudError, retrySync } = ecosystems;
   const [pendingTrash, setPendingTrash] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [recentDeletion, setRecentDeletion] = useState(null);
   const [trashNotice, setTrashNotice] = useState('');
   const projects = latestRevisions(revisions);
   const initiatives = projects.filter(item => !item.inTrash);
@@ -339,6 +341,9 @@ export default function Home() {
           {(cloudError || localError) && <div><p role="alert">{cloudError || localError}</p><button className="primary" onClick={retrySync}>Reintentar guardado</button></div>}
           {ecosystems.syncing && <p role="status">Guardando una copia de tus proyectos en línea…</p>}
           {trashNotice && <p role="status">{trashNotice}</p>}
+          {recentDeletion && !localError && <p role="status">{cloud && !workspace.deleted[recentDeletion]?.synced
+            ? 'Proyecto eliminado de este navegador. Si tiene una copia en línea, se borrará al sincronizar.'
+            : 'Proyecto eliminado definitivamente.'}</p>}
           {initiatives.length === 0 && <p>{trashed.length ? 'No tienes proyectos activos.' : 'El primer desafío analizado aparecerá aquí.'}</p>}
           <div className="result-grid">{initiatives.map(item => <article key={item.initiativeId}>
             <h3>{item.challenge}</h3>
@@ -346,7 +351,7 @@ export default function Home() {
             <small>{item.synced || item.syncedTo === userId && userId ? 'Copia guardada en línea' : 'Copia en este navegador'}</small>
             <div className="project-actions">
               <button className="primary" onClick={() => openInitiative(item)}>Abrir proyecto <ArrowRight size={17} /></button>
-              <button className="secondary" onClick={() => { setPendingTrash(item.initiativeId); setTrashNotice(''); }} aria-expanded={pendingTrash === item.initiativeId}>Eliminar proyecto</button>
+              <button className="secondary" onClick={() => { setPendingTrash(item.initiativeId); setTrashNotice(''); setRecentDeletion(null); }} aria-expanded={pendingTrash === item.initiativeId}>Eliminar proyecto</button>
             </div>
             {pendingTrash === item.initiativeId && <div className="trash-confirmation">
               <p>¿Quieres mover este proyecto a la papelera? Podrás recuperarlo después.</p>
@@ -378,7 +383,22 @@ export default function Home() {
           {trashed.length > 0 && <details className="project-trash"><summary>Papelera ({trashed.length})</summary>
             <div className="result-grid">{trashed.map(item => <article key={item.initiativeId}>
               <h3>{item.challenge}</h3>
-              <button className="secondary" onClick={() => setProjectVisibility(item, 'restored')}>Restaurar proyecto</button>
+              <div className="project-actions">
+                <button className="secondary" onClick={() => { setPendingDelete(null); setProjectVisibility(item, 'restored'); }}>Restaurar proyecto</button>
+                <button className="secondary" aria-expanded={pendingDelete === item.initiativeId}
+                  onClick={() => { setPendingDelete(item.initiativeId); setTrashNotice(''); setRecentDeletion(null); }}>Eliminar definitivamente</button>
+              </div>
+              {pendingDelete === item.initiativeId && <div className="trash-confirmation">
+                <p>Se borrarán el proyecto, sus versiones, aliados y simulaciones. Esta acción es irreversible.</p>
+                <div className="project-actions">
+                  <button className="secondary permanent-delete" onClick={() => {
+                    ecosystems.deleteProject(item.initiativeId);
+                    setPendingDelete(null);
+                    setRecentDeletion(item.initiativeId);
+                  }}>Sí, eliminar definitivamente</button>
+                  <button className="secondary" onClick={() => setPendingDelete(null)}>Cancelar</button>
+                </div>
+              </div>}
             </article>)}</div>
           </details>}
         </section>}
