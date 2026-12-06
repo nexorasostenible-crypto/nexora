@@ -105,8 +105,8 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
     <p>Solo el nombre y el tipo son obligatorios. No necesitas NIT, matrícula mercantil ni documentos para usar NEXORA. Puedes completar los demás datos más adelante.</p>
     <div className="organization-dialog-body"><details className="organization-optional"><summary>✨ Caracterización inteligente con IA (opcional)</summary>
       <p>Adjunta documentos para sugerir datos de la ficha. Los archivos se envían al proveedor de IA para analizarlos; no se guardan en la ficha. Elimina datos personales y confidenciales antes de subirlos.</p>
-      <label>Documentos de caracterización<input type="file" multiple accept=".txt,.csv,.md,image/jpeg,image/png,image/webp" disabled={analyzing} onChange={event=>{setDocuments(Array.from(event.target.files || []));setAnalysis(null);}} /></label>
-      <small>Hasta cinco archivos, 2,5 MB en total. TXT, CSV, MD, JPG, PNG y WebP.</small>
+      <label>Documentos de caracterización<input type="file" multiple accept=".pdf,.docx,.xlsx,.txt,.csv,.md,image/jpeg,image/png,image/webp" disabled={analyzing} onChange={event=>{setDocuments(Array.from(event.target.files || []));setAnalysis(null);}} /></label>
+      <small>Hasta cinco archivos, 2,5 MB en total. PDF, Word (.docx), Excel (.xlsx), TXT, CSV, MD e imágenes.</small>
       <div className="project-actions"><button className="secondary" type="button" disabled={analyzing || !documents.length} onClick={characterize}>{analyzing?'Analizando…':'Analizar y caracterizar con IA'}</button></div>
       {analysisError && <p role="alert" className="error">{analysisError}</p>}
       {analysis && <div><h4>Revisa las sugerencias antes de aplicarlas</h4>
