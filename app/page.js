@@ -511,8 +511,8 @@ export default function Home() {
             </form>}
             {authNotice && <p role="status">{authNotice}</p>}
           </div>}
-          {!portalId && !organization && <section className="admin-access-card" aria-labelledby="admin-access-title">
-            <h2 id="admin-access-title">Mi acceso de administración</h2>
+          {!portalId && !organization && <details className="admin-access-card" aria-labelledby="admin-access-title">
+            <summary id="admin-access-title">Mi acceso de administración</summary>
             {session ? <>
               <p>Sesión activa: {session.user.email}</p>
               <p>Para cambiar tu contraseña, solicita un enlace de recuperación por correo desde la pantalla de acceso.</p>
@@ -521,9 +521,9 @@ export default function Home() {
               <p>Ingresa con tu correo y contraseña de administración.</p>
               <a className="secondary" href="/acceso">Iniciar sesión</a>
             </>}
-          </section>}
+          </details>}
           {!portalId && !organization && <div className="organizations-index">
-            <div className="section-heading"><h2>Mis ecosistemas</h2>
+            <div className="section-heading"><div><h2><Leaf size={32}/> Mis ecosistemas</h2><p>Espacios de innovación, impacto y economía circular</p></div>
               {!session ? <a className="primary" href="/acceso">Crear ecosistema</a> : <button className="primary" disabled={!loaded} onClick={() => {setEcosystemSource(null);setOrganizationForm('new');}}>{loaded ? "Crear ecosistema" : "Cargando ecosistemas…"}</button>}
             </div>
             {!session && <p>Inicia sesión para registrar y guardar tu organización de forma privada.</p>}
