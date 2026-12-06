@@ -64,7 +64,7 @@ export function CredentialFields({ organization, session, adminEmail }) {
 function AccessLayout({ children }) {
   return <main className="login-layout">
     <div className="login-landscape">
-      <p>Dale un nuevo uso a lo que hoy se desperdicia.</p>
+      <p>Decisiones sostenibles. Resultados que se pueden medir.</p>
     </div>
     <section className="login-content">
       <div className="login-inner">
@@ -156,7 +156,7 @@ export default function AccessForm() {
   }
 
   return <AccessLayout>
-    <h1>{mode === 'login' ? 'Entra a tu espacio' : mode === 'recover' ? 'Recupera tu contraseña' : 'Primer acceso de administración'}</h1>
+    <h1>{mode === 'login' ? 'Inicia sesión' : mode === 'recover' ? 'Recupera tu contraseña' : 'Primer acceso de administración'}</h1>
     <p className="login-intro">{mode === 'login' ? 'Usa tu correo y tu contraseña.'
       : mode === 'recover' ? 'Escribe el correo con el que entras a NEXORA.' : 'Verifica el correo autorizado para configurar tu acceso.'}</p>
     <form className="login-form" onSubmit={mode === 'login' ? authenticate : sendLink}>
