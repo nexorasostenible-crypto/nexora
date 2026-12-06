@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { getSupabase } from '../../lib/supabase';
 import { OrganizationPortal } from '../organizations';
 import { PortalNavigation } from '../portal-navigation';
+import AssistantChat from '../assistant-chat';
 import AchievementBadges from '../achievement-badges';
 
 export default function MemberPortal() {
@@ -55,5 +56,7 @@ export default function MemberPortal() {
     {tab === 'Monitorear' && <><h2>Seguimiento</h2>{project?.progress?.length ? <ul>{project.progress.map(item =>
       <li key={item.id}>{item.actual} de {item.target} kg · {new Date(item.date).toLocaleDateString('es-CO')}</li>)}</ul> : <p>Todavía no hay avances registrados.</p>}
       {project && <AchievementBadges records={project.progress} />}</>}
-  </section></main>;
+  </section>
+    <AssistantChat key={JSON.stringify([portal.initiativeId, active])} organization={portal.organization} project={project} space="Portal de la organización" />
+  </main>;
 }

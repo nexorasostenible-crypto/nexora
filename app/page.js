@@ -11,6 +11,7 @@ import { emptyScenario, latestRevisions } from '../lib/ecosystems';
 import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
 import PoolingTool from './pooling-tool';
+import AssistantChat from './assistant-chat';
 import { CredentialFields } from './access-form';
 import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
@@ -702,5 +703,9 @@ export default function Home() {
         </article>}
       </section>}
     </main>
+    {(!portalId || organization || isHotelDemo) && <AssistantChat
+      key={JSON.stringify([userId, portalId, organization?.initiativeId, active?.initiativeId])}
+      organization={isHotelDemo ? { name: 'Hotel Bahía Circular', type: 'Hotel', environmentalGoal: 'Aprovechar los restos de comida' } : organization?.organization}
+      project={isHotelDemo ? undefined : active} space="Administración de NEXORA" />}
   </div>;
 }
