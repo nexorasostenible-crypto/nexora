@@ -239,3 +239,11 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .space-card-location,.space-card-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .space-card-mini{min-width:0}
 .space-crest-inner{justify-content:center;padding-top:0;padding-bottom:3px}
+.header-actions{display:flex;align-items:center;gap:6px}
+.header-actions a,.access-page a{display:inline-flex;text-decoration:none}
+.access-page{max-width:605px;margin:clamp(24px,8vh,85px) auto;padding:0 12px}
+.access-icon{color:var(--shine);margin-bottom:9px}
+.access-form{margin-top:14px}
+.organization-access{margin:0 0 16px;border:1px solid var(--line);border-radius:10px;padding:11px}
+.organization-access a{color:var(--shine)}
+.member-workspace{margin:20px auto;padding:0 12px}

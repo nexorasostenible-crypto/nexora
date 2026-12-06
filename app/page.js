@@ -11,6 +11,7 @@ import { emptyScenario, latestRevisions } from '../lib/ecosystems';
 import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
 import PoolingTool from './pooling-tool';
+import { CredentialFields } from './access-form';
 import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
 import { PortalNavigation, PortalProgress } from './portal-navigation';
@@ -62,6 +63,7 @@ export default function Home() {
   const [storageError, setStorageError] = useState('');
   const [cloud, setCloud] = useState(null);
   const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
   const [cloudRecords, setCloudRecords] = useState([]);
   const [authNotice, setAuthNotice] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -78,9 +80,16 @@ export default function Home() {
 
   useEffect(() => {
     const client = getSupabase();
-    if (!client) return;
+    if (!client) { setAuthReady(true); return; }
     setCloud(client);
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, next) => {
+      if (next?.user?.app_metadata?.nexora_role === 'organization') {
+        window.location.replace('/portal');
+        return;
+      }
+      setSession(next);
+      setAuthReady(true);
+    });
     return () => subscription.unsubscribe();
   }, []);
 
@@ -369,6 +378,8 @@ export default function Home() {
     }}>Ver el ejemplo del hotel <ArrowDownRight size={14} /></button>
   </form>;
 
+  if (!authReady) return <main className="access-page"><p role="status">Abriendo NEXORA…</p></main>;
+
   return <div className="shell">
     <aside className="sidebar">
       <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /> NEXORA</button>
@@ -379,7 +390,8 @@ export default function Home() {
     </aside>
 
     <main>
-      <header className="top"><span>Economía circular paso a paso</span><button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Cómo funciona</button></header>
+      <header className="top"><span>Economía circular paso a paso</span><div className="header-actions">
+        <a className="secondary" href="/acceso">Acceso a NEXORA</a><button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Cómo funciona</button></div></header>
       {localError && <p className="error" role="alert">{localError}</p>}
       {view === 'Inicio' ? <>
         <section className="hero">
@@ -457,6 +469,10 @@ export default function Home() {
             </form>}
             {authNotice && <p role="status">{authNotice}</p>}
           </div>}
+          {!portalId && !organization && session && <details className="organization-access">
+            <summary>Mi acceso de administración</summary>
+            <CredentialFields key={session.user.id} session={session} adminEmail={session.user.email} />
+          </details>}
           {!portalId && !organization && <div className="organizations-index">
             <div className="section-heading"><h2>Organizaciones y espacios</h2>
               <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>
@@ -486,6 +502,11 @@ export default function Home() {
               portalLink={typeof window === 'undefined' ? '' : `${window.location.origin}/?portal=${organization.initiativeId}`}
               onNew={() => { update(previous => ({ ...previous, activeId: null })); go('Buscar'); }}
               onEdit={() => setOrganizationForm(organization)} />
+            {!portalId && <details className="organization-access">
+              <summary>Credenciales del portal</summary>
+              {session ? <CredentialFields key={organization.initiativeId} organization={organization} session={session} />
+                : <p><a href="/acceso">Verifica tu acceso de administración</a> para crear el correo y el PIN de este portal.</p>}
+            </details>}
             <PortalNavigation current="Mi ecosistema" onSelect={go} />
             <PortalProgress projects={initiatives} onTrack={id => {
               update(previous => ({ ...previous, activeId: id }));
