@@ -46,6 +46,7 @@ export default function Home() {
   const [showEcosystemIndex, setShowEcosystemIndex] = useState(false);
   const [hotelSection, setHotelSection] = useState('Mi ecosistema');
   const [organizationForm, setOrganizationForm] = useState(null);
+  const [ecosystemSource,setEcosystemSource]=useState(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get('portal');
@@ -195,8 +196,21 @@ export default function Home() {
       delete drafts[draftKey];
       return { ...previous, organizationFormDrafts: drafts };
     });
+    if (organizationForm === 'new' && ecosystemSource) assignOrganization(ecosystemSource,id);
+    setEcosystemSource(null);
     setOrganizationForm(null);
     openOrganization(id);
+  }
+
+  function createFromSearch() {
+    if (!legalAccepted) { window.location.href='/acceso'; return; }
+    if (organization) { go('Mi ecosistema'); return; }
+    if (!active) return;
+    setEcosystemSource(active);
+    const home=/\b(casa|hogar|vivienda)\b/i.test(active.challenge);
+    update(previous=>({...previous,organizationFormDrafts:{...previous.organizationFormDrafts,new:{name:'',type:home?'Hogar o vivienda':'Otra organización',activity:active.challenge,environmentalGoal:active.result?.summary||''}}}));
+    setOrganizationForm('new');
+    go('Mi ecosistema');
   }
 
   function assignOrganization(item, organizationId) {
@@ -480,7 +494,7 @@ export default function Home() {
                 {active.projection && <p>Estimación mensual: {number.format(active.projection.recovered)} {active.scenario?.unit||'kg'} · {currency.format(active.projection.net)}</p>}
                 {(active.progress||[]).map((p,i)=><p key={i}>{p.indicator||'Avance'}: {p.actual} / {p.target} {p.unit||'kg'}</p>)}
               </details>
-              <div className="nx-focus-actions"><button className="secondary" onClick={()=>go('Generar')}>Profundizar</button><button className="primary" onClick={()=>go('Mi ecosistema')}>Continuar en mi ecosistema <ArrowRight size={17}/></button></div>
+              <div className="nx-focus-actions"><button className="secondary" onClick={()=>go('Generar')}>Profundizar</button><button className="primary" onClick={createFromSearch}>{organization?'Abrir mi ecosistema':'Crear mi mini página web'} <ArrowRight size={17}/></button></div>
             </article>
             <div className="nx-focus-composer"><p>Realizar otra consulta</p>{searchForm}</div>
           </>}
@@ -509,7 +523,7 @@ export default function Home() {
           </section>}
           {!portalId && !organization && <div className="organizations-index">
             <div className="section-heading"><h2>Organizaciones y espacios</h2>
-              {!session ? <a className="primary" href="/acceso">Registrar organización o espacio</a> : <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>{loaded ? "Registrar organización o espacio" : "Cargando espacios…"}</button>}
+              {!session ? <a className="primary" href="/acceso">Crear ecosistema</a> : <button className="primary" disabled={!loaded} onClick={() => {setEcosystemSource(null);setOrganizationForm('new');}}>{loaded ? "Crear ecosistema" : "Cargando espacios…"}</button>}
             </div>
             {!session && <p>Inicia sesión para registrar y guardar tu organización de forma privada.</p>}
             <div className="organization-cards">
@@ -531,7 +545,7 @@ export default function Home() {
                 ...previous.organizationFormDrafts, [key]: { ...previous.organizationFormDrafts?.[key], ...changes },
               } }));
             }}
-            onSave={saveOrganization} onCancel={() => setOrganizationForm(null)} />}
+            onSave={saveOrganization} onCancel={() => {setEcosystemSource(null);setOrganizationForm(null);}} />}
           {organization && <>
             <OrganizationPortal item={organization} projects={initiatives} standalone={Boolean(portalId)}
               portalLink={typeof window === 'undefined' ? '' : `${window.location.origin}/?portal=${organization.initiativeId}`}
