@@ -362,3 +362,14 @@ main{position:relative;z-index:1}
 .primary{background:linear-gradient(135deg,#ffd1a4,#e5a06c 48%,#ae6940);box-shadow:inset 0 1px 0 #ffe0bd,0 3px 12px #d48a4d33}
 @media(min-width:1101px){.hero .city{inset:0 auto 0 0;width:39%;clip-path:none;mask-image:linear-gradient(90deg,#000 65%,transparent);background:linear-gradient(270deg,#141414,transparent 65%),url('/cartagena.webp') center/cover;opacity:1}.hero-inner{width:64%;margin:0 2% 0 auto;padding:15px 18px}.hero h1{font-size:clamp(38px,4vw,60px)}.hero .intro-copy{font-size:15px}.hero::before{display:none}.nx-home-paths article{min-height:110px}.tool-card{border-color:#92623f}.impact{border-color:#a7764e}}
 @media(max-width:760px){.shell::after{width:150px;height:90px;opacity:.45}.sidebar::before,.sidebar::after{display:none}}
+
+/* Premium reference finish: luminous copper, botanical imagery, readable compact home */
+.hero,.nx-home-paths article,.tool-card,.impact,.module-option,.space-card{border-color:#d69a63;box-shadow:inset 0 1px 0 #ffd4a24a,inset 0 -1px 0 #f9b16b88,0 0 12px #b9795014}
+.hero,.nx-home-paths article,.impact{position:relative;overflow:hidden}
+.hero::after,.nx-home-paths article::after,.impact::after{content:"";position:absolute;bottom:0;left:12%;right:12%;height:2px;background:radial-gradient(ellipse at 70% 50%,#fff0c4 0%,#ffb35e 8%,#c77d3a55 30%,transparent 70%);box-shadow:0 0 10px #e9a05255;pointer-events:none}
+.nx-home-paths article{background:radial-gradient(ellipse at 0% 0%,#75422270,transparent 70%),linear-gradient(120deg,#251b13,#10130e)}
+.nx-home-paths article h2{color:#fff3e7}.nx-home-paths article .secondary{background:linear-gradient(135deg,#ffd0a0,#d88b52);color:#16110e;border-color:#f6bd8a;font-weight:700}
+.module-option svg,.tool-card svg{color:#ffba78}.module-option:nth-child(2) svg{color:#a7ce38}.module-option:nth-child(3) svg{color:#ff9e39}
+.tool-card{background:radial-gradient(ellipse at 0% 0%,#56351d80,transparent 80%),#171411}
+.shell::after{z-index:2;pointer-events:none;width:clamp(140px,18vw,280px);height:clamp(90px,13vw,180px);mask-image:radial-gradient(ellipse at 100% 0%,#000 30%,#000b 48%,transparent 75%)}
+@media(min-width:1101px){.nx-home-paths article{min-height:138px;grid-template-columns:36px 1fr;gap:5px 10px;padding:14px 20px}.nx-home-paths article h2{font-size:21px}.nx-home-paths article p{font-size:15px}.nx-home-paths article>svg{width:30px;height:30px}.tool-card{grid-template-columns:32px 1fr;align-content:center;align-items:center;gap:4px 10px;min-height:94px}.tool-card svg{grid-row:1/3;width:30px;height:30px}.tool-card strong{font-size:17px}.tool-card span{grid-column:2;font-size:14px}.impact-item strong{font-size:16px}.impact-item span{font-size:14px}}
