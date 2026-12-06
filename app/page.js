@@ -286,7 +286,7 @@ export default function Home() {
           context: organization ? Object.fromEntries(['name','type','location','environmentalGoal','activity','resources','constraints'].map(key => [key, organization.organization[key]])) : {},
           history: organization ? initiatives.slice(0, 5).map(item => ({
             challenge: item.challenge, plan: item.actionPlan || item.solution?.detail,
-            progress: (item.progress || []).slice(0, 4).map(({date,actual,target,notes}) => ({date,actual,target,notes})),
+            progress: (item.progress || []).slice(0, 4).map(({date,actual,target,notes,unit}) => ({date,actual,target,notes,unit})),
           })) : [],
         }),
       });
@@ -312,7 +312,7 @@ export default function Home() {
       setStorageError('Escribe una iniciativa y una meta mayor que cero.');
       return;
     }
-    const record = { initiative, target, actual, date: new Date().toISOString() };
+    const record = { initiative, target, actual, unit: scopedProgress ? (progressDraft.unit || active?.scenario?.unit || 'kg') : 'kg', date: new Date().toISOString() };
     const submittedDraft = progressDraft;
     if (scopedProgress) {
       const progress = { ...record, id: crypto.randomUUID() };
@@ -672,7 +672,7 @@ export default function Home() {
             scenarios={active ? active.simulations : workspace.scratchSimulations} onReuse={setScenario} />
         </div>}
         {view === 'Monitorear' && <div className="panel">
-          <p>Escribe cuántos kilos querías aprovechar y cuántos aprovechaste realmente. {scopedId ? 'Los avances se guardan dentro de este espacio.' : cloud && userId ? 'Las mediciones nuevas se respaldan en línea.' : 'Puedes registrar avances en este navegador.'}</p>
+          <p>Registra la meta y el resultado real en la misma unidad. {scopedId ? 'Los avances se guardan dentro de este espacio.' : cloud && userId ? 'Las mediciones nuevas se respaldan en línea.' : 'Puedes registrar avances en este navegador.'}</p>
           <ProgressOverview records={active ? active.progress || [] : history} />
           <div className="module-jumps">
             <a className="secondary" href={`/?portal=${hotelDemoId}&modulo=seguimiento`}>Ver seguimiento de ejemplo</a>
@@ -686,8 +686,9 @@ export default function Home() {
           {scopedId && !active && <p>Elige un proyecto de tu espacio para registrar su avance.</p>}
           {(scopedProgress || !scopedId) && <form className="fields" onSubmit={saveProgress}>
             <label>Iniciativa<input name="initiative" value={progressDraft.initiative ?? submitted ?? ''} onChange={event => progressField('initiative', event.target.value)} maxLength={1500} required /></label>
-            <label>¿Cuántos kilos quieres aprovechar?<input name="target" value={progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
-            <label>¿Cuántos kilos aprovechaste?<input name="actual" value={progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
+            {scopedProgress && <label>Unidad del indicador<select value={progressDraft.unit || active?.scenario?.unit || "kg"} onChange={event => progressField("unit", event.target.value)}>{["kg","litros","m³","kWh","unidades","horas","toneladas"].map(unit => <option key={unit}>{unit}</option>)}</select></label>}
+            <label>Meta de aprovechamiento o ahorro<input name="target" value={progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
+            <label>Resultado real<input name="actual" value={progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
             <button className="primary" disabled={syncing}>Guardar avance <Activity size={18} /></button>
           </form>}
           {storageError && <p className="error" role="alert">{storageError}</p>}
@@ -695,9 +696,9 @@ export default function Home() {
           <h2 id="progress-history">Historial de avances</h2>
           {history.length === 0 && <p>El historial aparecerá al guardar tu primer avance.</p>}
           {history.map((record, index) => <article className="record" key={record.id || index}><h3>{record.initiative}</h3><small>{new Date(record.date).toLocaleDateString('es-CO')}</small>
-            <p>{number.format(record.actual)} de {number.format(record.target)} kg · {number.format(record.actual / record.target * 100)} %</p>
+            <p>{number.format(record.actual)} de {number.format(record.target)} {record.unit || 'kg'} · {number.format(record.actual / record.target * 100)} %</p>
             <progress aria-label="Avance frente a la meta" max={record.target} value={Math.min(record.actual, record.target)} />
-            <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} kg. Revisa dónde se pierde material y ajusta la recolección del siguiente periodo.`}</p>
+            <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} ${record.unit || 'kg'}. Revisa las causas de la brecha y ajusta la estrategia del siguiente periodo.`}</p>
           </article>)}
         </div>}
         {view === 'Acerca de' && <article className="panel">
