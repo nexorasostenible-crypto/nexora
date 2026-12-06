@@ -412,6 +412,7 @@ export default function Home() {
   </form>;
 
   function chooseHomeTopic(prompt) {
+    update(previous => ({ ...previous, activeId: null }));
     setChallenge(challenge.trim() ? `${challenge.trim()} ${prompt}`.slice(0, 1500) : prompt);
     go('Buscar');
   }
@@ -420,16 +421,16 @@ export default function Home() {
 
   if (session && !legalAccepted) return <main className="access-page"><LegalNotice key={userId} session={session} cloud={cloud} accepted={false} onAccepted={setLegalAcceptedUser}/></main>;
   return <div className={view === 'Inicio' ? 'shell reference-shell' : 'shell'}>
-    {view === 'Inicio' && <ReferenceHome go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
-      setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={error || localError}
-      legalNotice={<LegalNotice session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser} />} />}
-    <aside className="sidebar">
-      <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /> NEXORA</button>
+    <aside className="sidebar nexora-sidebar">
+      <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /><span>NEXORA</span></button>
+      <p className="sidebar-tagline">Motor inteligente de oportunidades sostenibles</p>
       <nav aria-label="Navegación principal">{destinations.map(([label, Icon]) =>
-        <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}><Icon size={19} aria-hidden="true" /><span>{label}</span></button>
+        <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}><Icon size={19} aria-hidden="true" /><span>{label === 'Mi ecosistema' && !portalId ? 'Mis ecosistemas' : label}</span></button>
       )}</nav>
       <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
     </aside>
+    {view === 'Inicio' && <ReferenceHome go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
+      setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={error || localError} />}
 
     <main>
       <header className="top"><span>Economía circular paso a paso</span><div className="header-actions">

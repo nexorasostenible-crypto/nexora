@@ -376,15 +376,12 @@ main{position:relative;z-index:1}
 
 .reference-shell>.reference-home{display:none}
 @media(min-width:1100px){
-  .reference-shell{display:block;background:#100f0b}
+  .reference-shell{background:#100f0b}
   .reference-shell::before,.reference-shell::after{display:none}
-  .reference-legal>button{overflow:hidden;white-space:nowrap;text-indent:200%;width:100%;height:100%;border:0;background:transparent;padding:0}
-  .reference-legal>button:hover,.reference-legal>button:focus-visible{background:#ffcf9318}
-  .reference-shell>.sidebar,.reference-shell>main:not(.reference-home){display:none}
+  .reference-shell>main:not(.reference-home){display:none}
   .reference-shell>.reference-home{display:block;width:100%;max-width:none;margin:0;padding:0}
-  .reference-art{position:relative;container-type:inline-size;aspect-ratio:1752/898}
-  .reference-art>img{display:block;width:100%;height:auto}
-  .reference-nav{margin:0}
+  .reference-art{position:relative;container-type:inline-size;aspect-ratio:1483/898;overflow:hidden}
+  .reference-art>img{position:absolute;inset:0 0 auto auto;display:block;width:calc(1752 / 1483 * 100%);max-width:none;height:auto}
   .reference-control{position:absolute;min-height:0;margin:0!important;padding:0;border:1px solid transparent;border-radius:1cqw;background:transparent;color:var(--ivory)}
   .reference-control:hover,.reference-control:focus-visible{background:#ffcf9318;border-color:var(--shine);outline-offset:1px}
   .reference-control:disabled{opacity:1}
@@ -399,8 +396,23 @@ main{position:relative;z-index:1}
   .reference-error{padding:0 3%}
 }
 @media(prefers-contrast:more),(forced-colors:active){
-  .reference-shell.shell{display:grid}
   .reference-shell>.reference-home{display:none}
   .reference-shell>.sidebar{display:flex}
   .reference-shell>main:not(.reference-home){display:block}
+}
+
+.sidebar-tagline{display:none}
+@media(min-width:761px){
+  .shell{grid-template-columns:clamp(214px,15.35vw,300px) minmax(0,1fr)}
+  .nexora-sidebar{z-index:3;padding:clamp(15px,1.2vw,24px) clamp(10px,.85vw,17px) 18px;overflow-y:auto;background:linear-gradient(155deg,#151310,#0e100a 75%,#1c2811)}
+  .nexora-sidebar .brand{gap:clamp(8px,.75vw,14px);padding:0 7px;letter-spacing:.09em;font-size:clamp(21px,1.8vw,34px);font-weight:750}
+  .nexora-sidebar .brand .mark{width:clamp(30px,2.45vw,45px)}
+  .sidebar-tagline{display:block;max-width:19ch;font-size:clamp(12px,.9vw,17px);line-height:1.4;margin:3px 5px 0 clamp(45px,4vw,74px);color:var(--ivory)}
+  .nexora-sidebar nav{margin:clamp(15px,1.45vw,30px) 0 12px;gap:4px}
+  .nexora-sidebar nav button{width:100%;min-height:clamp(43px,2.8vw,55px);margin:0;padding:8px clamp(10px,1.1vw,20px);gap:clamp(10px,1.25vw,22px);border:1px solid transparent;font-size:clamp(15px,1.12vw,22px);font-weight:550;color:var(--ivory)}
+  .nexora-sidebar nav button svg{width:clamp(20px,1.45vw,28px);height:clamp(20px,1.45vw,28px);flex:none;color:#edb480}
+  .nexora-sidebar nav button.active{background:linear-gradient(115deg,#d39360,#9d6139 64%,#3d281d);border-color:#efbc94;box-shadow:inset 0 1px 0 #ffe5b8aa,0 3px 12px #9b512f36}
+  .nexora-sidebar nav button.active svg{color:#fff0dd}
+  .nexora-sidebar>.secondary{width:100%;text-align:left;border-color:#946946;background:#14130e;color:var(--ivory);font-size:clamp(13px,.95vw,18px)}
+  .nexora-sidebar .side-foot{border:0;color:var(--ivory);min-height:34px}
 }

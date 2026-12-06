@@ -1,34 +1,27 @@
 import { Search } from 'lucide-react';
 import { topics } from './module-tools';
 
-const menu = [
-  ['Inicio', 'Inicio', 121, 58], ['Buscar', 'Buscar', 184, 48],
-  ['Generar', 'Generar', 235, 48], ['Conectar', 'Conectar', 286, 48],
-  ['Simular', 'Simular', 336, 48], ['Monitorear', 'Monitorear', 386, 48],
-  ['Mis ecosistemas', 'Mi ecosistema', 435, 47],
-];
 const topicBounds = [[305, 231], [548, 230], [790, 216], [1018, 232], [1262, 227], [1501, 221]];
 const toolBounds = [[305, 276], [595, 269], [880, 267], [1162, 272], [1448, 274]];
 
+const navigationWidth = 269;
+const artworkWidth = 1752 - navigationWidth;
+
 function area(x, y, width, height) {
-  return { left: `${x / 1752 * 100}%`, top: `${y / 898 * 100}%`, width: `${width / 1752 * 100}%`, height: `${height / 898 * 100}%` };
+  return { left: `${(x - navigationWidth) / artworkWidth * 100}%`, top: `${y / 898 * 100}%`, width: `${width / artworkWidth * 100}%`, height: `${height / 898 * 100}%` };
 }
 
-function PanelButton({ label, onClick, bounds, current }) {
-  return <button type="button" className="reference-control" style={area(...bounds)} onClick={onClick} aria-current={current ? 'page' : undefined}>
+function PanelButton({ label, onClick, bounds }) {
+  return <button type="button" className="reference-control" style={area(...bounds)} onClick={onClick}>
     <span className="reference-label">{label}</span>
   </button>;
 }
 
-export default function ReferenceHome({ go, chooseTopic, challenge, setChallenge, onSearch, functions, loaded, busy, error, legalNotice }) {
+export default function ReferenceHome({ go, chooseTopic, challenge, setChallenge, onSearch, functions, loaded, busy, error }) {
   return <main className="reference-home">
     <div className="reference-art">
       <img src="/nexora-panel-referencia.webp" alt="" width={1752} height={898} fetchPriority="high" />
       <h1 className="reference-label">NEXORA · Motor inteligente de oportunidades sostenibles</h1>
-      <nav aria-label="Navegación principal" className="reference-nav">{menu.map(([label, destination, y, height]) =>
-        <PanelButton key={label} label={label} bounds={[14, y, 242, height]} current={destination === 'Inicio'} onClick={() => go(destination)} />)}
-      </nav>
-      <div className="reference-control reference-legal" style={area(17, 496, 239, 65)}>{legalNotice}</div>
       <div className="reference-links"><a href="/acceso">Acceso a NEXORA</a><button type="button" onClick={() => go('Acerca de')}>Cómo funciona</button></div>
       <form onSubmit={event => { event.preventDefault(); onSearch(); }}>
         <label className="reference-search" style={area(783, 195, 770, 50)}>
