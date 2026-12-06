@@ -17,7 +17,7 @@ export async function POST(request) {
       date: typeof p?.date === 'string' ? p.date.slice(0, 30) : '',
       actual: typeof p?.actual === 'number' ? p.actual : null,
       target: typeof p?.target === 'number' ? p.target : null,
-      unit: 'kg (registro actual de NEXORA)',
+      unit: ['kg','litros','m³','kWh','unidades','horas','toneladas'].includes(p?.unit) ? p.unit : 'kg',
       notes: typeof p?.notes === 'string' ? p.notes.slice(0, 400) : '',
     })) : [],
   })) : [];
