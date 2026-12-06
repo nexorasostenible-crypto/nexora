@@ -89,3 +89,10 @@ blockquote{margin:12px 0 18px;border-left:3px solid var(--copper);padding:8px 13
 .ecosystem-actors div::before{content:"";position:absolute;right:100%;width:30px;height:1px;background:#a77454}
 .ecosystem-actors svg{color:var(--shine);flex:none}
 @media(max-width:540px){.ecosystem{grid-template-columns:1fr;justify-items:center;gap:15px}.hub{width:100px}.ecosystem-actors{width:100%}.ecosystem-actors div::before{display:none}}
+.fields textarea{width:100%;min-height:112px;padding:10px;border:1px solid #84624d;border-radius:8px;background:#191515;color:var(--ivory);font:inherit;resize:vertical}
+.secondary{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#191515;color:var(--light)}
+.secondary[aria-pressed="true"]{border-color:var(--shine);color:var(--shine)}
+.simulation-context{grid-column:1/-1;margin-bottom:0}
+.section-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+.section-heading h2{margin:0}
+details{margin-top:12px}summary{cursor:pointer;color:var(--light)}

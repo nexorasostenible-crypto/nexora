@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { project } from '../lib/motor.mjs';
 import { getSupabase } from '../lib/supabase';
+import { emptyScenario, latestRevisions } from '../lib/ecosystems';
+import { useEcosystems } from '../lib/use-ecosystems';
 
 const functions = [
   ['Buscar', Search, 'Interpreta tu desafío'],
@@ -30,9 +32,7 @@ function Mark({ small = false }) {
 
 export default function Home() {
   const [view, setView] = useState('Inicio');
-  const [challenge, setChallenge] = useState('');
-  const [submitted, setSubmitted] = useState('');
-  const [result, setResult] = useState(null);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [records, setRecords] = useState([]);
@@ -42,8 +42,7 @@ export default function Home() {
   const [cloudRecords, setCloudRecords] = useState([]);
   const [authNotice, setAuthNotice] = useState('');
   const [syncing, setSyncing] = useState(false);
-  const [scenario, setScenario] = useState({ volume: '', rate: '', saving: '', cost: '', participants: '' });
-  const [projection, setProjection] = useState(null);
+
 
   useEffect(() => {
     try {
@@ -63,6 +62,58 @@ export default function Home() {
   }, []);
 
   const userId = session?.user?.id;
+  const ecosystems = useEcosystems(cloud, userId);
+  const { workspace, loaded, update, save, revisions, localError, cloudError, retrySync } = ecosystems;
+  const initiatives = latestRevisions(revisions);
+  const active = initiatives.find(item => item.initiativeId === workspace.activeId);
+  const { result, challenge: submitted } = active || {};
+  const challenge = workspace.draft;
+  const workingScenario = active ? workspace.scenarioDrafts?.[active.initiativeId] : workspace.scratchScenario;
+  const scenario = workingScenario || active?.scenario || emptyScenario;
+  const visibleProjection = active
+    ? JSON.stringify(scenario) === JSON.stringify(active.scenario) ? active.projection : null
+    : workspace.scratchProjection;
+
+  function setChallenge(draft) {
+    update(previous => ({ ...previous, draft }));
+  }
+
+  function saveInitiative(changes) {
+    const { id, savedAt, syncedTo, synced, ...snapshot } = active;
+    save({ ...snapshot, ...changes });
+  }
+
+  function openInitiative(item) {
+    update(previous => ({ ...previous, activeId: item.initiativeId }));
+    go('Generar');
+  }
+
+  function downloadBackup() {
+    const data = new Blob([JSON.stringify({ ...workspace, revisions, progress: [...cloudRecords, ...records] }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'NEXORA-respaldo.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function setScenario(values) {
+    update(previous => active ? {
+      ...previous, scenarioDrafts: { ...previous.scenarioDrafts, [active.initiativeId]: values },
+    } : { ...previous, scratchScenario: values, scratchProjection: null });
+  }
+
+  function calculate(event) {
+    event.preventDefault();
+    const estimate = project(Object.fromEntries(Object.entries(scenario).map(([key, value]) => [key, Number(value)])));
+    const calculation = { id: crypto.randomUUID(), scenario, estimate };
+    if (active) {
+      saveInitiative({ scenario, projection: estimate, simulations: [...(active.simulations || []), calculation] });
+    } else {
+      update(previous => ({ ...previous, scratchScenario: scenario, scratchProjection: estimate, scratchSimulations: [...(previous.scratchSimulations || []), calculation] }));
+    }
+  }
   useEffect(() => {
     setCloudRecords([]);
     if (!cloud || !userId) return;
@@ -120,8 +171,7 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      setSubmitted(text);
-      setResult(data);
+      save({ initiativeId: crypto.randomUUID(), challenge: text, result: data });
       go('Buscar');
     } catch (failure) {
       setError(failure.message || 'No se pudo analizar el desafío. Intenta de nuevo.');
@@ -142,13 +192,15 @@ export default function Home() {
       return;
     }
     const record = { initiative, target, actual, date: new Date().toISOString() };
+    const submittedDraft = workspace.progressDraft;
     if (cloud) {
       if (!userId || syncing) return;
       if (initiative.length < 12) {
         setStorageError('Describe la iniciativa con al menos 12 caracteres.');
         return;
       }
-      const id = form.dataset.recordId ||= crypto.randomUUID();
+      const id = submittedDraft.id || crypto.randomUUID();
+      update(previous => ({ ...previous, progressDraft: { ...submittedDraft, id } }));
       setSyncing(true);
       setStorageError('');
       try {
@@ -157,8 +209,7 @@ export default function Home() {
         });
         if (error) throw error;
         setCloudRecords(previous => [{ ...record, id }, ...previous.filter(item => item.id !== id)]);
-        delete form.dataset.recordId;
-        form.reset();
+        update(previous => previous.progressDraft.id === id ? { ...previous, progressDraft: {} } : previous);
       } catch {
         setStorageError('Supabase no confirmó el guardado. Reintenta para confirmar este mismo avance.');
       } finally {
@@ -171,22 +222,26 @@ export default function Home() {
       localStorage.setItem('nexora-avances', JSON.stringify(next));
       setRecords(next);
       setStorageError('');
-      form.reset();
+      update(previous => ({ ...previous, progressDraft: {} }));
     } catch {
       setStorageError('No se pudo guardar el avance en este navegador.');
     }
   }
 
-  const history = cloud ? cloudRecords : records;
+  function progressField(name, value) {
+    update(previous => ({ ...previous, progressDraft: { ...previous.progressDraft, id: null, [name]: value } }));
+  }
+
+  const history = [...cloudRecords, ...records];
   const destinations = [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
   const searchForm = <form className="search-form" onSubmit={search}>
     <label className="search-box">
       <Search size={23} aria-hidden="true" />
-      <input aria-label="Describe tu desafío empresarial" placeholder="¿Qué desafío quieres convertir en oportunidad?" value={challenge} onChange={event => setChallenge(event.target.value)} maxLength={1500} required />
+      <input aria-label="Describe tu desafío empresarial" placeholder="¿Qué desafío quieres convertir en oportunidad?" value={challenge} onChange={event => setChallenge(event.target.value)} maxLength={1500} required disabled={!loaded} />
     </label>
-    <button className="primary" disabled={busy}>{busy ? 'Analizando…' : 'Explorar soluciones sostenibles'} <ArrowRight size={19} /></button>
+    <button className="primary" disabled={busy || !loaded}>{busy ? 'Analizando…' : 'Explorar soluciones sostenibles'} <ArrowRight size={19} /></button>
     {error && <p className="error" role="alert">{error}</p>}
-    <button className="example" type="button" onClick={() => setChallenge(example)}>Probar un ejemplo <ArrowDownRight size={14} /></button>
+    <button className="example" type="button" disabled={!loaded} onClick={() => setChallenge(example)}>Probar un ejemplo <ArrowDownRight size={14} /></button>
   </form>;
 
   return <div className="shell">
@@ -200,6 +255,7 @@ export default function Home() {
 
     <main>
       <header className="top"><span>Motor de economía circular</span><button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Acerca de</button></header>
+      {localError && <p className="error" role="alert">{localError}</p>}
       {view === 'Inicio' ? <>
         <section className="hero">
           <div className="city" aria-hidden="true" />
@@ -232,26 +288,73 @@ export default function Home() {
             <button className="primary" onClick={() => go('Generar')}>Ver ecosistema <ArrowRight size={18} /></button>
           </article>}
         </>}
-        {['Generar', 'Conectar', 'Mi ecosistema'].includes(view) && (result ?
+        {view === 'Mi ecosistema' && <section className="panel">
+          <div className="section-heading"><h2>Iniciativas guardadas</h2><button className="secondary" onClick={downloadBackup}>Exportar respaldo</button></div>
+          <p>{cloud && !userId ? 'Tus iniciativas se guardan en este navegador. Inicia sesión en Monitorear para respaldarlas en Supabase.' : cloud ? 'Tus iniciativas pueden retomarse desde cualquier navegador al iniciar sesión.' : 'Tus iniciativas se guardan en este navegador.'}</p>
+          {(cloudError || localError) && <div><p role="alert">{cloudError || localError}</p><button className="primary" onClick={retrySync}>Reintentar guardado</button></div>}
+          {ecosystems.syncing && <p role="status">Sincronizando iniciativas…</p>}
+          {initiatives.length === 0 && <p>El primer desafío analizado aparecerá aquí.</p>}
+          <div className="result-grid">{initiatives.map(item => <article key={item.initiativeId}>
+            <h3>{item.challenge}</h3>
+            <p>{item.solution?.title || 'Sin solución elegida'} · {item.simulations?.length || 0} simulaciones</p>
+            <small>{item.synced || item.syncedTo === userId && userId ? 'Respaldada en Supabase' : 'Copia en este navegador'}</small>
+            <p><button className="primary" onClick={() => openInitiative(item)}>Retomar iniciativa <ArrowRight size={17} /></button></p>
+            {revisions.filter(revision => revision.initiativeId === item.initiativeId).length > 1 && <details><summary>Historial de versiones</summary><ul>
+              {revisions.filter(revision => revision.initiativeId === item.initiativeId && revision.id !== item.id).sort((left, right) => right.savedAt.localeCompare(left.savedAt)).map(revision =>
+                <li key={revision.id}><details><summary>{new Date(revision.savedAt).toLocaleString('es-CO')} · {revision.solution?.title || 'Análisis inicial'}</summary>
+                  <p>{revision.result.summary}</p>{revision.actionPlan && <p>{revision.actionPlan}</p>}
+                  <button className="secondary" onClick={() => {
+                    const { id, savedAt, syncedTo, synced, ...snapshot } = revision;
+                    update(previous => ({
+                      ...previous,
+                      planDrafts: { ...previous.planDrafts, [item.initiativeId]: snapshot.actionPlan },
+                      scenarioDrafts: { ...previous.scenarioDrafts, [item.initiativeId]: snapshot.scenario },
+                    }));
+                    save({ ...snapshot, simulations: item.simulations });
+                    go('Generar');
+                  }}>Recuperar como nueva versión</button>
+                </details></li>)}
+            </ul></details>}
+            {item.simulations?.length > 0 && <details><summary>Simulaciones guardadas</summary><ul>{item.simulations.map((simulation, index) =>
+              <li key={simulation.id}>Escenario {index + 1} · {currency.format(simulation.estimate.net)} / mes · {number.format(simulation.estimate.recovered)} kg / mes</li>
+            )}</ul></details>}
+          </article>)}</div>
+        </section>}
+        {['Generar', 'Conectar'].includes(view) && (result ?
           <div className="panel"><div className="mode">{result.mode}</div><blockquote>{submitted}</blockquote>
             {view !== 'Conectar' && <><h2>Ecosistema de oportunidades sostenibles</h2>
               <div className="ecosystem" aria-label="Actores potenciales del ecosistema">
                 <div className="hub"><Mark small /><strong>NEXORA</strong></div>
                 <div className="ecosystem-actors">{result.partners.map((partner, index) => <div key={index}><Network size={18} />{partner}</div>)}</div>
-              </div><h2>Soluciones sostenibles</h2><div className="result-grid">{result.solutions.map(([title, detail], index) => <article key={index}><Layers3 size={21} /><h3>{title}</h3><p>{detail}</p></article>)}</div></>}
+              </div><h2>Soluciones sostenibles</h2><div className="result-grid">{result.solutions.map(([title, detail], index) => <article key={index}><Layers3 size={21} /><h3>{title}</h3><p>{detail}</p><button className="secondary" onClick={() => saveInitiative({ solution: { title, detail } })} aria-pressed={active.solution?.title === title}>{active.solution?.title === title ? 'Solución elegida' : 'Elegir solución'}</button></article>)}</div></>}
+            {view === 'Generar' && active.solution && <form className="fields" key={active.initiativeId} onSubmit={event => {
+              event.preventDefault();
+              saveInitiative({ actionPlan: workspace.planDrafts?.[active.initiativeId] ?? active.actionPlan ?? active.solution.detail });
+            }}>
+              <label>Plan de acción<textarea value={workspace.planDrafts?.[active.initiativeId] ?? active.actionPlan ?? active.solution.detail}
+                maxLength={6000} onChange={event => {
+                  const value = event.target.value;
+                  update(previous => ({ ...previous, planDrafts: { ...previous.planDrafts, [active.initiativeId]: value } }));
+                }} /></label>
+              <button className="primary">Guardar plan</button>
+            </form>}
             {view !== 'Generar' && <><h2>Perfiles de colaboración</h2><p>Perfiles sugeridos para explorar y verificar en tu territorio.</p><ul>{result.partners.map((partner, index) => <li key={index}>{partner}</li>)}</ul></>}
             <button className="primary" onClick={() => go(view === 'Generar' ? 'Conectar' : 'Simular')}>{view === 'Generar' ? 'Explorar aliados' : 'Simular impacto'} <ArrowRight size={18} /></button>
           </div> : <div className="panel"><p>Describe un desafío para construir tu ecosistema de oportunidades.</p><button className="primary" onClick={() => go('Buscar')}>Buscar un desafío <ArrowRight size={18} /></button></div>)}
         {view === 'Simular' && <div className="panel">
           <p>Proyecta un escenario mensual de aprovechamiento de materiales con tus propios supuestos.</p>
-          <form className="fields" onSubmit={event => { event.preventDefault(); setProjection(project(Object.fromEntries(Object.entries(scenario).map(([key, value]) => [key, Number(value)])))); }}>
-            {simulationFields.map(([key, label, max]) => <label key={key}>{label}<input type="number" min="0" max={max} step={key === 'participants' ? '1' : 'any'} required value={scenario[key]} onChange={event => { setScenario({ ...scenario, [key]: event.target.value }); setProjection(null); }} /></label>)}
+          <form className="fields" onSubmit={calculate}>
+            {active && <p className="simulation-context">Iniciativa: {active.challenge}</p>}
+            {simulationFields.map(([key, label, max]) => <label key={key}>{label}<input type="number" min="0" max={max} step={key === 'participants' ? '1' : 'any'} required value={scenario[key]} onChange={event => { setScenario({ ...scenario, [key]: event.target.value }); }} /></label>)}
             <button className="primary">Calcular impacto <BarChart3 size={18} /></button>
           </form>
-          {projection && <div className="result-grid" role="status">
-            <article><h3>Beneficio operativo neto</h3><strong>{currency.format(projection.net)} / mes</strong><p>Material aprovechado × beneficio por kg − costo mensual.</p></article>
-            <article><h3>Material aprovechado</h3><strong>{number.format(projection.recovered)} kg / mes</strong><p>Material disponible × porcentaje de aprovechamiento.</p></article>
-            <article><h3>Alcance social previsto</h3><strong>{number.format(projection.participants)} participantes</strong><p>Supuesto ingresado para el escenario.</p></article>
+          {!active && workspace.scratchSimulations?.length > 0 && <details><summary>Simulaciones sin iniciativa</summary><ul>{workspace.scratchSimulations.map((simulation, index) =>
+            <li key={simulation.id}>Escenario {index + 1} · {currency.format(simulation.estimate.net)} / mes · {number.format(simulation.estimate.recovered)} kg / mes</li>
+          )}</ul></details>}
+          {visibleProjection && <div className="result-grid" role="status">
+            <article><h3>Beneficio operativo neto</h3><strong>{currency.format(visibleProjection.net)} / mes</strong><p>Material aprovechado × beneficio por kg − costo mensual.</p></article>
+            <article><h3>Material aprovechado</h3><strong>{number.format(visibleProjection.recovered)} kg / mes</strong><p>Material disponible × porcentaje de aprovechamiento.</p></article>
+            <article><h3>Alcance social previsto</h3><strong>{number.format(visibleProjection.participants)} participantes</strong><p>Supuesto ingresado para el escenario.</p></article>
           </div>}
         </div>}
         {view === 'Monitorear' && <div className="panel">
@@ -262,9 +365,9 @@ export default function Home() {
           </form>}
           {authNotice && <p role="status">{authNotice}</p>}
           {(!cloud || userId) && <form className="fields" onSubmit={saveProgress}>
-            <label>Iniciativa<input name="initiative" defaultValue={submitted} maxLength={1500} required /></label>
-            <label>Meta (kg)<input name="target" type="number" min="0.01" max="100000000" step="any" required /></label>
-            <label>Avance (kg)<input name="actual" type="number" min="0" max="100000000" step="any" required /></label>
+            <label>Iniciativa<input name="initiative" value={workspace.progressDraft.initiative ?? submitted ?? ''} onChange={event => progressField('initiative', event.target.value)} maxLength={1500} required /></label>
+            <label>Meta (kg)<input name="target" value={workspace.progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
+            <label>Avance (kg)<input name="actual" value={workspace.progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
             <button className="primary" disabled={syncing}>Guardar avance <Activity size={18} /></button>
           </form>}
           {storageError && <p className="error" role="alert">{storageError}</p>}
