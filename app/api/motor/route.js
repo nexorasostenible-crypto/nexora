@@ -8,7 +8,7 @@ export async function POST(request) {
     return Response.json({ error: 'Escribe un desafío de 12 a 1.500 caracteres.' }, { status: 400 });
   }
 
-  const fields = ['name', 'type', 'location', 'environmentalGoal', 'activity', 'resources', 'constraints'];
+  const fields = ['name', 'type', 'location', 'environmentalGoal', 'activity', 'resources', 'constraints', 'budget', 'operatingScale'];
   const context = Object.fromEntries(fields.flatMap(key => typeof input.context?.[key] === 'string' ? [[key, input.context[key].trim().slice(0, 1000)]] : []));
   const history = Array.isArray(input.history) ? input.history.slice(0, 5).map(item => ({
     challenge: typeof item?.challenge === 'string' ? item.challenge.slice(0, 500) : '',
