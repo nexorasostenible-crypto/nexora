@@ -281,7 +281,14 @@ export default function Home() {
     setError('');
     try {
       const response = await fetch('/api/motor', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ challenge: text, demo: text === example }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          challenge: text, demo: text === example && !organization,
+          context: organization ? Object.fromEntries(['name','type','location','environmentalGoal','activity','resources','constraints'].map(key => [key, organization.organization[key]])) : {},
+          history: organization ? initiatives.slice(0, 5).map(item => ({
+            challenge: item.challenge, plan: item.actionPlan || item.solution?.detail,
+            progress: (item.progress || []).slice(0, 4).map(({date,actual,target,notes}) => ({date,actual,target,notes})),
+          })) : [],
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
