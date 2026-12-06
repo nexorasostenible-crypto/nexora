@@ -97,7 +97,13 @@ export default function Home() {
 
   const userId = session?.user?.id;
   const [legalAcceptedUser,setLegalAcceptedUser] = useState(null);
-  const legalAccepted = Boolean(userId && (legalAcceptedUser === userId || (session?.user?.user_metadata?.nexora_legal?.version === legalVersion && session.user.user_metadata.nexora_legal.terms === true && session.user.user_metadata.nexora_legal.privacy === true)));
+  const legalAccepted = Boolean(userId && legalAcceptedUser === userId);
+  useEffect(() => {
+    if (!cloud || !userId) return;
+    let current = true;
+    cloud.from('legal_acceptances').select('version').eq('user_id',userId).eq('version',legalVersion).maybeSingle().then(({data,error})=>{if(current && !error && data) setLegalAcceptedUser(userId);});
+    return ()=>{current=false;};
+  },[cloud,userId]);
   const ecosystems = useEcosystems(cloud, userId);
   const { workspace, loaded, update, save, revisions, localError, cloudError, retrySync } = ecosystems;
   const [pendingTrash, setPendingTrash] = useState(null);
