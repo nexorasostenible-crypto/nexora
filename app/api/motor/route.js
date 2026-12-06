@@ -27,11 +27,11 @@ export async function POST(request) {
     try {
       const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
       const parts = context.location.split(',').map(normalize).filter(Boolean);
-      const response = await fetch('https://www.datos.gov.co/resource/xdk5-pm3f.json?$limit=2000', { signal: AbortSignal.timeout(3500), next: { revalidate: 86400 } });
+      const response = await fetch('https://www.datos.gov.co/resource/gdxc-w37w.json?$limit=2000', { signal: AbortSignal.timeout(3500), next: { revalidate: 86400 } });
       if (response.ok) {
         const rows = await response.json();
-        const matches = Array.isArray(rows) ? rows.filter(row => typeof row.municipio === 'string' && typeof row.departamento === 'string' && normalize(row.municipio) === parts[0] && (parts.length === 1 || normalize(row.departamento) === parts[1])) : [];
-        if (matches.length === 1) territory = { status: 'municipio identificado', municipality: matches[0].municipio, department: matches[0].departamento, source: 'https://www.datos.gov.co/resource/xdk5-pm3f.json', checkedAt: new Date().toISOString() };
+        const matches = Array.isArray(rows) ? rows.filter(row => typeof row.nom_mpio === 'string' && typeof row.dpto === 'string' && normalize(row.nom_mpio) === parts[0] && (parts.length === 1 || normalize(row.dpto) === parts[1])) : [];
+        if (matches.length === 1) territory = { status: 'municipio identificado', municipality: matches[0].nom_mpio, department: matches[0].dpto, code: matches[0].cod_mpio, source: 'https://www.datos.gov.co/resource/gdxc-w37w.json', checkedAt: new Date().toISOString() };
       }
     } catch { /* External source unavailable; never infer verification. */ }
   }
