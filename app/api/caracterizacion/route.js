@@ -1,8 +1,8 @@
 import { unzipSync, strFromU8 } from 'fflate';
 import { complete } from '../../../lib/ai-provider';
 export const runtime = 'nodejs';
-const keys = ['name','type','location','activity','resources','constraints','environmentalGoal'];
-const kinds = ['Empresa','Emprendimiento','Escuela o colegio','Hostal u hotel','Hogar o vivienda','Fundación o asociación','Otra organización'];
+const keys = ['name','type','location','activity','resources','constraints','environmentalGoal','budget','operatingScale'];
+const kinds = ['Empresa','Gran empresa','Mediana empresa','Pequeña empresa','Microempresa','Emprendimiento','Negocio informal','Comercio','Restaurante','Escuela o colegio','Universidad','Hostal u hotel','Organización agrícola','Hogar o vivienda','Fundación o asociación','Entidad pública','Otra organización'];
 export async function POST(request) {
   if (Number(request.headers.get('content-length') || 0) > 3500000) return Response.json({error:'Archivos demasiado grandes.'},{status:413});
   try {
