@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { PortalNavigation } from './portal-navigation';
 import AchievementBadges from './achievement-badges';
 import { OrganizationPortal } from './organizations';
@@ -55,8 +54,7 @@ const sections = {
   </article>,
 };
 
-export default function HotelDemo() {
-  const [section, setSection] = useState('Mi ecosistema');
+export default function HotelDemo({ section, setSection }) {
   return <section className="panel">
     <OrganizationPortal item={hotel} projects={[project]} standalone />
     <PortalNavigation current={section} onSelect={setSection} />

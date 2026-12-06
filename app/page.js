@@ -38,6 +38,7 @@ function Mark({ small = false }) {
 export default function Home() {
   const [view, setView] = useState('Inicio');
   const [portalId, setPortalId] = useState(null);
+  const [hotelSection, setHotelSection] = useState('Mi ecosistema');
   const [organizationForm, setOrganizationForm] = useState(null);
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('portal');
@@ -245,6 +246,7 @@ export default function Home() {
   }
 
   function go(destination) {
+    if (destination === 'Mi ecosistema') setHotelSection('Mi ecosistema');
     setView(destination);
     window.scrollTo(0, 0);
   }
@@ -391,7 +393,10 @@ export default function Home() {
         </section>
         <footer>Donde los problemas se convierten en oportunidades.</footer>
       </> : <section className="workspace">
-        <button className="back" onClick={() => go(portalId || organization ? 'Mi ecosistema' : 'Inicio')}>{portalId || organization ? 'Volver al portal' : 'Inicio'} <ChevronRight size={15} /></button>
+        {(!(portalId || organization) || view !== 'Mi ecosistema' || isHotelDemo && hotelSection !== 'Mi ecosistema') &&
+          <button className="back" onClick={() => go(portalId || organization ? 'Mi ecosistema' : 'Inicio')}>
+            {portalId || organization ? 'Volver al portal' : 'Inicio'} <ChevronRight size={15} />
+          </button>}
         <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>
         {organization && !isHotelDemo && view !== 'Mi ecosistema' && <>
           <p className="mode">Espacio: {organization.organization.name}</p>
@@ -416,7 +421,7 @@ export default function Home() {
             <button className="primary" onClick={() => go('Generar')}>Ver ideas de solución <ArrowRight size={18} /></button>
           </article>}
         </>}
-        {view === 'Mi ecosistema' && isHotelDemo && <HotelDemo />}
+        {view === 'Mi ecosistema' && isHotelDemo && <HotelDemo section={hotelSection} setSection={setHotelSection} />}
         {view === 'Mi ecosistema' && !isHotelDemo && <section className="panel">
           {portalId && !organization && <div className="portal-access">
             <h2>{!loaded || ecosystems.syncing ? 'Abriendo el espacio…' : 'Acceso al portal'}</h2>
