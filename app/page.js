@@ -12,6 +12,7 @@ import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
 import { OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
+import { PortalNavigation, PortalProgress } from './portal-navigation';
 
 const functions = [
   ['Buscar', Search, 'Cuéntanos qué quieres mejorar'],
@@ -391,7 +392,19 @@ export default function Home() {
       </> : <section className="workspace">
         <button className="back" onClick={() => go(portalId || organization ? 'Mi ecosistema' : 'Inicio')}>{portalId || organization ? 'Volver al portal' : 'Inicio'} <ChevronRight size={15} /></button>
         <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>
-        {organization && view !== 'Mi ecosistema' && <p className="mode">Espacio: {organization.organization.name}</p>}
+        {organization && !isHotelDemo && view !== 'Mi ecosistema' && <>
+          <p className="mode">Espacio: {organization.organization.name}</p>
+          <PortalNavigation current={view} onSelect={go} />
+          {['Generar', 'Conectar', 'Simular'].includes(view) && <label className="assign-project portal-project-picker">Proyecto que estás trabajando
+            <select value={active?.initiativeId || ''} onChange={event => {
+              const id = event.target.value;
+              update(previous => ({ ...previous, activeId: id || null }));
+            }}>
+              <option value="">Elige una necesidad de este espacio</option>
+              {initiatives.map(item => <option key={item.initiativeId} value={item.initiativeId}>{item.challenge}</option>)}
+            </select>
+          </label>}
+        </>}
         {view === 'Buscar' && <>
           {searchForm}
           {result && <article className="panel">
@@ -438,6 +451,11 @@ export default function Home() {
               portalLink={typeof window === 'undefined' ? '' : `${window.location.origin}/?portal=${organization.initiativeId}`}
               onNew={() => { update(previous => ({ ...previous, activeId: null })); go('Buscar'); }}
               onEdit={() => setOrganizationForm(organization)} />
+            <PortalNavigation current="Mi ecosistema" onSelect={go} />
+            <PortalProgress projects={initiatives} onTrack={id => {
+              update(previous => ({ ...previous, activeId: id }));
+              go('Monitorear');
+            }} />
           </>}
           {(!portalId || organization) && <>
           <div className="section-heading"><h2>{organization ? 'Necesidades y proyectos' : 'Proyectos sin organización'}</h2>{!portalId && <button className="secondary" onClick={downloadBackup}>Descargar copia</button>}</div>
@@ -535,7 +553,8 @@ export default function Home() {
               updateDraft={updateConnectionDraft} saveConnection={saveConnection} />}
             <button className="primary" onClick={() => go(view === 'Generar' ? 'Conectar' : 'Simular')}>{view === 'Generar' ? 'Ver quién puede ayudar' : 'Calcular el posible beneficio'} <ArrowRight size={18} /></button>
           </div> : <div className="panel"><p>Primero cuéntanos qué quieres mejorar. Con eso podemos sugerirte ideas y personas u organizaciones que podrían ayudarte.</p><button className="primary" onClick={() => go('Buscar')}>Contar mi reto <ArrowRight size={18} /></button></div>)}
-        {view === 'Simular' && <div className="panel">
+        {view === 'Simular' && scopedId && !active && <div className="panel"><p>Elige una necesidad de este espacio para guardar la simulación con el proyecto.</p></div>}
+        {view === 'Simular' && (!scopedId || active) && <div className="panel">
           <p>Escribe tus mejores estimaciones. NEXORA calcula cuánto material podrías aprovechar y cuánto dinero quedaría al mes después de pagar los costos.</p>
           {!Object.values(scenario).some(Boolean) && <button type="button" className="secondary" onClick={() => setScenario({
             volume: '1000', rate: '60', saving: '2000', cost: '200000', participants: '8',

@@ -138,3 +138,10 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .organization-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:540px){.organization-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .demo-source{color:var(--shine);text-underline-offset:3px}
+.portal-navigation{position:static;display:flex;flex-wrap:wrap;gap:7px;margin:0 0 17px;padding:0;overflow:visible}
+.portal-navigation button{font-size:13px;padding:8px 11px;min-height:40px;border-color:var(--line);white-space:normal;text-align:center}
+.portal-navigation button:last-child{margin-top:0}
+.portal-project-picker{margin:0 0 15px;max-width:630px}
+.portal-overview{border-top:1px solid var(--line);padding-top:15px;margin-bottom:18px}
+.portal-overview h4{margin:0 0 8px}
+.portal-overview progress,.result-grid progress{display:block;max-width:100%;height:12px;margin:8px 0 12px;accent-color:var(--copper)}
