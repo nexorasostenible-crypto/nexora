@@ -1,15 +1,17 @@
 'use client';
-import {useState} from 'react';
+import {useState,useEffect,useRef} from 'react';
 export const legalVersion='2026-12-draft-1';
 export default function LegalNotice({session,cloud,accepted,onAccepted}){
  const [open,setOpen]=useState(false),[terms,setTerms]=useState(false),[privacy,setPrivacy]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const required=Boolean(session&&!accepted);
+ const dialogRef=useRef(null);
+ useEffect(()=>{const dialog=dialogRef.current;if(dialog&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close();};},[open,required]);
  async function accept(){setBusy(true);setError('');try{const {error}=await cloud.from('legal_acceptances').insert({version:legalVersion,terms:true,privacy:true});if(error&&error.code!=='23505')throw error;onAccepted(session.user.id);}catch(e){setError(e.message||'No se pudo registrar');}finally{setBusy(false);}}
  return <><button className="secondary" type="button" onClick={()=>setOpen(true)}>Privacidad y condiciones legales</button>
- {(open||required)&&<div role="dialog" aria-modal="true" aria-label="Privacidad y condiciones legales" style={{position:'fixed',inset:0,zIndex:9999,background:'#000b',display:'grid',placeItems:'center',padding:12}}><section className="panel" style={{width:'min(560px,100%)',maxHeight:'90dvh',overflow:'auto'}}>
+ {(open||required)&&<dialog ref={dialogRef} className="legal-dialog" aria-label="Privacidad y condiciones legales" onCancel={e=>{e.preventDefault();if(!required)setOpen(false);}} style={{position:"fixed",inset:0,margin:"auto",width:"min(560px,calc(100vw - 32px))",maxHeight:"85dvh",padding:0,border:"1px solid #785640",borderRadius:18,background:"#211F20",color:"#F5EFE6",overflow:"auto"}}><style>{`.legal-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(3px)} .legal-dialog .panel{margin:0;border:0;box-shadow:none;width:100%;box-sizing:border-box;padding:24px}`}</style><section className="panel">
  <h2 style={{marginTop:0,fontSize:"1.25rem"}}>Privacidad y condiciones legales</h2><p>Versión preliminar de pruebas · {legalVersion}. No introducir datos personales reales hasta que se publique la política definitiva.</p>
  <div style={{fontSize:".85rem",lineHeight:1.5}}><strong>Tratamiento de datos y privacidad</strong><p>Finalidades: gestionar acceso, fichas organizacionales, proyectos, seguimiento y soporte. Los documentos enviados a IA pueden procesarse por proveedores externos; elimina datos personales de terceros, menores y datos sensibles. Puedes conocer, actualizar, rectificar, solicitar prueba de autorización, revocar y solicitar supresión conforme a la Ley 1581 de 2012 y Decreto 1074 de 2015. Identidad, domicilio, teléfono y canal del responsable pendientes de confirmación.</p><strong>Términos de uso e inteligencia artificial</strong><p>Utiliza información lícita y autorizada. Las sugerencias de IA son orientativas y requieren revisión humana; no certifican resultados ni aliados. No adjuntes información confidencial o de terceros sin autorización. Esta versión es de pruebas, no un servicio comercial definitivo.</p></div>
  {required&&<><label><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/> Acepto los términos de esta versión de pruebas.</label><br/><label><input type="checkbox" checked={privacy} onChange={e=>setPrivacy(e.target.checked)}/> Autorizo el tratamiento descrito para la prueba, sin datos personales reales de terceros.</label><div className="project-actions"><button className="primary" disabled={!terms||!privacy||busy} onClick={accept}>Aceptar y continuar</button><button className="secondary" onClick={()=>cloud.auth.signOut()}>No aceptar y cerrar sesión</button></div></>}
  {!required&&<button className="secondary" onClick={()=>setOpen(false)}>Cerrar</button>}{error&&<p role="alert">{error}</p>}
- </section></div>}</>;
+ </section></dialog>}</>;
 }
