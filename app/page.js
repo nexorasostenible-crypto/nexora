@@ -504,8 +504,9 @@ export default function Home() {
           </section>}
           {!portalId && !organization && <div className="organizations-index">
             <div className="section-heading"><h2>Organizaciones y espacios</h2>
-              <button className="primary" disabled={!loaded || !legalAccepted} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>
+              {!session ? <a className="primary" href="/acceso">Registrar organización o espacio</a> : <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>{loaded ? "Registrar organización o espacio" : "Cargando espacios…"}</button>}
             </div>
+            {!session && <p>Inicia sesión para registrar y guardar tu organización de forma privada.</p>}
             <div className="organization-cards">
               <OrganizationCard demo href={`/?portal=${hotelDemoId}`}
                 space={{ name: 'Hotel Bahía Circular', location: 'Cartagena, Bolívar', cover: '/cartagena.webp' }} />
