@@ -14,6 +14,7 @@ import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organi
 import HotelDemo, { hotelDemoId } from './hotel-demo';
 import { PortalNavigation, PortalProgress } from './portal-navigation';
 import AchievementBadges from './achievement-badges';
+import { ModuleHeader, ProgressOverview, ScenarioHistory, SearchTopics, StartGenerating } from './module-tools';
 
 const functions = [
   ['Buscar', Search, 'Cuéntanos qué quieres mejorar'],
@@ -46,6 +47,7 @@ export default function Home() {
     const id = params.get('portal');
     if (id && /^[a-f\d-]{36}$/i.test(id)) {
       setPortalId(id);
+      if (id === hotelDemoId && params.get('modulo') === 'seguimiento') setHotelSection('Monitorear');
       setView('Mi ecosistema');
     } else if (params.get('vista') === 'ecosistema') {
       setShowEcosystemIndex(true);
@@ -99,7 +101,7 @@ export default function Home() {
   const historyRevisions = revisions.filter(item => !item.visibility);
   const active = initiatives.find(item => item.initiativeId === workspace.activeId);
   const { result, challenge: submitted } = active || {};
-  const scopedProgress = Boolean(scopedId && active);
+  const scopedProgress = Boolean(active);
   const progressDraft = scopedProgress ? workspace.projectProgressDrafts?.[active.initiativeId] || {} : workspace.progressDraft;
   const challenge = scopedId ? workspace.organizationDrafts?.[scopedId] || '' : workspace.draft;
   const workingScenario = active ? workspace.scenarioDrafts?.[active.initiativeId] : workspace.scratchScenario;
@@ -257,7 +259,7 @@ export default function Home() {
     window.scrollTo(0, 0);
   }
 
-  async function search(textInput) {
+  async function search(textInput, destination = 'Buscar') {
     if (scopedId && !organization) return;
     const text = textInput.trim();
     if (text.length < 12) {
@@ -273,7 +275,7 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       save({ initiativeId: crypto.randomUUID(), challenge: text, result: data, organizationId: scopedId });
-      go('Buscar');
+      go(destination);
     } catch (failure) {
       setError(failure.message || 'No se pudo analizar el desafío. Intenta de nuevo.');
     } finally {
@@ -303,8 +305,8 @@ export default function Home() {
       setStorageError('');
       return;
     }
-    if (cloud) {
-      if (!userId || syncing) return;
+    if (cloud && userId) {
+      if (syncing) return;
       if (initiative.length < 12) {
         setStorageError('Escribe un nombre de proyecto de al menos 12 caracteres.');
         return;
@@ -348,7 +350,7 @@ export default function Home() {
 
   const history = scopedId
     ? initiatives.flatMap(project => project.progress || []).sort((left, right) => right.date.localeCompare(left.date))
-    : [...cloudRecords, ...records];
+    : [...initiatives.flatMap(item => item.progress || []), ...cloudRecords, ...records].sort((left, right) => right.date.localeCompare(left.date));
   const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : [])] : [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
   const searchForm = <form className="search-form" onSubmit={event => {
     event.preventDefault();
@@ -413,22 +415,28 @@ export default function Home() {
             {view === 'Mi ecosistema' && organization && !portalId ? 'Volver a Mi ecosistema'
               : portalId || organization ? 'Volver al portal' : 'Volver al inicio'}
           </button>}
-        <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>
+        {functions.some(([label]) => label === view) ? <ModuleHeader view={view} />
+          : <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>}
         {organization && !isHotelDemo && view !== 'Mi ecosistema' && <>
           <p className="mode">Espacio: {organization.organization.name}</p>
           <PortalNavigation current={view} onSelect={go} />
-          {['Generar', 'Conectar', 'Simular'].includes(view) && <label className="assign-project portal-project-picker">Proyecto que estás trabajando
+        </>}
+        {initiatives.length > 0 && ['Buscar', 'Generar', 'Conectar', 'Simular', 'Monitorear'].includes(view) &&
+          <label className="assign-project portal-project-picker">Proyecto que estás trabajando
             <select value={active?.initiativeId || ''} onChange={event => {
               const id = event.target.value;
               update(previous => ({ ...previous, activeId: id || null }));
             }}>
-              <option value="">Elige una necesidad de este espacio</option>
+              <option value="">Elige un proyecto guardado</option>
               {initiatives.map(item => <option key={item.initiativeId} value={item.initiativeId}>{item.challenge}</option>)}
             </select>
           </label>}
-        </>}
         {view === 'Buscar' && <>
-          {searchForm}
+          <div className="panel module-section">{searchForm}</div>
+          <SearchTopics onChoose={prompt => {
+            setChallenge(challenge.trim() ? `${challenge.trim()} ${prompt}`.slice(0, 1500) : prompt);
+            document.querySelector('input[aria-label="Describe tu desafío empresarial"]')?.focus();
+          }} />
           {result && <article className="panel">
             <div className="mode">{result.mode === 'IA generativa' ? 'Ideas generadas con IA' : result.mode.startsWith('Demostración') ? 'Caso de ejemplo' : 'Ideas según el tipo de reto'}</div><h2>Esto entendimos de tu reto</h2>
             <blockquote>{submitted}</blockquote><p>{result.summary}</p>
@@ -558,6 +566,11 @@ export default function Home() {
         </section>}
         {['Generar', 'Conectar'].includes(view) && (result ?
           <div className="panel"><blockquote>{submitted}</blockquote>
+            {view === 'Conectar' && <div className="module-jumps">
+              <a className="secondary" href="#partner-catalog">Explorar portafolio</a>
+              <a className="secondary" href="#connection-form">Registrar aliado</a>
+              <a className="secondary" href="#saved-partners">Ver mis contactos</a>
+            </div>}
             {view !== 'Conectar' && <><h2>Quién podría ayudarte</h2>
               <div className="ecosystem" aria-label="Actores potenciales del ecosistema">
                 <div className="hub"><Mark small /><strong>NEXORA</strong></div>
@@ -578,7 +591,16 @@ export default function Home() {
               drafts={workspace.connectionDrafts?.[active.initiativeId] || {}}
               updateDraft={updateConnectionDraft} saveConnection={saveConnection} />}
             <button className="primary" onClick={() => go(view === 'Generar' ? 'Conectar' : 'Simular')}>{view === 'Generar' ? 'Ver quién puede ayudar' : 'Calcular el posible beneficio'} <ArrowRight size={18} /></button>
-          </div> : <div className="panel"><p>Primero cuéntanos qué quieres mejorar. Con eso podemos sugerirte ideas y personas u organizaciones que podrían ayudarte.</p><button className="primary" onClick={() => go('Buscar')}>Contar mi reto <ArrowRight size={18} /></button></div>)}
+          </div> : view === 'Generar' ? <>
+            <StartGenerating onNew={() => go('Buscar')} onExample={() => {
+              void search(example, 'Generar');
+            }} busy={busy || !loaded} />
+            {error && <p className="error" role="alert">{error}</p>}
+          </> : <div className="panel">
+            <p>Explora el portafolio. Para guardar un aliado, selecciona un proyecto o cuéntanos tu reto.</p>
+            <button className="primary" onClick={() => go('Buscar')}>Contar mi reto <ArrowRight size={18} /></button>
+            <Connections catalogOnly />
+          </div>)}
         {view === 'Simular' && scopedId && !active && <div className="panel"><p>Elige una necesidad de este espacio para guardar la simulación con el proyecto.</p></div>}
         {view === 'Simular' && (!scopedId || active) && <div className="panel">
           <p>Escribe tus mejores estimaciones. NEXORA calcula cuánto material podrías aprovechar y cuánto dinero quedaría al mes después de pagar los costos.</p>
@@ -590,32 +612,28 @@ export default function Home() {
             {simulationFields.map(([key, label, max]) => <label key={key}>{label}<input type="number" min="0" max={max} step={key === 'participants' ? '1' : 'any'} required value={scenario[key]} onChange={event => { setScenario({ ...scenario, [key]: event.target.value }); }} /></label>)}
             <button className="primary">Calcular estimación <BarChart3 size={18} /></button>
           </form>
-          {!active && workspace.scratchSimulations?.length > 0 && <details><summary>Simulaciones sin iniciativa</summary><ul>{workspace.scratchSimulations.map((simulation, index) =>
-            <li key={simulation.id}>Escenario {index + 1} · {currency.format(simulation.estimate.net)} / mes · {number.format(simulation.estimate.recovered)} kg / mes</li>
-          )}</ul></details>}
           {visibleProjection && <div role="status"><p>Estos resultados son estimaciones. Los puedes comparar con tus datos reales más adelante.</p><div className="result-grid">
             <article><h3>Dinero que quedaría al mes</h3><strong>{currency.format(visibleProjection.net)} / mes</strong><p>Multiplicamos los kilos que aprovecharías por el valor de cada kilo y restamos los gastos del mes.</p></article>
             <article><h3>Material aprovechado</h3><strong>{number.format(visibleProjection.recovered)} kg / mes</strong><p>Material disponible × porcentaje de aprovechamiento.</p></article>
             <article><h3>Personas que podrían participar</h3><strong>{number.format(visibleProjection.participants)} participantes</strong><p>Es la cantidad que tú estimaste.</p></article>
           </div></div>}
+          <ScenarioHistory key={active?.initiativeId || 'scratch'}
+            scenarios={active ? active.simulations : workspace.scratchSimulations} onReuse={setScenario} />
         </div>}
         {view === 'Monitorear' && <div className="panel">
-          <p>Escribe cuántos kilos querías aprovechar y cuántos aprovechaste realmente. {scopedId ? 'Los avances se guardan dentro de este espacio.' : cloud ? 'Tus avances quedan guardados en línea.' : 'El historial se guarda en este navegador.'}</p>
-          {cloud && !userId && <form className="fields" onSubmit={sendLogin}>
+          <p>Escribe cuántos kilos querías aprovechar y cuántos aprovechaste realmente. {scopedId ? 'Los avances se guardan dentro de este espacio.' : cloud && userId ? 'Las mediciones nuevas se respaldan en línea.' : 'Puedes registrar avances en este navegador.'}</p>
+          <ProgressOverview records={active ? active.progress || [] : history} />
+          <div className="module-jumps">
+            <a className="secondary" href={`/?portal=${hotelDemoId}&modulo=seguimiento`}>Ver seguimiento de ejemplo</a>
+            <a className="secondary" href="#progress-history">Ver historial</a>
+          </div>
+          {cloud && !userId && <details><summary>Iniciar sesión para guardar en línea</summary><form className="fields" onSubmit={sendLogin}>
             <label>Correo para iniciar sesión<input name="email" type="email" required /></label>
             <button className="primary" disabled={syncing}>Enviar enlace de acceso</button>
-          </form>}
+          </form></details>}
           {authNotice && <p role="status">{authNotice}</p>}
-          {scopedId && <label className="assign-project">Proyecto para registrar el avance
-            <select value={active?.initiativeId || ''} onChange={event => {
-              const id = event.target.value;
-              update(previous => ({ ...previous, activeId: id || null }));
-            }}>
-              <option value="">Elige un proyecto de este espacio</option>
-              {initiatives.map(item => <option key={item.initiativeId} value={item.initiativeId}>{item.challenge}</option>)}
-            </select>
-          </label>}
-          {(scopedProgress || !scopedId && (!cloud || userId)) && <form className="fields" onSubmit={saveProgress}>
+          {scopedId && !active && <p>Elige un proyecto de tu espacio para registrar su avance.</p>}
+          {(scopedProgress || !scopedId) && <form className="fields" onSubmit={saveProgress}>
             <label>Iniciativa<input name="initiative" value={progressDraft.initiative ?? submitted ?? ''} onChange={event => progressField('initiative', event.target.value)} maxLength={1500} required /></label>
             <label>¿Cuántos kilos quieres aprovechar?<input name="target" value={progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
             <label>¿Cuántos kilos aprovechaste?<input name="actual" value={progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
@@ -623,7 +641,7 @@ export default function Home() {
           </form>}
           {storageError && <p className="error" role="alert">{storageError}</p>}
           {scopedProgress && <AchievementBadges records={active.progress} />}
-          <h2>Historial de avances</h2>
+          <h2 id="progress-history">Historial de avances</h2>
           {history.length === 0 && <p>El historial aparecerá al guardar tu primer avance.</p>}
           {history.map((record, index) => <article className="record" key={record.id || index}><h3>{record.initiative}</h3><small>{new Date(record.date).toLocaleDateString('es-CO')}</small>
             <p>{number.format(record.actual)} de {number.format(record.target)} kg · {number.format(record.actual / record.target * 100)} %</p>

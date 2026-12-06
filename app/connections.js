@@ -18,7 +18,7 @@ const environmentalFields = [
   ['evidence', '¿Qué dato guardarías para demostrar el avance?', 'Ej. Registro de entregas y kg aprovechados al mes.'],
 ];
 
-export default function Connections({ initiative, drafts, updateDraft, saveConnection }) {
+export default function Connections({ initiative = {}, drafts = {}, updateDraft, saveConnection, catalogOnly = false }) {
   const [editing, setEditing] = useState('new');
   const [filter, setFilter] = useState('');
   const [catalogQuery, setCatalogQuery] = useState('');
@@ -28,7 +28,7 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
   const [notice, setNotice] = useState('');
   const [environmentOpen, setEnvironmentOpen] = useState(false);
   const connections = initiative.connections || [];
-  const suggestions = findPartners(initiative, { query: catalogQuery, location: catalogLocation, all: browseAll });
+  const suggestions = findPartners(initiative, { query: catalogQuery, location: catalogLocation, all: catalogOnly || browseAll });
   const catalogSaved = new Set(connections.map(item => item.catalogId).filter(Boolean));
   const existing = connections.find(item => item.id === editing);
   const draft = { ...blank, ...existing, ...drafts[editing] };
@@ -52,17 +52,17 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
   }
 
   return <div className="connections">
-    <section>
+    <section id="partner-catalog">
       <h2>Portafolio de aliados</h2>
       <p>NEXORA busca coincidencias en un directorio inicial, con cobertura principalmente en Cartagena. Puedes consultar la fuente de cada opción y confirmar si puede ayudarte.</p>
       <div className="fields">
         <label>Buscar en el portafolio<input value={catalogQuery} onChange={event => setCatalogQuery(event.target.value)} placeholder="Nombre o tipo de ayuda" /></label>
         <label>Ciudad o zona<input value={catalogLocation} onChange={event => setCatalogLocation(event.target.value)} placeholder="Ej. Cartagena" /></label>
       </div>
-      <div className="connection-actions">
+      {!catalogOnly && <div className="connection-actions">
         <button type="button" className="secondary" aria-pressed={!browseAll} onClick={() => setBrowseAll(false)}>Sugeridos para mi reto</button>
         <button type="button" className="secondary" aria-pressed={browseAll} onClick={() => setBrowseAll(true)}>Ver todos</button>
-      </div>
+      </div>}
       {suggestions.length === 0 && <p>No encontramos aliados para esos filtros en el portafolio. Puedes cambiar la búsqueda o registrar uno por tu cuenta.</p>}
       {suggestions.length > 0 && <div className="result-grid">{suggestions.map(partner => <article key={partner.id}>
         <div className="mode">{partner.score > 0 ? 'Relacionado con tu reto' : partner.categories.length === 0 ? 'Orientación empresarial' : 'Del portafolio'}</div>
@@ -71,7 +71,7 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
         <p>{partner.evidence}</p>
         <p><strong>Qué preguntar.</strong> {partner.next}</p>
         <p><a href={partner.url} target="_blank" rel="noreferrer">Consultar fuente · {partner.source}</a></p>
-        <button type="button" className="secondary" disabled={catalogSaved.has(partner.id)} onClick={() => {
+        {!catalogOnly && <button type="button" className="secondary" disabled={catalogSaved.has(partner.id)} onClick={() => {
           if (catalogSaved.has(partner.id)) return;
           saveConnection({
             ...blank, id: crypto.randomUUID(), catalogId: partner.id, sourceUrl: partner.url,
@@ -79,10 +79,11 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
             role: partner.role, agreement: partner.next,
           });
           setNotice(`${partner.name} se agregó a los aliados del proyecto.`);
-        }}>{catalogSaved.has(partner.id) ? 'Ya está en tu proyecto' : 'Agregar a mi proyecto'}</button>
+        }}>{catalogSaved.has(partner.id) ? 'Ya está en tu proyecto' : 'Agregar a mi proyecto'}</button>}
       </article>)}</div>}
     </section>
 
+    {!catalogOnly && <>
     <section>
       <h2>Otros tipos de aliados que puedes buscar</h2>
       <p>Elige un tipo de aliado para empezar. Después puedes anotar el nombre de una organización de tu zona.</p>
@@ -127,7 +128,7 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
     </section>
 
     <section>
-      <h2>Aliados de esta iniciativa</h2>
+      <h2 id="saved-partners">Aliados de esta iniciativa</h2>
       {connections.length > 0 ? <>
         <div className="fields">
           <label>Buscar aliado<span className="connection-filter"><Search size={17} aria-hidden="true" /><input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Organización, rol o municipio" /></span></label>
@@ -155,5 +156,6 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
         </article>)}</div>
       </> : <p>Los aliados que registres aparecerán aquí.</p>}
     </section>
+    </>}
   </div>;
 }
