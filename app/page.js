@@ -457,19 +457,19 @@ export default function Home() {
             </form>}
             {authNotice && <p role="status">{authNotice}</p>}
           </div>}
-          {!portalId && <div className="ecosystem-demo-entry">
-            <OrganizationCard demo href={`/?portal=${hotelDemoId}`}
-              space={{ name: 'Hotel Bahía Circular', location: 'Cartagena, Bolívar', cover: '/cartagena.webp' }} />
-          </div>}
           {!portalId && !organization && <div className="organizations-index">
             <div className="section-heading"><h2>Organizaciones y espacios</h2>
               <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>
             </div>
-            {organizations.length ? <div className="organization-cards">{organizations.map(item =>
-              <OrganizationCard key={item.initiativeId} space={item.organization}
-                projectCount={allSaved.filter(record => record.organizationId === item.initiativeId && !record.inTrash).length}
-                onOpen={() => openOrganization(item.initiativeId)} />)}</div>
-              : <p>Crea un espacio para un negocio, una escuela, un hogar u otra organización.</p>}
+            <div className="organization-cards">
+              <OrganizationCard demo href={`/?portal=${hotelDemoId}`}
+                space={{ name: 'Hotel Bahía Circular', location: 'Cartagena, Bolívar', cover: '/cartagena.webp' }} />
+              {organizations.map(item =>
+                <OrganizationCard key={item.initiativeId} space={item.organization}
+                  projectCount={allSaved.filter(record => record.organizationId === item.initiativeId && !record.inTrash).length}
+                  onOpen={() => openOrganization(item.initiativeId)} />)}
+            </div>
+            {!organizations.length && <p>Crea un espacio para un negocio, una escuela, un hogar u otra organización.</p>}
           </div>}
           {organizationForm && !portalId && <OrganizationForm key={organizationForm === 'new' ? 'new' : organizationForm.initiativeId}
             current={organizationForm === 'new' ? null : organizationForm} allowDocument={Boolean(cloud && userId)}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, Building2, ChartNoAxesCombined, ClipboardList, Handshake, Leaf, Activity, Sun, Waves } from 'lucide-react';
+import { ArrowRight, Building2, ChartNoAxesCombined, ClipboardList, GraduationCap, Handshake, Leaf, Activity, Sun, Waves } from 'lucide-react';
 
 const kinds = ['Empresa', 'Emprendimiento', 'Escuela o colegio', 'Hostal u hotel', 'Hogar o vivienda', 'Fundación o asociación', 'Otra organización'];
 const initial = { name: '', type: kinds[0], location: '', representative: '', email: '', website: '', cover: '', emblem: '', environmentalGoal: '' };
@@ -116,11 +116,11 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
 
 export function OrganizationCard({ space, href, onOpen, projectCount = 0, demo = false }) {
   const parts = <>
-    <div className="space-card-cover">
+    <div className={`space-card-cover${space.type === 'Escuela o colegio' ? ' school-cover' : ''}`}>
       {space.cover && <img src={space.cover} alt="" />}
       <div className="space-card-identity">
         <div className="organization-emblem">
-          {space.emblem ? <img src={space.emblem} alt={`Escudo o logo de ${space.name}`} /> : demo ? <HotelCrest /> : <Building2 size={29} aria-hidden="true" />}
+          {space.emblem ? <img src={space.emblem} alt={`Escudo o logo de ${space.name}`} /> : demo ? <HotelCrest /> : <SpaceCrest type={space.type} />}
         </div>
         <div>
           <span className="space-card-label">{demo ? 'Demostración' : space.type}</span>
@@ -141,6 +141,13 @@ export function OrganizationCard({ space, href, onOpen, projectCount = 0, demo =
   </>;
   return href ? <a className="space-card" aria-label={`Abrir hotel de prueba: ${space.name}`} href={href}>{parts}</a>
     : <button type="button" className="space-card" aria-label={`Abrir espacio: ${space.name}`} onClick={onOpen}>{parts}</button>;
+}
+
+function SpaceCrest({ type }) {
+  const Icon = type === 'Escuela o colegio' ? GraduationCap : Building2;
+  return <span className="hotel-crest" role="img" aria-label="Escudo provisional">
+    <span className="hotel-crest-inner space-crest-inner"><Icon size={20} aria-hidden="true" /></span>
+  </span>;
 }
 
 function HotelCrest() {
@@ -169,7 +176,7 @@ export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, 
     <div className="organization-cover">
       {space.cover && <img className="organization-cover-image" src={space.cover} alt="" />}
       <div className="organization-identity">
-        <div className="organization-emblem">{space.emblem ? <img src={space.emblem} alt={`Identidad de ${space.name}`} /> : space.demo ? <HotelCrest /> : <Building2 size={31} aria-hidden="true" />}</div>
+        <div className="organization-emblem">{space.emblem ? <img src={space.emblem} alt={`Identidad de ${space.name}`} /> : space.demo ? <HotelCrest /> : <SpaceCrest type={space.type} />}</div>
         <div><h2>{space.name}</h2><p>{[space.type, space.location].filter(Boolean).join(' · ')}</p></div>
       </div>
     </div>

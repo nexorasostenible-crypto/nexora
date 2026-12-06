@@ -156,7 +156,6 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .achievement-card.earned small{color:var(--shine)}
 .achievement-card p{margin:5px 0 0;font-size:13px}
 .achievement-pills li{display:inline-flex;gap:5px;align-items:center;padding:3px 8px;color:#f5c69f;border:1px solid #a77152;border-radius:15px;font-size:12px}
-.ecosystem-demo-entry{max-width:405px;margin-bottom:22px}
 .organization-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px;margin-top:12px}
 .space-card{display:block;width:100%;padding:0;overflow:hidden;border:1px solid #80513a;border-radius:15px;text-align:left;color:var(--ivory);text-decoration:none;background:#211916;transition:border-color .2s,transform .2s}
 .space-card:hover{border-color:var(--shine);transform:translateY(-2px)}
@@ -230,3 +229,13 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .pooling-result p,.pooling-hint{margin:4px 0 0}
 .pooling-tool .pooling-hint{margin:0 0 9px;font-size:13px}
 .assign-project select{min-width:0;width:100%}
+.organization-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));grid-auto-rows:1fr;align-items:stretch;margin-bottom:14px}
+.space-card{display:grid;grid-template-rows:132px minmax(105px,1fr) auto;height:100%;min-width:0}
+.space-card-cover{height:132px;min-height:0}
+.space-card-cover.school-cover{background:radial-gradient(ellipse at 91% 0%,#a873507a,transparent 65%),repeating-linear-gradient(130deg,#392719 0 23px,#61412c 24px 25px)}
+.space-card-identity{height:100%;width:100%}
+.space-card-identity .organization-emblem{width:56px;height:56px;flex-basis:56px;overflow:hidden}
+.space-card-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.space-card-location,.space-card-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.space-card-mini{min-width:0}
+.space-crest-inner{justify-content:center;padding-top:0;padding-bottom:3px}
