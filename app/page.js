@@ -10,7 +10,7 @@ import { getSupabase } from '../lib/supabase';
 import { emptyScenario, latestRevisions } from '../lib/ecosystems';
 import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
-import { OrganizationForm, OrganizationPortal } from './organizations';
+import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
 import { PortalNavigation, PortalProgress } from './portal-navigation';
 import AchievementBadges from './achievement-badges';
@@ -432,22 +432,19 @@ export default function Home() {
             </form>}
             {authNotice && <p role="status">{authNotice}</p>}
           </div>}
+          {!portalId && <div className="ecosystem-demo-entry">
+            <OrganizationCard demo href={`/?portal=${hotelDemoId}`}
+              space={{ name: 'Hotel Bahía Circular', location: 'Cartagena, Bolívar', cover: '/cartagena.webp' }} />
+          </div>}
           {!portalId && !organization && <div className="organizations-index">
-            <section className="ecosystem-demo-card" aria-labelledby="hotel-demo-title">
-              <div>
-                <span className="mode">Espacio de demostración</span>
-                <h2 id="hotel-demo-title">Hotel Bahía Circular</h2>
-                <p>Recorre un proyecto de ejemplo con su plan, aliado, simulación y seguimiento.</p>
-              </div>
-              <a className="primary" href={`/?portal=${hotelDemoId}`}>Abrir hotel de prueba <ArrowRight size={17} /></a>
-            </section>
             <div className="section-heading"><h2>Organizaciones y espacios</h2>
               <button className="primary" disabled={!loaded} onClick={() => setOrganizationForm('new')}>Registrar organización o espacio</button>
             </div>
-            {organizations.length ? <div className="result-grid">{organizations.map(item => <article key={item.initiativeId}>
-              <h3>{item.organization.name}</h3><p>{[item.organization.type, item.organization.location].filter(Boolean).join(' · ')}</p>
-              <button className="secondary" onClick={() => openOrganization(item.initiativeId)}>Abrir espacio</button>
-            </article>)}</div> : <p>Crea un espacio para un negocio, una escuela, un hogar u otra organización.</p>}
+            {organizations.length ? <div className="organization-cards">{organizations.map(item =>
+              <OrganizationCard key={item.initiativeId} space={item.organization}
+                projectCount={allSaved.filter(record => record.organizationId === item.initiativeId && !record.inTrash).length}
+                onOpen={() => openOrganization(item.initiativeId)} />)}</div>
+              : <p>Crea un espacio para un negocio, una escuela, un hogar u otra organización.</p>}
           </div>}
           {organizationForm && !portalId && <OrganizationForm key={organizationForm === 'new' ? 'new' : organizationForm.initiativeId}
             current={organizationForm === 'new' ? null : organizationForm} allowDocument={Boolean(cloud && userId)}

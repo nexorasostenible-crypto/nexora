@@ -10,6 +10,7 @@ const hotel = {
   organization: {
     name: 'Hotel Bahía Circular · Demostración',
     type: 'Hostal u hotel',
+    demo: true,
     location: 'Cartagena, Bolívar',
     cover: '/cartagena.webp',
     environmentalGoal: 'Aprovechar 60 de cada 100 kilos de restos de comida durante el primer mes.',

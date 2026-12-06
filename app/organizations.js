@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Building2, ChartNoAxesCombined, ClipboardList, Handshake, Leaf, Activity } from 'lucide-react';
+import { ArrowRight, Building2, ChartNoAxesCombined, ClipboardList, Handshake, Leaf, Activity, Sun, Waves } from 'lucide-react';
 
 const kinds = ['Empresa', 'Emprendimiento', 'Escuela o colegio', 'Hostal u hotel', 'Hogar o vivienda', 'Fundación o asociación', 'Otra organización'];
 const initial = { name: '', type: kinds[0], location: '', representative: '', email: '', website: '', cover: '', emblem: '', environmentalGoal: '' };
@@ -114,6 +114,41 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
   </form>;
 }
 
+export function OrganizationCard({ space, href, onOpen, projectCount = 0, demo = false }) {
+  const parts = <>
+    <div className="space-card-cover">
+      {space.cover && <img src={space.cover} alt="" />}
+      <div className="space-card-identity">
+        <div className="organization-emblem">
+          {space.emblem ? <img src={space.emblem} alt={`Escudo o logo de ${space.name}`} /> : demo ? <HotelCrest /> : <Building2 size={29} aria-hidden="true" />}
+        </div>
+        <div>
+          <span className="space-card-label">{demo ? 'Demostración' : space.type}</span>
+          <strong className="space-card-name">{space.name}</strong>
+          {space.location && <span className="space-card-location">{space.location}</span>}
+        </div>
+      </div>
+    </div>
+    <div className="space-card-mini" aria-hidden="true">
+      <div className="space-card-mini-tabs"><span>Resumen</span><span>Necesidades</span><span>Seguimiento</span></div>
+      <div className="space-card-mini-panels">
+        <div><ClipboardList size={15} /><span>{demo ? 'Restos de comida' : 'Proyectos'}</span><strong>{demo ? '1 proyecto' : `${projectCount} ${projectCount === 1 ? 'proyecto' : 'proyectos'}`}</strong></div>
+        {demo ? <div><Activity size={15} /><span>Avance de la meta</span><strong>70 %</strong><span className="space-card-progress" /></div>
+          : <div><Leaf size={15} /><span>Meta ambiental</span><strong>{space.environmentalGoal || 'Por definir'}</strong></div>}
+      </div>
+    </div>
+    <span className="space-card-action">{demo ? 'Abrir hotel de prueba' : 'Abrir espacio'} <ArrowRight size={17} aria-hidden="true" /></span>
+  </>;
+  return href ? <a className="space-card" aria-label={`Abrir hotel de prueba: ${space.name}`} href={href}>{parts}</a>
+    : <button type="button" className="space-card" aria-label={`Abrir espacio: ${space.name}`} onClick={onOpen}>{parts}</button>;
+}
+
+function HotelCrest() {
+  return <span className="hotel-crest" role="img" aria-label="Escudo ficticio del Hotel Bahía Circular">
+    <span className="hotel-crest-inner"><Sun size={15} aria-hidden="true" /><Waves size={19} aria-hidden="true" /></span>
+  </span>;
+}
+
 export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, standalone }) {
   const [copied, setCopied] = useState(false);
   const { organization: space } = item;
@@ -134,7 +169,7 @@ export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, 
     <div className="organization-cover">
       {space.cover && <img className="organization-cover-image" src={space.cover} alt="" />}
       <div className="organization-identity">
-        <div className="organization-emblem">{space.emblem ? <img src={space.emblem} alt={`Identidad de ${space.name}`} /> : <Building2 size={31} aria-hidden="true" />}</div>
+        <div className="organization-emblem">{space.emblem ? <img src={space.emblem} alt={`Identidad de ${space.name}`} /> : space.demo ? <HotelCrest /> : <Building2 size={31} aria-hidden="true" />}</div>
         <div><h2>{space.name}</h2><p>{[space.type, space.location].filter(Boolean).join(' · ')}</p></div>
       </div>
     </div>
