@@ -207,7 +207,7 @@ export default function Home() {
 
   function openInitiative(item) {
     update(previous => ({ ...previous, activeId: item.initiativeId }));
-    go('Generar');
+    go('Buscar');
   }
 
   function downloadBackup() {
@@ -477,7 +477,16 @@ export default function Home() {
             <blockquote>{submitted}</blockquote><p>{result.summary}</p>
             {result.providerFallback && <p role="status">{result.notice}</p>}
             <h3>Preguntas para entender mejor tu caso</h3><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>
-            <button className="primary" onClick={() => go('Generar')}>Ver ideas de solución <ArrowRight size={18} /></button>
+            <div className="result-grid">{(result.solutions || []).map(([title,detail],index)=><article key={index}><Layers3 size={21}/><h3>{title}</h3><p style={{whiteSpace:'pre-line'}}>{detail}</p><button className="secondary" onClick={()=>saveInitiative({solution:{title,detail}})}> {active.solution?.title===title?'Solución elegida':'Elegir solución'}</button></article>)}</div>
+            <h2>Conexiones y oportunidades</h2>
+            <div className="ecosystem-actors">{(result.partners || []).map((partner,index)=><div key={index}><Network size={18}/>{partner}</div>)}</div>
+            <h2>Ruta de implementación</h2><p style={{whiteSpace:'pre-line'}}>{active.actionPlan || active.solution?.detail || 'Elige una solución para definir tu ruta de implementación.'}</p>
+            <h2>Impacto proyectado</h2>
+            {active.projection ? <div className="result-grid"><article><h3>Recurso aprovechado</h3><strong>{number.format(active.projection.recovered)} {active.scenario?.unit || 'kg'}</strong></article><article><h3>Beneficio neto mensual estimado</h3><strong>{currency.format(active.projection.net)}</strong></article></div> : <p>Aún no hay datos suficientes para calcular el impacto. Puedes introducir tus estimaciones en Simular.</p>}
+            <h2>Seguimiento</h2>
+            {(active.progress || []).length ? (active.progress || []).map((p,i)=><article key={i} style={{marginBottom:12}}><strong>{p.indicator || 'Indicador de avance'}</strong><p>{p.actual} / {p.target} {p.unit || 'kg'} · resultado reportado</p><progress value={Math.max(0,Math.min(Number(p.actual)||0,Number(p.target)||1))} max={Number(p.target)>0?Number(p.target):1} style={{width:'100%',accentColor:'#B97950'}}/></article>) : <p>Sin mediciones reales registradas.</p>}
+            <div className="project-actions"><button className="secondary" onClick={()=>go('Generar')}>Profundizar soluciones</button><button className="secondary" onClick={()=>go('Conectar')}>Gestionar conexiones</button><button className="secondary" onClick={()=>go('Simular')}>Ajustar simulación</button><button className="secondary" onClick={()=>go('Monitorear')}>Registrar avances</button></div>
+            <h2>¿Cómo quieres continuar?</h2><div className="result-grid"><article><h3>Solucionar problemática</h3><p>Tu consulta queda guardada como proyecto. Puedes volver a ella desde Mi ecosistema.</p></article><article><h3>Gestionar en un ecosistema</h3><p>Continúa en tu espacio de trabajo y asigna el proyecto a una organización para darle seguimiento.</p><button className="primary" onClick={()=>go('Mi ecosistema')}>Ir a Mi ecosistema <ArrowRight size={18}/></button></article></div>
           </article>}
         </>}
         {view === 'Mi ecosistema' && isHotelDemo && <HotelDemo section={hotelSection} setSection={setHotelSection} />}
