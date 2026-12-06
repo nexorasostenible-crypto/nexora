@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Building2, ChartNoAxesCombined, ClipboardList, GraduationCap, Handshake, Leaf, Activity, Sun, Waves } from 'lucide-react';
 
 const kinds = ['Empresa', 'Emprendimiento', 'Escuela o colegio', 'Hostal u hotel', 'Hogar o vivienda', 'Fundación o asociación', 'Otra organización'];
@@ -27,6 +27,12 @@ async function resizeImage(file, emblem) {
 }
 
 export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, allowDocument }) {
+  const dialogRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
   const fields = { ...initial, ...current?.organization, ...draft };
   const [documentNumber, setDocumentNumber] = useState('');
   const [error, setError] = useState('');
@@ -94,11 +100,10 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
     }
   }
 
-  return <form className="organization-form" onSubmit={submit}>
-    <h2>{current ? 'Editar organización o espacio' : 'Registrar organización o espacio'}</h2>
+  return <dialog ref={dialogRef} className="organization-dialog" aria-labelledby="organization-dialog-title" onCancel={event=>{event.preventDefault();if(!busy && !analyzing)onCancel();}}><form className="organization-form" onSubmit={submit}>
+    <header className="organization-dialog-header"><h2 id="organization-dialog-title">{current ? 'Editar organización o espacio' : 'Registrar organización o espacio'}</h2><button type="button" className="secondary" aria-label="Cerrar ventana" disabled={busy || analyzing} onClick={onCancel}>×</button></header>
     <p>Solo el nombre y el tipo son obligatorios. No necesitas NIT, matrícula mercantil ni documentos para usar NEXORA. Puedes completar los demás datos más adelante.</p>
-    <section className="panel">
-      <h3>Caracterización inteligente con IA (opcional)</h3>
+    <div className="organization-dialog-body"><details className="organization-optional"><summary>✨ Caracterización inteligente con IA (opcional)</summary>
       <p>Adjunta documentos para sugerir datos de la ficha. Los archivos se envían al proveedor de IA para analizarlos; no se guardan en la ficha. Elimina datos personales y confidenciales antes de subirlos.</p>
       <label>Documentos de caracterización<input type="file" multiple accept=".txt,.csv,.md,image/jpeg,image/png,image/webp" disabled={analyzing} onChange={event=>{setDocuments(Array.from(event.target.files || []));setAnalysis(null);}} /></label>
       <small>Hasta cinco archivos, 2,5 MB en total. TXT, CSV, MD, JPG, PNG y WebP.</small>
@@ -109,7 +114,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
         {Object.entries(analysis).map(([key,item])=><div key={key}><strong>{labels[key]}</strong><p>{item.value}</p><small>Fuente sugerida: {item.source}</small><div className="project-actions"><button type="button" className="secondary" onClick={()=>{onDraft({[key]:item.value});setAnalysis(previous=>Object.fromEntries(Object.entries(previous).filter(([k])=>k!==key)));}}>Aplicar este dato</button></div></div>)}
         <button type="button" className="secondary" onClick={()=>setAnalysis(null)}>Descartar sugerencias restantes</button>
       </div>}
-    </section>
+    </details>
     <div className="fields">
       <label>Nombre<input name="name" value={fields.name} onChange={change} maxLength={150} required /></label>
       <label>Tipo de organización o espacio<select name="type" value={fields.type} onChange={change} required>
@@ -127,14 +132,14 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
       <small>Datos declarados, no constituyen certificación ni verificación automática.</small>
     </div>
     </details>
-    <h3>Contexto operativo y territorial (opcional)</h3>
+    <details className="organization-optional"><summary>Contexto operativo y territorial (opcional)</summary>
     <p>Estos datos permiten adaptar las soluciones a tu realidad. No incluyas información personal ni confidencial.</p>
     <div className="fields">
       <label>Actividad, procesos y escala<textarea name="activity" value={fields.activity} onChange={change} maxLength={1000} placeholder="Actividad principal, tamaño, población atendida, entorno rural o urbano" /></label>
       <label>Recursos disponibles<textarea name="resources" value={fields.resources} onChange={change} maxLength={1000} placeholder="Personal, infraestructura, materiales, presupuesto disponible" /></label>
       <label>Restricciones y condiciones locales<textarea name="constraints" value={fields.constraints} onChange={change} maxLength={1000} placeholder="Acceso a servicios, transporte, clima observado, horarios, límites técnicos o financieros" /></label>
     </div>
-    <details><summary>Datos del representante o responsable (opcional)</summary>
+    </details><details><summary>Datos del representante o responsable (opcional)</summary>
     <p>Estos datos son para la administración del registro.</p>
     <div className="fields">
       <label>Nombre del representante legal o responsable<input name="representative" value={fields.representative} onChange={change} maxLength={150} /></label>
@@ -145,7 +150,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
     {!allowDocument && <small>Inicia sesión para guardar la cédula de forma privada. Puedes registrar el espacio sin ella.</small>}
     {current && allowDocument && <small>Para cambiar la cédula, escribe la nueva. Si dejas el campo vacío, se conserva la registrada.</small>}
     </details>
-    <h3>Imagen del portal (opcional)</h3>
+    <details className="organization-optional"><summary>Imagen del portal y meta ambiental (opcional)</summary>
     <div className="fields">
       {[['cover', 'Imagen de portada'], ['emblem', 'Logo, escudo o imagen de la organización']].map(([key, label]) => <div key={key}>
         <label>{label} (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void image(event, key)} /></label>
@@ -155,12 +160,13 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
       </div>)}
       <label>Meta ambiental (opcional)<textarea name="environmentalGoal" maxLength={1000} value={fields.environmentalGoal} onChange={change} placeholder="Ej. Reducir los restos de comida que van a la basura." /></label>
     </div>
+    </details>
     {error && <p className="error" role="alert">{error}</p>}
-    <div className="project-actions">
+    </div><div className="project-actions organization-dialog-footer">
       <button className="primary" disabled={busy || uploading > 0 || analyzing}>{busy ? 'Guardando…' : uploading ? 'Preparando imagen…' : 'Guardar organización'}</button>
       <button className="secondary" type="button" onClick={onCancel}>Cancelar</button>
     </div>
-  </form>;
+  </form></dialog>;
 }
 
 export function OrganizationCard({ space, href, onOpen, projectCount = 0, demo = false }) {
