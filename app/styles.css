@@ -108,3 +108,5 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .connections dd{margin:2px 0 10px;color:var(--light)}
 .connections dt{font-weight:650}
 .connections details+button{margin-top:12px}
+.intro-copy{max-width:540px;text-align:center;color:var(--light);margin:-12px 0 22px;font-size:clamp(13px,2vw,16px)}
+.walkthrough{padding-left:23px}

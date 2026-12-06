@@ -12,19 +12,19 @@ import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
 
 const functions = [
-  ['Buscar', Search, 'Interpreta tu desafío'],
-  ['Generar', Layers3, 'Diseña soluciones'],
-  ['Conectar', Network, 'Encuentra aliados'],
-  ['Simular', BarChart3, 'Proyecta el impacto'],
-  ['Monitorear', Activity, 'Mide tus resultados'],
+  ['Buscar', Search, 'Cuéntanos qué quieres mejorar'],
+  ['Generar', Layers3, 'Encuentra ideas para empezar'],
+  ['Conectar', Network, 'Identifica quién puede ayudarte'],
+  ['Simular', BarChart3, 'Calcula cuánto podrías ahorrar'],
+  ['Monitorear', Activity, 'Compara tu avance con tu meta'],
 ];
-const example = 'Tengo un hotel en Cartagena que genera residuos orgánicos y quiero aprovecharlos.';
+const example = 'Tengo un hotel en Cartagena. Nos sobran cáscaras y restos de comida. ¿Cómo podemos aprovecharlos?';
 const number = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 const currency = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 const simulationFields = [
-  ['volume', 'Material disponible (kg/mes)', 100000000], ['rate', 'Aprovechamiento (%)', 100],
-  ['saving', 'Beneficio bruto por kg (COP)', 100000000], ['cost', 'Costo operativo mensual (COP)', 1000000000],
-  ['participants', 'Participantes previstos', 1000000],
+  ['volume', '¿Cuántos kilos de material tienes al mes?', 100000000], ['rate', '¿Qué porcentaje podrías aprovechar?', 100],
+  ['saving', '¿Cuánto ahorrarías o recibirías por cada kilo (pesos)?', 100000000], ['cost', '¿Cuánto costaría hacerlo al mes (pesos)?', 1000000000],
+  ['participants', '¿Cuántas personas participarían?', 1000000],
 ];
 
 function Mark({ small = false }) {
@@ -179,9 +179,8 @@ export default function Home() {
     window.scrollTo(0, 0);
   }
 
-  async function search(event) {
-    event.preventDefault();
-    const text = challenge.trim();
+  async function search(textInput) {
+    const text = textInput.trim();
     if (text.length < 12) {
       setError('Describe tu desafío con al menos 12 caracteres.');
       return;
@@ -219,7 +218,7 @@ export default function Home() {
     if (cloud) {
       if (!userId || syncing) return;
       if (initiative.length < 12) {
-        setStorageError('Describe la iniciativa con al menos 12 caracteres.');
+        setStorageError('Escribe un nombre de proyecto de al menos 12 caracteres.');
         return;
       }
       const id = submittedDraft.id || crypto.randomUUID();
@@ -257,14 +256,20 @@ export default function Home() {
 
   const history = [...cloudRecords, ...records];
   const destinations = [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
-  const searchForm = <form className="search-form" onSubmit={search}>
+  const searchForm = <form className="search-form" onSubmit={event => {
+    event.preventDefault();
+    void search(challenge);
+  }}>
     <label className="search-box">
       <Search size={23} aria-hidden="true" />
-      <input aria-label="Describe tu desafío empresarial" placeholder="¿Qué desafío quieres convertir en oportunidad?" value={challenge} onChange={event => setChallenge(event.target.value)} maxLength={1500} required disabled={!loaded} />
+      <input aria-label="Describe tu desafío empresarial" placeholder="Ej. Tengo un negocio y me sobran restos de comida" value={challenge} onChange={event => setChallenge(event.target.value)} maxLength={1500} required disabled={!loaded} />
     </label>
-    <button className="primary" disabled={busy || !loaded}>{busy ? 'Analizando…' : 'Explorar soluciones sostenibles'} <ArrowRight size={19} /></button>
+    <button className="primary" disabled={busy || !loaded}>{busy ? 'Analizando…' : 'Buscar ideas'} <ArrowRight size={19} /></button>
     {error && <p className="error" role="alert">{error}</p>}
-    <button className="example" type="button" disabled={!loaded} onClick={() => setChallenge(example)}>Probar un ejemplo con el motor local <ArrowDownRight size={14} /></button>
+    <button className="example" type="button" disabled={!loaded || busy} onClick={() => {
+      setChallenge(example);
+      void search(example);
+    }}>Ver el ejemplo del hotel <ArrowDownRight size={14} /></button>
   </form>;
 
   return <div className="shell">
@@ -277,7 +282,7 @@ export default function Home() {
     </aside>
 
     <main>
-      <header className="top"><span>Motor de economía circular</span><button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Acerca de</button></header>
+      <header className="top"><span>Economía circular paso a paso</span><button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Cómo funciona</button></header>
       {localError && <p className="error" role="alert">{localError}</p>}
       {view === 'Inicio' ? <>
         <section className="hero">
@@ -285,6 +290,7 @@ export default function Home() {
           <div className="hero-inner">
             <div className="hero-brand"><Mark /><h1>NEXORA</h1></div>
             <p className="tagline">Motor inteligente de oportunidades sostenibles</p>
+            <p className="intro-copy">Cuéntanos qué sobra, qué se desperdicia o qué te cuesta aprovechar.</p>
             {searchForm}
           </div>
         </section>
@@ -300,28 +306,28 @@ export default function Home() {
         <footer>Donde los problemas se convierten en oportunidades.</footer>
       </> : <section className="workspace">
         <button className="back" onClick={() => go('Inicio')}>Inicio <ChevronRight size={15} /></button>
-        <h1>{view}</h1>
+        <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>
         {view === 'Buscar' && <>
           {searchForm}
           {result && <article className="panel">
-            <div className="mode">{result.mode}</div><h2>Interpretación del desafío</h2>
+            <div className="mode">{result.mode === 'IA generativa' ? 'Ideas generadas con IA' : result.mode.startsWith('Demostración') ? 'Caso de ejemplo' : 'Ideas según el tipo de reto'}</div><h2>Esto entendimos de tu reto</h2>
             <blockquote>{submitted}</blockquote><p>{result.summary}</p>
             {result.providerFallback && <p role="status">{result.notice}</p>}
-            <h3>Datos para afinar la propuesta</h3><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>
-            <button className="primary" onClick={() => go('Generar')}>Ver ecosistema <ArrowRight size={18} /></button>
+            <h3>Preguntas para entender mejor tu caso</h3><ul>{result.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>
+            <button className="primary" onClick={() => go('Generar')}>Ver ideas de solución <ArrowRight size={18} /></button>
           </article>}
         </>}
         {view === 'Mi ecosistema' && <section className="panel">
-          <div className="section-heading"><h2>Iniciativas guardadas</h2><button className="secondary" onClick={downloadBackup}>Exportar respaldo</button></div>
-          <p>{cloud && !userId ? 'Tus iniciativas se guardan en este navegador. Inicia sesión en Monitorear para respaldarlas en Supabase.' : cloud ? 'Tus iniciativas pueden retomarse desde cualquier navegador al iniciar sesión.' : 'Tus iniciativas se guardan en este navegador.'}</p>
+          <div className="section-heading"><h2>Mis proyectos guardados</h2><button className="secondary" onClick={downloadBackup}>Descargar copia</button></div>
+          <p>{cloud && !userId ? 'Tus proyectos están guardados en este navegador. Inicia sesión en Monitorear para abrirlos también desde otro equipo.' : cloud ? 'Inicia sesión desde cualquier navegador para abrir tus proyectos guardados.' : 'Tus proyectos están guardados en este navegador.'}</p>
           {(cloudError || localError) && <div><p role="alert">{cloudError || localError}</p><button className="primary" onClick={retrySync}>Reintentar guardado</button></div>}
-          {ecosystems.syncing && <p role="status">Sincronizando iniciativas…</p>}
+          {ecosystems.syncing && <p role="status">Guardando una copia de tus proyectos en línea…</p>}
           {initiatives.length === 0 && <p>El primer desafío analizado aparecerá aquí.</p>}
           <div className="result-grid">{initiatives.map(item => <article key={item.initiativeId}>
             <h3>{item.challenge}</h3>
             <p>{item.solution?.title || 'Sin solución elegida'} · {item.simulations?.length || 0} simulaciones · {item.connections?.length || 0} aliados</p>
-            <small>{item.synced || item.syncedTo === userId && userId ? 'Respaldada en Supabase' : 'Copia en este navegador'}</small>
-            <p><button className="primary" onClick={() => openInitiative(item)}>Retomar iniciativa <ArrowRight size={17} /></button></p>
+            <small>{item.synced || item.syncedTo === userId && userId ? 'Copia guardada en línea' : 'Copia en este navegador'}</small>
+            <p><button className="primary" onClick={() => openInitiative(item)}>Abrir proyecto <ArrowRight size={17} /></button></p>
             {revisions.filter(revision => revision.initiativeId === item.initiativeId).length > 1 && <details><summary>Historial de versiones</summary><ul>
               {revisions.filter(revision => revision.initiativeId === item.initiativeId && revision.id !== item.id).sort((left, right) => right.savedAt.localeCompare(left.savedAt)).map(revision =>
                 <li key={revision.id}><details><summary>{new Date(revision.savedAt).toLocaleString('es-CO')} · {revision.solution?.title || 'Análisis inicial'}</summary>
@@ -344,17 +350,17 @@ export default function Home() {
           </article>)}</div>
         </section>}
         {['Generar', 'Conectar'].includes(view) && (result ?
-          <div className="panel"><div className="mode">{result.mode}</div><blockquote>{submitted}</blockquote>
-            {view !== 'Conectar' && <><h2>Ecosistema de oportunidades sostenibles</h2>
+          <div className="panel"><blockquote>{submitted}</blockquote>
+            {view !== 'Conectar' && <><h2>Quién podría ayudarte</h2>
               <div className="ecosystem" aria-label="Actores potenciales del ecosistema">
                 <div className="hub"><Mark small /><strong>NEXORA</strong></div>
                 <div className="ecosystem-actors">{result.partners.map((partner, index) => <div key={index}><Network size={18} />{partner}</div>)}</div>
-              </div><h2>Soluciones sostenibles</h2><div className="result-grid">{result.solutions.map(([title, detail], index) => <article key={index}><Layers3 size={21} /><h3>{title}</h3><p>{detail}</p><button className="secondary" onClick={() => saveInitiative({ solution: { title, detail } })} aria-pressed={active.solution?.title === title}>{active.solution?.title === title ? 'Solución elegida' : 'Elegir solución'}</button></article>)}</div></>}
+              </div><h2>Ideas para resolver tu reto</h2><div className="result-grid">{result.solutions.map(([title, detail], index) => <article key={index}><Layers3 size={21} /><h3>{title}</h3><p>{detail}</p><button className="secondary" onClick={() => saveInitiative({ solution: { title, detail } })} aria-pressed={active.solution?.title === title}>{active.solution?.title === title ? 'Solución elegida' : 'Usar esta idea'}</button></article>)}</div></>}
             {view === 'Generar' && active.solution && <form className="fields" key={active.initiativeId} onSubmit={event => {
               event.preventDefault();
               saveInitiative({ actionPlan: workspace.planDrafts?.[active.initiativeId] ?? active.actionPlan ?? active.solution.detail });
             }}>
-              <label>Plan de acción<textarea value={workspace.planDrafts?.[active.initiativeId] ?? active.actionPlan ?? active.solution.detail}
+              <label>Pasos que vas a seguir<textarea value={workspace.planDrafts?.[active.initiativeId] ?? active.actionPlan ?? active.solution.detail}
                 maxLength={6000} onChange={event => {
                   const value = event.target.value;
                   update(previous => ({ ...previous, planDrafts: { ...previous.planDrafts, [active.initiativeId]: value } }));
@@ -364,35 +370,38 @@ export default function Home() {
             {view === 'Conectar' && <Connections key={active.initiativeId} initiative={active}
               drafts={workspace.connectionDrafts?.[active.initiativeId] || {}}
               updateDraft={updateConnectionDraft} saveConnection={saveConnection} />}
-            <button className="primary" onClick={() => go(view === 'Generar' ? 'Conectar' : 'Simular')}>{view === 'Generar' ? 'Explorar aliados' : 'Simular impacto'} <ArrowRight size={18} /></button>
-          </div> : <div className="panel"><p>Describe un desafío para construir tu ecosistema de oportunidades.</p><button className="primary" onClick={() => go('Buscar')}>Buscar un desafío <ArrowRight size={18} /></button></div>)}
+            <button className="primary" onClick={() => go(view === 'Generar' ? 'Conectar' : 'Simular')}>{view === 'Generar' ? 'Ver quién puede ayudar' : 'Calcular el posible beneficio'} <ArrowRight size={18} /></button>
+          </div> : <div className="panel"><p>Primero cuéntanos qué quieres mejorar. Con eso podemos sugerirte ideas y personas u organizaciones que podrían ayudarte.</p><button className="primary" onClick={() => go('Buscar')}>Contar mi reto <ArrowRight size={18} /></button></div>)}
         {view === 'Simular' && <div className="panel">
-          <p>Proyecta un escenario mensual de aprovechamiento de materiales con tus propios supuestos.</p>
+          <p>Escribe tus mejores estimaciones. NEXORA calcula cuánto material podrías aprovechar y cuánto dinero quedaría al mes después de pagar los costos.</p>
+          {!Object.values(scenario).some(Boolean) && <button type="button" className="secondary" onClick={() => setScenario({
+            volume: '1000', rate: '60', saving: '2000', cost: '200000', participants: '8',
+          })}>Usar números de ejemplo</button>}
           <form className="fields" onSubmit={calculate}>
             {active && <p className="simulation-context">Iniciativa: {active.challenge}</p>}
             {simulationFields.map(([key, label, max]) => <label key={key}>{label}<input type="number" min="0" max={max} step={key === 'participants' ? '1' : 'any'} required value={scenario[key]} onChange={event => { setScenario({ ...scenario, [key]: event.target.value }); }} /></label>)}
-            <button className="primary">Calcular impacto <BarChart3 size={18} /></button>
+            <button className="primary">Calcular estimación <BarChart3 size={18} /></button>
           </form>
           {!active && workspace.scratchSimulations?.length > 0 && <details><summary>Simulaciones sin iniciativa</summary><ul>{workspace.scratchSimulations.map((simulation, index) =>
             <li key={simulation.id}>Escenario {index + 1} · {currency.format(simulation.estimate.net)} / mes · {number.format(simulation.estimate.recovered)} kg / mes</li>
           )}</ul></details>}
-          {visibleProjection && <div className="result-grid" role="status">
-            <article><h3>Beneficio operativo neto</h3><strong>{currency.format(visibleProjection.net)} / mes</strong><p>Material aprovechado × beneficio por kg − costo mensual.</p></article>
+          {visibleProjection && <div role="status"><p>Estos resultados son estimaciones. Los puedes comparar con tus datos reales más adelante.</p><div className="result-grid">
+            <article><h3>Dinero que quedaría al mes</h3><strong>{currency.format(visibleProjection.net)} / mes</strong><p>Multiplicamos los kilos que aprovecharías por el valor de cada kilo y restamos los gastos del mes.</p></article>
             <article><h3>Material aprovechado</h3><strong>{number.format(visibleProjection.recovered)} kg / mes</strong><p>Material disponible × porcentaje de aprovechamiento.</p></article>
-            <article><h3>Alcance social previsto</h3><strong>{number.format(visibleProjection.participants)} participantes</strong><p>Supuesto ingresado para el escenario.</p></article>
-          </div>}
+            <article><h3>Personas que podrían participar</h3><strong>{number.format(visibleProjection.participants)} participantes</strong><p>Es la cantidad que tú estimaste.</p></article>
+          </div></div>}
         </div>}
         {view === 'Monitorear' && <div className="panel">
-          <p>Registra el material aprovechado y compáralo con tu meta. {cloud ? 'El historial se guarda en Supabase.' : 'El historial se guarda en este navegador.'}</p>
+          <p>Escribe cuántos kilos querías aprovechar y cuántos aprovechaste realmente. {cloud ? 'Tus avances quedan guardados en línea.' : 'El historial se guarda en este navegador.'}</p>
           {cloud && !userId && <form className="fields" onSubmit={sendLogin}>
-            <label>Correo autorizado<input name="email" type="email" required /></label>
+            <label>Correo para iniciar sesión<input name="email" type="email" required /></label>
             <button className="primary" disabled={syncing}>Enviar enlace de acceso</button>
           </form>}
           {authNotice && <p role="status">{authNotice}</p>}
           {(!cloud || userId) && <form className="fields" onSubmit={saveProgress}>
             <label>Iniciativa<input name="initiative" value={workspace.progressDraft.initiative ?? submitted ?? ''} onChange={event => progressField('initiative', event.target.value)} maxLength={1500} required /></label>
-            <label>Meta (kg)<input name="target" value={workspace.progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
-            <label>Avance (kg)<input name="actual" value={workspace.progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
+            <label>¿Cuántos kilos quieres aprovechar?<input name="target" value={workspace.progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
+            <label>¿Cuántos kilos aprovechaste?<input name="actual" value={workspace.progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
             <button className="primary" disabled={syncing}>Guardar avance <Activity size={18} /></button>
           </form>}
           {storageError && <p className="error" role="alert">{storageError}</p>}
@@ -404,7 +413,24 @@ export default function Home() {
             <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} kg. Revisa dónde se pierde material y ajusta la recolección del siguiente periodo.`}</p>
           </article>)}
         </div>}
-        {view === 'Acerca de' && <article className="panel"><h2>NEXORA</h2><p>Prototipo para ECONOVA 2026. Transforma desafíos empresariales en oportunidades de economía circular.</p><p>El modo de exploración local adapta propuestas a recursos descritos en el reto. Con un proveedor configurado, el motor incorpora IA generativa.</p></article>}
+        {view === 'Acerca de' && <article className="panel">
+          <h2>¿Qué es la economía circular?</h2>
+          <p>Es una forma de evitar desperdicios y aprovechar durante más tiempo lo que ya tenemos. Por ejemplo, un hotel puede separar restos de comida para que un aliado los convierta en abono.</p>
+          <h2>Del problema al resultado</h2>
+          <ol className="walkthrough">{[
+            ['Buscar', 'Cuenta qué te sobra, qué desperdicias o qué gasto quieres reducir.'],
+            ['Generar', 'Revisa las ideas, elige una y escribe tu primer paso.'],
+            ['Conectar', 'Anota quién puede ayudarte y qué podrían acordar.'],
+            ['Simular', 'Usa números de ejemplo o tus propios datos para calcular qué podrías lograr.'],
+            ['Monitorear', 'Compara los resultados reales con la meta que te propusiste.'],
+          ].map(([name, description]) => <li key={name}><strong>{name}.</strong> {description}</li>)}</ol>
+          <p>En <strong>Mi ecosistema</strong> puedes volver a abrir tus proyectos.</p>
+          <button className="primary" disabled={!loaded || busy} onClick={() => { setChallenge(example); void search(example); }}>{busy ? 'Abriendo ejemplo…' : 'Empezar con el ejemplo del hotel'} <ArrowRight size={18} /></button>
+          {error && <p role="alert">{error}</p>}
+          <details><summary>¿Cómo se crean las ideas de esta versión?</summary>
+            <p>El prototipo usa ideas de partida según el tipo de reto que describes. La función de IA generativa está preparada y todavía requiere activación.</p>
+          </details>
+        </article>}
       </section>}
     </main>
   </div>;

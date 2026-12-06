@@ -7,14 +7,14 @@ const statuses = ['Por contactar', 'Contactado', 'En evaluación', 'Acuerdo acti
 const blank = { organization: '', role: '', location: '', contact: '', status: statuses[0], agreement: '', followUp: '', aspect: '', control: '', evidence: '' };
 const basics = [
   ['organization', 'Organización', 150, true],
-  ['role', 'Rol o aporte previsto', 180],
+  ['role', '¿Cómo podría ayudarte?', 180],
   ['location', 'Municipio o zona', 150],
-  ['contact', 'Contacto profesional', 240],
+  ['contact', 'Nombre, correo o teléfono de contacto del aliado', 240],
 ];
 const environmentalFields = [
-  ['aspect', 'Aspecto e impacto ambiental', 'Ej. Generación de residuos y riesgo de contaminación durante el transporte.'],
-  ['control', 'Controles y obligaciones por verificar', 'Ej. Separación en origen, condiciones de transporte y permisos aplicables.'],
-  ['evidence', 'Evidencia e indicador de seguimiento', 'Ej. Registro de entregas y kg aprovechados al mes.'],
+  ['aspect', '¿Qué efecto tendría la colaboración en el ambiente?', 'Ej. Generación de residuos y riesgo de contaminación durante el transporte.'],
+  ['control', '¿Cómo evitarías daños y qué requisitos debes revisar?', 'Ej. Separación en origen, condiciones de transporte y permisos aplicables.'],
+  ['evidence', '¿Qué dato guardarías para demostrar el avance?', 'Ej. Registro de entregas y kg aprovechados al mes.'],
 ];
 
 export default function Connections({ initiative, drafts, updateDraft, saveConnection }) {
@@ -42,13 +42,13 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
     const connection = { ...cleaned, id: existing?.id || crypto.randomUUID() };
     saveConnection(connection, editing);
     setEditing('new');
-    setNotice('Registro actualizado. Consulta el estado del respaldo en Mi ecosistema.');
+    setNotice('Puedes volver a ver este aliado en tu proyecto desde Mi ecosistema.');
   }
 
   return <div className="connections">
     <section>
-      <h2>Perfiles sugeridos</h2>
-      <p>Úsalos como punto de partida para buscar organizaciones en tu territorio.</p>
+      <h2>Quién podría ayudarte</h2>
+      <p>Elige un tipo de aliado para empezar. Después puedes anotar el nombre de una organización de tu zona.</p>
       <div className="connection-profiles">{initiative.result.partners.map((partner, index) =>
         <button type="button" className="secondary" key={index} onClick={() => {
           setEditing('new');
@@ -69,13 +69,13 @@ export default function Connections({ initiative, drafts, updateDraft, saveConne
             {statuses.map(value => <option key={value}>{value}</option>)}
           </select></label>
           <label>Próximo seguimiento<input type="date" value={draft.followUp} onChange={event => updateDraft(editing, { followUp: event.target.value })} /></label>
-          <label className="connection-wide">Acuerdo o próximo paso<textarea value={draft.agreement} maxLength={2500}
+          <label className="connection-wide">¿Qué acordaron o qué harás después?<textarea value={draft.agreement} maxLength={2500}
             onChange={event => updateDraft(editing, { agreement: event.target.value })} /></label>
         </div>
         <details className="environment-review" open={environmentOpen}
           onToggle={event => setEnvironmentOpen(event.currentTarget.open)}>
-          <summary>Revisión ambiental · ISO 14001:2026</summary>
-          <p>Documenta cómo se gestionará el impacto de esta colaboración y qué se medirá. Esta ficha sirve como apoyo al sistema de gestión ambiental de la empresa.</p>
+          <summary>Cómo cuidar el ambiente en esta colaboración</summary>
+          <p>Puedes usar estas preguntas para orientar el trabajo de tu empresa según ISO 14001:2026. Es una norma que ayuda a las organizaciones a planear, medir y mejorar cómo cuidan el ambiente.</p>
           <div className="fields">{environmentalFields.map(([key, label, placeholder]) => <label key={key}>{label}
             <textarea value={draft[key]} placeholder={placeholder} maxLength={1500} onChange={event => updateDraft(editing, { [key]: event.target.value })} />
           </label>)}</div>
