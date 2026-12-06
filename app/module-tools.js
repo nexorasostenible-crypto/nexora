@@ -12,7 +12,7 @@ const moduleInfo = {
   Monitorear: [Activity, 'Registra lo que lograste y mira cuánto falta para cumplir tu meta.', 'monitorear'],
 };
 
-const topics = [
+export const topics = [
   [Zap, 'Energía', 'Quiero reducir el consumo de electricidad y aprovechar mejor la energía.'],
   [Recycle, 'Economía circular', 'Quiero encontrar un nuevo uso para los materiales o residuos que se generan.'],
   [Droplets, 'Agua', 'Quiero identificar dónde se pierde agua y cómo podemos ahorrar o reutilizarla.'],

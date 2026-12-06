@@ -13,6 +13,7 @@ import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
 import PoolingTool from './pooling-tool';
 import AssistantChat from './assistant-chat';
+import ReferenceHome from './reference-home';
 import { CredentialFields } from './access-form';
 import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
@@ -410,10 +411,18 @@ export default function Home() {
     }}>Ver el ejemplo del hotel <ArrowDownRight size={14} /></button>
   </form>;
 
+  function chooseHomeTopic(prompt) {
+    setChallenge(challenge.trim() ? `${challenge.trim()} ${prompt}`.slice(0, 1500) : prompt);
+    go('Buscar');
+  }
+
   if (!authReady) return <main className="access-page"><p role="status">Abriendo NEXORA…</p></main>;
 
   if (session && !legalAccepted) return <main className="access-page"><LegalNotice key={userId} session={session} cloud={cloud} accepted={false} onAccepted={setLegalAcceptedUser}/></main>;
-  return <div className="shell">
+  return <div className={view === 'Inicio' ? 'shell reference-shell' : 'shell'}>
+    {view === 'Inicio' && <ReferenceHome go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
+      setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={error || localError}
+      legalNotice={<LegalNotice session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser} />} />}
     <aside className="sidebar">
       <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /> NEXORA</button>
       <nav aria-label="Navegación principal">{destinations.map(([label, Icon]) =>
@@ -436,10 +445,7 @@ export default function Home() {
             {searchForm}
           </div>
         </section>
-        <SearchTopics onChoose={prompt => {
-          setChallenge(challenge.trim() ? `${challenge.trim()} ${prompt}`.slice(0, 1500) : prompt);
-          go('Buscar');
-        }} />
+        <SearchTopics onChoose={chooseHomeTopic} />
         <section className="nx-home-paths"><article><Search size={28}/><h2>Resuelve una problemática</h2><p>Descubre una propuesta integral desde una sola búsqueda.</p><button className="primary" onClick={()=>go("Buscar")}>Explorar oportunidades <ArrowRight size={18}/></button></article><article><Network size={28}/><h2>Gestiona tu ecosistema</h2><p>Organiza proyectos, conexiones, impacto y seguimiento en tu espacio personalizado.</p><button className="secondary" onClick={()=>go("Mi ecosistema")}>Abrir Mi ecosistema <ArrowRight size={18}/></button></article></section><h2 className="nx-tools-title">Herramientas para profundizar</h2><section className="tools" aria-label="Funciones de NEXORA">{functions.map(([label, Icon, description]) =>
           <button className="tool-card" key={label} onClick={() => go(label)}><Icon size={29} strokeWidth={1.65} /><strong>{label}</strong><span>{description}</span></button>
         )}</section>
