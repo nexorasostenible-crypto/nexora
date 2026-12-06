@@ -311,14 +311,14 @@ export default function Home() {
     const initiative = data.get('initiative').trim();
     const target = Number(data.get('target'));
     const actual = Number(data.get('actual'));
-    if (!initiative || target <= 0 || actual < 0) {
+    if (!initiative || !Number.isFinite(target) || !Number.isFinite(actual) || target <= 0 || actual < 0) {
       setStorageError('Escribe una iniciativa y una meta mayor que cero.');
       return;
     }
     const record = { initiative, target, actual, unit: scopedProgress ? (progressDraft.unit || active?.scenario?.unit || 'kg') : 'kg', date: new Date().toISOString() };
     const submittedDraft = progressDraft;
     if (scopedProgress) {
-      const progress = { ...record, id: crypto.randomUUID() };
+      const progress = { ...record, id: crypto.randomUUID(), dimension: progressDraft.dimension || 'ambiental', indicator: String(progressDraft.indicator || initiative).slice(0,200), period: String(progressDraft.period || '').slice(0,80), notes: String(progressDraft.notes || '').slice(0,1000), evidence: String(progressDraft.evidence || '').slice(0,500), verification: 'resultado reportado por usuario' };
       saveInitiative({ progress: [progress, ...(active.progress || [])] });
       update(previous => ({ ...previous, projectProgressDrafts: {
         ...previous.projectProgressDrafts, [active.initiativeId]: {},
@@ -690,7 +690,8 @@ export default function Home() {
           {scopedId && !active && <p>Elige un proyecto de tu espacio para registrar su avance.</p>}
           {(scopedProgress || !scopedId) && <form className="fields" onSubmit={saveProgress}>
             <label>Iniciativa<input name="initiative" value={progressDraft.initiative ?? submitted ?? ''} onChange={event => progressField('initiative', event.target.value)} maxLength={1500} required /></label>
-            {scopedProgress && <label>Unidad del indicador<select value={progressDraft.unit || active?.scenario?.unit || "kg"} onChange={event => progressField("unit", event.target.value)}>{["kg","litros","m³","kWh","unidades","horas","toneladas"].map(unit => <option key={unit}>{unit}</option>)}</select></label>}
+            {scopedProgress && <label>Unidad del indicador<select value={progressDraft.unit || active?.scenario?.unit || "kg"} onChange={event => progressField("unit", event.target.value)}>{["kg","litros","m³","kWh","unidades","horas","toneladas","COP","personas"].map(unit => <option key={unit}>{unit}</option>)}</select></label>}
+            {scopedProgress && <><label>Dimensión<select value={progressDraft.dimension || "ambiental"} onChange={e=>progressField("dimension",e.target.value)}><option value="ambiental">Ambiental</option><option value="economica">Económica</option><option value="social">Social</option></select></label><label>Indicador<input maxLength={200} value={progressDraft.indicator || ""} onChange={e=>progressField("indicator",e.target.value)} placeholder="Ej. ahorro mensual de agua"/></label><label>Periodo medido<input maxLength={80} value={progressDraft.period || ""} onChange={e=>progressField("period",e.target.value)} placeholder="Ej. diciembre 2026"/></label><label>Evidencia o referencia (opcional)<input maxLength={500} value={progressDraft.evidence || ""} onChange={e=>progressField("evidence",e.target.value)}/></label><label>Observaciones<textarea maxLength={1000} value={progressDraft.notes || ""} onChange={e=>progressField("notes",e.target.value)}/></label></>}
             <label>Meta de aprovechamiento o ahorro<input name="target" value={progressDraft.target ?? ''} onChange={event => progressField('target', event.target.value)} type="number" min="0.01" max="100000000" step="any" required /></label>
             <label>Resultado real<input name="actual" value={progressDraft.actual ?? ''} onChange={event => progressField('actual', event.target.value)} type="number" min="0" max="100000000" step="any" required /></label>
             <button className="primary" disabled={syncing}>Guardar avance <Activity size={18} /></button>
@@ -700,6 +701,7 @@ export default function Home() {
           <h2 id="progress-history">Historial de avances</h2>
           {history.length === 0 && <p>El historial aparecerá al guardar tu primer avance.</p>}
           {history.map((record, index) => <article className="record" key={record.id || index}><h3>{record.initiative}</h3><small>{new Date(record.date).toLocaleDateString('es-CO')}</small>
+            {record.indicator && <p>{record.indicator} · {record.dimension} · {record.period || "Periodo no indicado"}</p>}{record.verification && <small>{record.verification}</small>}{record.evidence && <p>Evidencia declarada: {record.evidence}</p>}{record.notes && <p>{record.notes}</p>}
             <p>{number.format(record.actual)} de {number.format(record.target)} {record.unit || 'kg'} · {number.format(record.actual / record.target * 100)} %</p>
             <progress aria-label="Avance frente a la meta" max={record.target} value={Math.min(record.actual, record.target)} />
             <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} ${record.unit || 'kg'}. Revisa las causas de la brecha y ajusta la estrategia del siguiente periodo.`}</p>
