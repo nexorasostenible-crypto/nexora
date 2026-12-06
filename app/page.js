@@ -13,6 +13,7 @@ import Connections from './connections';
 import { OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
 import { PortalNavigation, PortalProgress } from './portal-navigation';
+import AchievementBadges from './achievement-badges';
 
 const functions = [
   ['Buscar', Search, 'Cuéntanos qué quieres mejorar'],
@@ -596,6 +597,7 @@ export default function Home() {
             <button className="primary" disabled={syncing}>Guardar avance <Activity size={18} /></button>
           </form>}
           {storageError && <p className="error" role="alert">{storageError}</p>}
+          {scopedProgress && <AchievementBadges records={active.progress} />}
           <h2>Historial de avances</h2>
           {history.length === 0 && <p>El historial aparecerá al guardar tu primer avance.</p>}
           {history.map((record, index) => <article className="record" key={record.id || index}><h3>{record.initiative}</h3><small>{new Date(record.date).toLocaleDateString('es-CO')}</small>

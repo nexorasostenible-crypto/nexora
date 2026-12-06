@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { PortalNavigation } from './portal-navigation';
+import AchievementBadges from './achievement-badges';
 import { OrganizationPortal } from './organizations';
 
 export const hotelDemoId = 'dfac6f9b-6d5e-47e2-90c3-0dc6861fd2cd';
@@ -16,7 +17,8 @@ const hotel = {
   },
 };
 
-const project = { connections: [{}], simulations: [{}], progress: [{}] };
+const demoProgress = [{ target: 60, actual: 42 }];
+const project = { connections: [{}], simulations: [{}], progress: demoProgress };
 
 const sections = {
   Buscar: <article>
@@ -49,6 +51,7 @@ const sections = {
     <p>Registro de ejemplo: <strong>42 kg aprovechados</strong> · 70 % de la meta.</p>
     <progress aria-label="Avance de ejemplo" max={60} value={42} />
     <p>Faltan 18 kg para llegar a la meta. El próximo paso es verificar cuánto material queda sin separar al final de cada jornada.</p>
+    <AchievementBadges records={demoProgress} />
   </article>,
 };
 

@@ -145,3 +145,14 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--light)}
 .portal-overview{border-top:1px solid var(--line);padding-top:15px;margin-bottom:18px}
 .portal-overview h4{margin:0 0 8px}
 .portal-overview progress,.result-grid progress{display:block;max-width:100%;height:12px;margin:8px 0 12px;accent-color:var(--copper)}
+.achievement-section{margin:20px 0 24px}
+.achievement-grid,.achievement-pills{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+.achievement-card{flex:1 1 195px;display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:13px;background:#1b1716}
+.achievement-card.earned{border-color:#a77152;background:linear-gradient(135deg,#392720,#211816 75%)}
+.achievement-icon{width:43px;height:43px;display:grid;place-items:center;flex:none;border:1px solid #796255;border-radius:50%;color:var(--muted)}
+.achievement-card.earned .achievement-icon{color:#fed4b1;border-color:#c68d67;background:#75482f}
+.achievement-card h3{margin:0 0 3px}
+.achievement-card small{color:var(--muted)}
+.achievement-card.earned small{color:var(--shine)}
+.achievement-card p{margin:5px 0 0;font-size:13px}
+.achievement-pills li{display:inline-flex;gap:5px;align-items:center;padding:3px 8px;color:#f5c69f;border:1px solid #a77152;border-radius:15px;font-size:12px}

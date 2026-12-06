@@ -1,3 +1,5 @@
+import AchievementBadges from './achievement-badges';
+
 export const portalSections = [
   ['Mi ecosistema', 'Resumen'],
   ['Buscar', 'Necesidades'],
@@ -29,6 +31,7 @@ export function PortalProgress({ projects, onTrack }) {
           <progress aria-label="Avance frente a la meta" max={record.target} value={Math.min(record.actual, record.target)} />
           <p>Último registro: {new Date(record.date).toLocaleDateString('es-CO')}</p>
         </> : <p>Todavía no hay avances registrados.</p>}
+        <AchievementBadges compact records={project.progress} />
         <button className="secondary" onClick={() => onTrack(project.initiativeId)}>Abrir seguimiento</button>
       </article>;
     })}
