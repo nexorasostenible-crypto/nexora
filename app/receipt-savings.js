@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Droplets, ScanLine, Zap } from 'lucide-react';
+import { parseReceiptText } from '../lib/receipt-text.mjs';
 
 const empty = { consumption: '', days: '', tariff: '', total: '' };
 const fields = { consumption: 'Consumo del período', days: 'Días facturados', tariff: 'Tarifa variable por unidad (COP)', total: 'Total facturado (COP)' };
@@ -20,6 +21,33 @@ const actions = {
   },
 };
 
+async function readInBrowser(image, service) {
+  let worker;
+  let expired = false;
+  let timer;
+  try {
+    const read = async () => {
+      const { createWorker, PSM } = await import('tesseract.js');
+      if (expired) return null;
+      worker = await createWorker('spa');
+      if (expired) {
+        await worker.terminate();
+        return null;
+      }
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+      const { data } = await worker.recognize(image);
+      return parseReceiptText(data.text, service);
+    };
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => { expired = true; reject(new Error('OCR timeout')); }, 45000);
+    });
+    return await Promise.race([read(), timeout]);
+  } finally {
+    clearTimeout(timer);
+    if (worker) await worker.terminate();
+  }
+}
+
 export default function ReceiptSavings({ storageScope }) {
   const [service, setService] = useState('luz');
   const [profile, setProfile] = useState('Hogar');
@@ -28,6 +56,7 @@ export default function ReceiptSavings({ storageScope }) {
   const [example, setExample] = useState(false);
   const [phase, setPhase] = useState('start');
   const [error, setError] = useState('');
+  const [readingLocally, setReadingLocally] = useState(false);
   const [pct, setPct] = useState(10);
   const camera = useRef(null);
   const stream = useRef(null);
@@ -59,6 +88,7 @@ export default function ReceiptSavings({ storageScope }) {
   async function openCamera() {
     const id = ++operation.current;
     setError('');
+    if (example) setBill(empty);
     setExample(false);
     setPhase('opening');
     try {
@@ -78,30 +108,50 @@ export default function ReceiptSavings({ storageScope }) {
     if (!video?.videoWidth) { setError('Espera a que aparezca la imagen de la cámara.'); return; }
     const id = ++operation.current;
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
+    const scale = Math.min(1, 2000 / Math.max(video.videoWidth, video.videoHeight));
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const image = canvas.toDataURL('image/jpeg', .88);
     stop();
     setError('');
+    setReadingLocally(false);
     setPhase('reading');
+
+    let remote;
     try {
       const response = await fetch('/api/recibos', {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ image: canvas.toDataURL('image/jpeg', .86), service }),
-        signal: AbortSignal.timeout(27000),
+        body: JSON.stringify({ image, service }),
+        signal: AbortSignal.timeout(23000),
       });
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      if (id !== operation.current) return;
-      setBill(Object.fromEntries(Object.keys(empty).map(key => [key, data[key] ?? ''])));
-      if (data.consumption == null || data.days == null) setError('Completa los datos que quedaron en blanco o vuelve a escanear.');
+      if (response.ok) remote = await response.json();
     } catch {
-      if (id !== operation.current) return;
-      setError('No se pudo leer el recibo. Puedes volver a escanearlo o ingresar los datos a mano.');
+      // The browser can process the same capture if the remote service fails.
     }
-    if (id === operation.current) setPhase('review');
+    if (id !== operation.current) return;
+
+    let local;
+    if (remote?.consumption == null || remote?.days == null) {
+      setReadingLocally(true);
+      try {
+        local = await readInBrowser(image, service);
+      } catch {
+        if (id !== operation.current) return;
+        if (!remote) setError('El lector no está disponible en este momento. Puedes volver a intentar o ingresar los datos a mano.');
+      }
+    }
+    if (id !== operation.current) return;
+
+    const values = Object.fromEntries(Object.keys(empty).map(key => [key, remote?.[key] ?? local?.[key] ?? '']));
+    setBill(current => Object.fromEntries(Object.keys(empty).map(key => [key, values[key] === '' ? current[key] : values[key]])));
+    if ((remote || local) && (values.consumption === '' || values.days === '')) {
+      setError(Object.values(values).some(value => value !== '')
+        ? 'Revisa los datos leídos. Puedes completar los campos vacíos o acercar la sección que falta y volver a escanear.'
+        : 'La captura no mostró datos legibles. Acerca la sección de consumo y días facturados, evita reflejos y vuelve a escanear.');
+    }
+    setPhase('review');
   }
 
   function reset() {
@@ -171,7 +221,7 @@ export default function ReceiptSavings({ storageScope }) {
           <button className="secondary" onClick={reset}>Cerrar cámara</button>
         </> : <>
           <ScanLine size={42} aria-hidden="true"/>
-          <strong>{phase === 'reading' ? 'Leyendo el recibo…' : 'Escanea con tu cámara'}</strong>
+          <strong>{phase === 'reading' ? (readingLocally ? 'Leyendo el texto en este navegador…' : 'Leyendo el recibo…') : 'Escanea con tu cámara'}</strong>
           <small>Usa la cámara del celular o del computador. La captura se procesa para extraer los datos.</small>
           <button className="primary" disabled={['opening','reading'].includes(phase)} onClick={openCamera}>
             <Camera size={18}/> {phase === 'opening' ? 'Abriendo cámara…' : 'Escanear recibo'}
