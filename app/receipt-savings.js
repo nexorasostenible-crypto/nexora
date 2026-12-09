@@ -1,0 +1,194 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Camera, Droplets, ScanLine, Zap } from 'lucide-react';
+
+const empty = { consumption: '', days: '', tariff: '', total: '' };
+const fields = { consumption: 'Consumo del período', days: 'Días facturados', tariff: 'Tarifa variable por unidad (COP)', total: 'Total facturado (COP)' };
+const format = new Intl.NumberFormat('es-CO', {maximumFractionDigits: 2});
+const pesos = new Intl.NumberFormat('es-CO', {style:'currency', currency:'COP', maximumFractionDigits:0});
+const actions = {
+  luz: {
+    Hogar: ['Identifica qué equipos quedan encendidos sin uso y apágalos cuando termines.', 'Si usas aire acondicionado, reduce el tiempo de uso en los espacios desocupados.'],
+    Emprendimiento: ['Revisa qué equipos consumen entre turnos y programa su apagado cuando sea viable.', 'Agrupa tareas que requieren precalentar equipos y compara el consumo semanal.'],
+    Organización: ['Revisa iluminación y climatización al cierre de la jornada.', 'Organiza horarios por zonas según la ocupación y asigna un responsable.'],
+  },
+  agua: {
+    Hogar: ['Revisa grifos y sanitarios. Prioriza cualquier fuga visible.', 'Usa cargas completas al lavar ropa y registra cuántas haces por semana.'],
+    Emprendimiento: ['Revisa fugas en los puntos de lavado y corrige las que encuentres.', 'Mide cuánta agua se usa en un servicio habitual y ajusta el proceso de limpieza sin afectar la higiene.'],
+    Organización: ['Inspecciona sanitarios y grifos en baños de uso frecuente.', 'Registra la lectura al final de la jornada y antes de abrir para detectar consumos fuera de horario.'],
+  },
+};
+
+export default function ReceiptSavings() {
+  const [service, setService] = useState('luz');
+  const [profile, setProfile] = useState('Hogar');
+  const [bill, setBill] = useState(empty);
+  const [previous, setPrevious] = useState(null);
+  const [example, setExample] = useState(false);
+  const [phase, setPhase] = useState('start');
+  const [error, setError] = useState('');
+  const [pct, setPct] = useState(10);
+  const camera = useRef(null);
+  const stream = useRef(null);
+  const operation = useRef(0);
+  const stop = () => { stream.current?.getTracks().forEach(track => track.stop()); stream.current = null; };
+  useEffect(() => () => { operation.current++; stop(); }, []);
+  useEffect(() => {
+    if (phase === 'camera' && camera.current) camera.current.srcObject = stream.current;
+  }, [phase]);
+
+  const unit = service === 'luz' ? 'kWh' : 'm³';
+  const [consumption, days] = [Number(bill.consumption), Number(bill.days)];
+  const saved = consumption * pct / 100;
+  const usable = consumption >= 0 && bill.consumption !== '' && Number.isInteger(days) && days > 0;
+
+  async function openCamera() {
+    const id = ++operation.current;
+    setError('');
+    setExample(false);
+    setPhase('opening');
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
+      if (id !== operation.current) { media.getTracks().forEach(track => track.stop()); return; }
+      stream.current = media;
+      setPhase('camera');
+    } catch {
+      if (id !== operation.current) return;
+      setError('No se pudo abrir la cámara. Revisa el permiso en tu navegador o ingresa los datos a mano.');
+      setPhase('review');
+    }
+  }
+
+  async function scan() {
+    const video = camera.current;
+    if (!video?.videoWidth) { setError('Espera a que aparezca la imagen de la cámara.'); return; }
+    const id = ++operation.current;
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    stop();
+    setError('');
+    setPhase('reading');
+    try {
+      const response = await fetch('/api/recibos', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ image: canvas.toDataURL('image/jpeg', .86), service }),
+        signal: AbortSignal.timeout(27000),
+      });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (id !== operation.current) return;
+      setBill(Object.fromEntries(Object.keys(empty).map(key => [key, data[key] ?? ''])));
+      if (data.consumption == null || data.days == null) setError('Completa los datos que quedaron en blanco o vuelve a escanear.');
+    } catch {
+      if (id !== operation.current) return;
+      setError('No se pudo leer el recibo. Puedes volver a escanearlo o ingresar los datos a mano.');
+    }
+    if (id === operation.current) setPhase('review');
+  }
+
+  function reset() {
+    operation.current++;
+    stop();
+    setBill(empty);
+    setExample(false);
+    setError('');
+    setPhase('start');
+  }
+
+  return <div className="receipt-layout"><style>{`
+.receipt-layout {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.receipt-layout .panel {margin:0;min-width:0;padding:clamp(16px,3vw,28px)}
+.receipt-intro {margin-top:0}
+.receipt-options,.receipt-metrics {display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.receipt-label {display:grid;gap:5px;margin:12px 0;font-weight:600}
+.receipt-label input,.receipt-label select {width:100%;box-sizing:border-box;padding:10px;border:1px solid #8daea9;border-radius:9px;background:#fff;color:#173735}
+.receipt-camera {position:relative;display:grid;justify-items:center;text-align:center;gap:12px;padding:25px 12px;border:1px dashed #78ac9f;border-radius:16px;background:#edf8f4;color:#153d37}
+.receipt-camera video {width:100%;max-height:420px;object-fit:contain;background:#173735;border-radius:10px}
+.receipt-form {border-top:1px solid #b6ccc7;padding-top:14px}
+.receipt-plan .receipt-kicker {font-size:.78rem;font-weight:700;letter-spacing:.085em;color:#347565}
+.receipt-metrics div {flex:1 1 130px;padding:14px;border-radius:12px;background:#edf8f4;color:#153d37}
+.receipt-metrics strong,.receipt-plan > small {display:block;margin-top:7px}
+.receipt-plan li+li {margin-top:10px}
+@media(max-width:800px){.receipt-layout{grid-template-columns:1fr}}
+`}</style>
+    <section className="panel receipt-panel">
+      <p className="receipt-intro">Lee tu recibo con la cámara y prepara un plan para reducir el consumo del próximo período.</p>
+      <div className="receipt-options" aria-label="Servicio">
+        {[['luz', 'Energía eléctrica', Zap], ['agua', 'Agua', Droplets]].map(([key, label, Icon]) =>
+          <button className={service === key ? 'primary' : 'secondary'} aria-pressed={service === key} key={key} onClick={() => {
+            if (service !== key) { reset(); setService(key); setPrevious(null); }
+          }}><Icon size={18} /> {label}</button>)}
+      </div>
+      <label className="receipt-label">¿Dónde quieres ahorrar?
+        <select value={profile} disabled={previous !== null} onChange={event => setProfile(event.target.value)}>
+          {Object.keys(actions.luz).map(name => <option key={name}>{name}</option>)}
+        </select>
+      </label>
+      <div className="receipt-camera">
+        {phase === 'camera' ? <>
+          <video ref={camera} muted playsInline autoPlay aria-label="Vista de la cámara" />
+          <p>Acerca el recibo y comprueba que se lean el consumo y los días facturados.</p>
+          <button className="primary" onClick={scan}><ScanLine size={19}/> Leer recibo</button>
+          <button className="secondary" onClick={reset}>Cerrar cámara</button>
+        </> : <>
+          <ScanLine size={42} aria-hidden="true"/>
+          <strong>{phase === 'reading' ? 'Leyendo el recibo…' : 'Escanea con tu cámara'}</strong>
+          <small>Usa la cámara del celular o del computador. La captura se procesa para extraer los datos.</small>
+          <button className="primary" disabled={['opening','reading'].includes(phase)} onClick={openCamera}>
+            <Camera size={18}/> {phase === 'opening' ? 'Abriendo cámara…' : 'Escanear recibo'}
+          </button>
+        </>}
+      </div>
+      <div className="receipt-options">
+        <button className="secondary" onClick={() => { operation.current++; stop(); setError(''); setPhase('review'); }}>Ingresar datos</button>
+        {!previous && <button className="secondary" onClick={() => {
+          reset();
+          setExample(true);
+          setBill(service === 'luz' ? {consumption:240, days:30, tariff:850, total:235000} : {consumption:20, days:30, tariff:4600, total:128000});
+          setPhase('review');
+        }}>Probar con un ejemplo</button>}
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {(phase === 'review' || phase === 'plan') && <form className="receipt-form" onSubmit={event => { event.preventDefault(); if (usable) setPhase('plan'); }}>
+        <h2>{example ? 'Recibo de ejemplo' : 'Confirma los datos del recibo'}</h2>
+        {Object.entries(fields).map(([key, label]) => <label key={key} className="receipt-label">{label}{key === 'consumption' && ' (' + unit + ')'}
+          <input type="number" value={bill[key]} min={key === 'days' ? 1 : 0} max={key === 'days' ? 366 : undefined}
+            step={key === 'days' ? 1 : 'any'} required={key === 'days' || key === 'consumption'}
+            onChange={event => { setBill({...bill, [key]:event.target.value}); setPhase('review'); }} />
+        </label>)}
+        {!previous && <label className="receipt-label">Reducción que quieres intentar
+          <select value={pct} onChange={event => setPct(Number(event.target.value))}>
+            {[5,10,15,20].map(value => <option key={value} value={value}>{value} %</option>)}
+          </select>
+        </label>}
+        <button className="primary" type="submit">{previous ? 'Comparar recibos' : 'Ver mi plan de ahorro'}</button>
+      </form>}
+    </section>
+    <section className="panel receipt-plan" aria-live="polite">
+      <span className="receipt-kicker">CONSUMO Y AHORRO</span>
+      <h2>{previous ? 'Comparación de recibos' : 'Mi plan de ahorro'}</h2>
+      {phase !== 'plan' ? <p>{previous ? 'Escanea el siguiente recibo y confirma sus datos.' : 'Escanea un recibo o prueba el ejemplo para ver tu meta y las acciones de ahorro.'}</p> : previous ? <>
+        <p>Consumo diario anterior <strong>{format.format(previous.consumption / previous.days)} {unit}/día</strong></p>
+        <p>Consumo diario actual <strong>{format.format(consumption / days)} {unit}/día</strong></p>
+        <p>Cambio diario <strong>{format.format(consumption / days - previous.consumption / previous.days)} {unit}/día</strong></p>
+        {previous.total !== '' && bill.total !== '' && <p>Cambio en el total facturado <strong>{pesos.format(Number(bill.total) - Number(previous.total))}</strong></p>}
+        <button className="secondary" onClick={() => { reset(); setPrevious(null); }}>Empezar otro análisis</button>
+      </> : <>
+        {example && <p>Datos de ejemplo</p>}
+        <div className="receipt-metrics">
+          <div><small>Meta para {days} días</small><strong>{format.format(consumption - saved)} {unit}</strong></div>
+          <div><small>Ahorro variable estimado</small><strong>{bill.tariff !== '' ? pesos.format(saved * Number(bill.tariff)) : 'Ingresa la tarifa'}</strong></div>
+        </div>
+        <p>Tu promedio fue de {format.format(consumption / days)} {unit}/día. El valor estimado usa la tarifa variable indicada.</p>
+        <ol>{[...actions[service][profile], 'Registra el medidor una vez por semana y compara tu consumo diario con la meta.'].map(action => <li key={action}>{action}</li>)}</ol>
+        {!example && <button className="secondary" onClick={() => { setPrevious({consumption, days, total:bill.total}); reset(); }}>Escanear el siguiente recibo</button>}
+        {!example && <small>La comparación está disponible mientras mantengas abierta esta vista.</small>}
+      </>}
+    </section>
+  </div>;
+}
