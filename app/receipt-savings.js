@@ -280,7 +280,7 @@ export default function ReceiptSavings({ storageScope }) {
       setCaptures({});
       setExample(false);
       if (result.values.consumption == null || result.values.days == null) {
-        setError('Solo encontramos parte de los datos. Prueba con el archivo completo de la factura para que NEXORA lea el consumo y los días.');
+        setError('Lectura parcial. El archivo se abrió, pero quedaron pendientes el consumo o los días del período. Puedes volver a leer este mismo archivo.');
       }
     } catch (error) {
       if (id !== operation.current) return;
@@ -386,10 +386,10 @@ export default function ReceiptSavings({ storageScope }) {
             onChange={event => openDigitalReceipt(event.target.files?.[0])} />
         </label>
         {fileName && <p role="status" style={{overflowWrap:'anywhere'}}>
-          {['pdf','preparing','reading'].includes(phase) ? (fileProgress ? fileProgress + ' · ' : 'Leyendo ') : pdfSources ? 'Lectura completada · ' : 'Archivo seleccionado · '}{fileName}
+          {['pdf','preparing','reading'].includes(phase) ? (fileProgress ? fileProgress + ' · ' : 'Leyendo ') : pdfSources ? (usable ? 'Lectura lista para revisar · ' : 'Lectura parcial · ') : 'Archivo seleccionado · '}{fileName}
         </p>}
         {['pdf','preparing','reading'].includes(phase) && <button className="secondary" onClick={stopReading}>Detener lectura</button>}
-        {/\.(pdf|docx)$/i.test(fileName) && phase === 'review' && !pdfSources && <button className="secondary"
+        {/\.(pdf|docx)$/i.test(fileName) && phase === 'review' && (!pdfSources || !usable) && <button className="secondary"
           onClick={() => openDigitalReceipt(receiptInput.current?.files?.[0])}>Volver a leer este archivo</button>}
         {pdfSources && <ul>{Object.entries(pdfSources).map(([key, source]) => <li key={key}>
           {fields[key]} · {source.page ? 'página ' + source.page + ' (' + source.method + ')' : source.method}
