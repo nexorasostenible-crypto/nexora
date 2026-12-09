@@ -418,3 +418,32 @@ main{position:relative;z-index:1}
   .nexora-sidebar>.secondary{width:100%;text-align:left;border-color:#946946;background:#14130e;color:var(--ivory);font-size:clamp(13px,.95vw,18px)}
   .nexora-sidebar .side-foot{border:0;color:var(--ivory);min-height:34px}
 }
+
+.member-portal-shell{min-height:100vh;background:radial-gradient(ellipse at 100% 0%,#273917 0%,transparent 42%),#151310;padding:0 clamp(12px,3vw,52px) 30px}
+.member-portal-shell .member-workspace{max-width:1500px;width:100%;margin:0 auto;padding:0}
+.member-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 1px}
+.member-brand{display:flex;align-items:center;gap:10px;font-size:clamp(16px,2vw,25px);letter-spacing:.12em;color:var(--ivory)}
+.member-portal-shell .organization-cover{min-height:clamp(205px,27vw,360px);margin:0 0 12px;background:#25391c url('/naturaleza.webp') center 48%/cover no-repeat;border-radius:22px}
+.member-portal-shell .organization-cover::after{background:linear-gradient(0deg,#151311f5 0%,#17131175 55%,#17131115 100%)}
+.member-portal-shell .organization-cover-image{object-position:center}
+.member-portal-shell .organization-identity{padding:clamp(18px,3.5vw,48px);gap:clamp(12px,2vw,24px)}
+.member-portal-shell .organization-identity h2{font-size:clamp(26px,4vw,54px);line-height:1.05}
+.member-portal-shell .organization-identity p{margin-top:10px;font-size:clamp(13px,1.5vw,18px);color:#efe3d7}
+.member-portal-shell .organization-emblem{width:clamp(64px,8vw,104px);height:clamp(64px,8vw,104px);flex-basis:clamp(64px,8vw,104px);background:#1a1615}
+.member-portal-shell .organization-metrics{gap:clamp(8px,1.25vw,18px);margin:16px 0}
+.member-portal-shell .organization-metrics>div{background:#211c17;padding:clamp(10px,1.7vw,21px);border-radius:14px}
+.member-portal-shell .organization-metrics strong{font-size:clamp(20px,2.5vw,31px)}
+.member-portal-shell .member-content{min-height:180px;margin-top:18px}
+.member-portal-shell .portal-navigation button{padding-inline:clamp(12px,1.5vw,23px);font-size:14px}
+.member-portal-shell .member-content h2{margin-top:22px}
+.member-image-editor{margin:16px 0}
+.member-image-editor h2{margin-top:0}
+.member-image-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.member-image-field{padding:14px;min-width:0;border:1px solid var(--line);border-radius:12px}
+.member-image-field label{display:grid;gap:8px;font-weight:650}
+.member-image-field input{max-width:100%;font-size:13px}
+.member-image-field img{display:block;width:100%;height:110px;margin:10px 0;object-fit:contain;background:#181514;border-radius:8px}
+.member-image-cover img{object-fit:cover}
+.member-image-editor .project-actions{margin-top:16px}
+.member-saved{color:#c9dfa7}
+@media(max-width:600px){.member-image-grid{grid-template-columns:1fr}.member-portal-shell .organization-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.member-top{padding-block:12px}}
