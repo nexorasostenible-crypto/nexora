@@ -492,7 +492,7 @@ export default function Home() {
               {initiatives.map(item => <option key={item.initiativeId} value={item.initiativeId}>{item.challenge}</option>)}
             </select>
           </label>}
-        {view === 'Escanea y ahorra' && <ReceiptSavings />}
+        {view === 'Escanea y ahorra' && <ReceiptSavings key={String(userId || 'invitado') + ':' + String(scopedId || 'general')} storageScope={String(userId || 'invitado') + ':' + String(scopedId || 'general')} />}
         {view === 'Buscar' && <section className="nx-focus">
           {!result ? <div className="nx-focus-welcome"><Mark/><h1>¿Qué necesitas solucionar?</h1><p>Transforma tu necesidad en una oportunidad sostenible.</p>{searchForm}</div> : <>
             <div className="nx-focus-top"><span>NEXORA · Asesor sostenible</span><button className="secondary" onClick={()=>{update(previous=>({...previous,activeId:null}));setChallenge('');}}>Nueva consulta</button></div>
