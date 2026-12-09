@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Droplets, ScanLine, Zap } from 'lucide-react';
-import SavingsPlanDetail from './savings-plan-detail';
+import ReceiptReportPanel from './receipt-report-panel';
 import { largePdfLimit, readLargeReceiptPdf } from '../lib/large-receipt-pdf';
 import { parseReceiptLayout } from '../lib/receipt-text.mjs';
 
@@ -346,6 +346,12 @@ export default function ReceiptSavings({ storageScope }) {
 .receipt-layout {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
 .receipt-layout .panel {margin:0;min-width:0;padding:clamp(16px,3vw,28px)}
 .receipt-intro {margin-top:0}
+.receipt-report-values {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.receipt-report-values div {padding:9px 12px;border-radius:8px;background:#222e20}
+.receipt-report-values dt {font-size:.84rem;color:#e0dfcc}
+.receipt-report-values dd {margin:3px 0 0;font-weight:700}
+.receipt-previous-report {border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.receipt-previous-report summary {cursor:pointer;font-weight:700}
 .receipt-saved {padding:14px 16px;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:#222e20}
 .receipt-saved h2 {margin:0 0 6px}
 .receipt-saved summary {cursor:pointer;font-weight:650}
@@ -475,24 +481,24 @@ export default function ReceiptSavings({ storageScope }) {
     </section>
     <section className="panel receipt-plan" aria-live="polite">
       <span className="receipt-kicker">CONSUMO Y AHORRO</span>
-      <h2>{previous ? 'Comparación de recibos' : 'Mi plan de ahorro'}</h2>
-      {phase !== 'plan' ? <p>{previous ? 'Sube el siguiente recibo y pulsa «Comparar recibos». Puedes consultar la lectura anterior en «Mi factura guardada».' : 'Sube un recibo o prueba el ejemplo para ver cuánto puedes ahorrar y por dónde empezar.'}</p> : previous ? <>
-        <h3>{Math.abs(dailyChange) < .005 ? 'Tu consumo diario se mantuvo parecido' : dailyChange < 0 ? 'Usaste menos cada día' : 'Usaste más cada día'}</h3>
-        <p>Pasaste de <strong>{format.format(previousDaily)} a {format.format(currentDaily)} {unit} por día</strong>. Así puedes comparar aunque los recibos tengan distinta cantidad de días.</p>
-        {comparableTotal && <p>{billChange === 0 ? 'El total de ambos recibos fue igual.' : <>La factura llegó <strong>{pesos.format(Math.abs(billChange))} {billChange < 0 ? 'más barata' : 'más cara'}</strong>.</>}</p>}
-      </> : <>
+      <h2>{previous && phase === 'plan' ? 'Comparación de recibos' : 'Mi plan de ahorro'}</h2>
+      {previous ? <>
+        {phase === 'plan' && <>
+          <h3>{Math.abs(dailyChange) < .005 ? 'Tu consumo diario se mantuvo parecido' : dailyChange < 0 ? 'Usaste menos cada día' : 'Usaste más cada día'}</h3>
+          <p>Pasaste de <strong>{format.format(previousDaily)} a {format.format(currentDaily)} {unit} por día</strong>. Así puedes comparar aunque los recibos tengan distinta cantidad de días.</p>
+          {comparableTotal && <p>{billChange === 0 ? 'El total de ambos recibos fue igual.' : <>La factura llegó <strong>{pesos.format(Math.abs(billChange))} {billChange < 0 ? 'más barata' : 'más cara'}</strong>.</>}</p>}
+        </>}
+        <details className="receipt-previous-report" open={phase !== 'plan'}>
+          <summary>Informe y consejos de mi factura guardada</summary>
+          <ReceiptReportPanel receipt={previous} suggestions={actions[previous.service][previous.profile]} />
+        </details>
+      </> : phase === 'plan' ? <>
         {example && <p>Datos de ejemplo</p>}
-        <p>En este recibo usaste <strong>{format.format(consumption)} {unit}</strong> en {days} días. Para bajar un {pct} %, intenta usar <strong>{format.format(saved)} {unit} menos</strong> en un período igual de largo.</p>
-        <div className="receipt-metrics">
-          <div><small>Tu meta para {days} días</small><strong>{format.format(consumption - saved)} {unit}</strong></div>
-          {bill.tariff !== '' && <div><small>Posible ahorro en el cargo por consumo</small><strong>{pesos.format(saved * Number(bill.tariff))}</strong></div>}
-        </div>
-        {service === 'luz' && <p>Los kWh son la unidad que usa tu recibo para indicar cuánta electricidad consumiste.</p>}
-        <SavingsPlanDetail service={service} profile={profile} consumption={consumption} days={days}
-          target={consumption - saved} tariff={bill.tariff} suggestions={actions[service][profile]} />
+        <ReceiptReportPanel receipt={{service,profile,consumption,days,total:bill.total,tariff:bill.tariff,target:consumption-saved}}
+          suggestions={actions[service][profile]} canDownload={!example} />
         {!example && <button className="secondary" onClick={saveComparison}>Guardar en Mi factura guardada</button>}
         {!example && <small>Podrás volver a ver las cifras y la meta guardadas en este navegador.</small>}
-      </>}
+      </> : <p>Sube un recibo o prueba el ejemplo para ver cuánto puedes ahorrar y por dónde empezar.</p>}
     </section>
   </div>;
 }
