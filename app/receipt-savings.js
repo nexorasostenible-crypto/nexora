@@ -133,7 +133,7 @@ export default function ReceiptSavings({ storageScope }) {
     await readCapture(image, canvas, cameraSide);
   }
 
-  async function readCapture(image, canvas, side) {
+  async function readCapture(image, canvas, side, baseBill = bill) {
     if (!image || !canvas) return;
     const id = ++operation.current;
     activeRead.current?.abort();
@@ -168,7 +168,7 @@ export default function ReceiptSavings({ storageScope }) {
     if (id !== operation.current) return;
 
     let local;
-    const missing = key => remote?.[key] == null && bill[key] === '';
+    const missing = key => remote?.[key] == null && baseBill[key] === '';
     if (missing('consumption') || missing('days') || (side === 'reverso' && missing('tariff') && !remote)) {
       setReadingLocally(true);
       try {
@@ -182,8 +182,8 @@ export default function ReceiptSavings({ storageScope }) {
 
     const values = Object.fromEntries(Object.keys(empty).map(key => [key, remote?.[key] ?? local?.[key] ?? '']));
     const keys = Object.keys(empty);
-    const merged = Object.fromEntries(keys.map(key => [key, bill[key] === '' ? values[key] : bill[key]]));
-    const conflicts = keys.filter(key => values[key] !== '' && bill[key] !== '' && Number(values[key]) !== Number(bill[key]));
+    const merged = Object.fromEntries(keys.map(key => [key, baseBill[key] === '' ? values[key] : baseBill[key]]));
+    const conflicts = keys.filter(key => values[key] !== '' && baseBill[key] !== '' && Number(values[key]) !== Number(baseBill[key]));
     setBill(merged);
     if (conflicts.length) {
       setError('Encontré cifras distintas en ' + conflicts.map(key => fields[key]).join(', ') + '. Conservé los valores que ya estaban en el formulario. Revisa ambos lados y corrige los campos si hace falta.');
@@ -196,10 +196,50 @@ export default function ReceiptSavings({ storageScope }) {
     setPhase('review');
   }
 
+  async function openReceiptPhoto(file) {
+    const id = ++operation.current;
+    setError('');
+    setPhase('preparing');
+    const url = URL.createObjectURL(file);
+    try {
+      const photo = new Image();
+      photo.src = url;
+      await photo.decode();
+      if (id !== operation.current) return;
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 2200 / Math.max(photo.naturalWidth, photo.naturalHeight));
+      canvas.width = Math.max(1, Math.round(photo.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(photo.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(photo, 0, 0, canvas.width, canvas.height);
+      const highQuality = canvas.toDataURL('image/jpeg', .94);
+      const image = highQuality.length <= 3200000 ? highQuality : canvas.toDataURL('image/jpeg', .82);
+      const side = captures.frente ? 'reverso' : 'frente';
+      setCaptures(current => ({...current, [side]: {image, canvas}}));
+      setPdfSources(null);
+      setExample(false);
+      await readCapture(image, canvas, side, example ? empty : bill);
+    } catch {
+      if (id !== operation.current) return;
+      setError('No pudimos abrir la foto. Selecciona una imagen JPG, PNG o WebP que puedas abrir en tu dispositivo.');
+      setPhase('review');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
   async function openDigitalReceipt(file) {
     if (!file) return;
+    if (/\.(?:jpe?g|png|webp)$/i.test(file.name) || /^image\/(?:jpeg|png|webp)$/.test(file.type)) {
+      await openReceiptPhoto(file);
+      return;
+    }
+    const isWord = /\.docx$/i.test(file.name) || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (!isWord && !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+      setError('Elige una foto JPG, PNG o WebP, un PDF o un documento Word (.docx).');
+      return;
+    }
     if (file.size > 3_500_000) {
-      setError('El PDF supera 3,5 MB. Descarga el duplicado de un solo período.');
+      setError('El archivo supera 3,5 MB. Selecciona un documento de un solo período.');
       return;
     }
     const id = ++operation.current;
@@ -212,23 +252,23 @@ export default function ReceiptSavings({ storageScope }) {
     try {
       const response = await fetch('/api/recibos?service=' + service, {
         method: 'POST',
-        headers: {'Content-Type': 'application/pdf'},
+        headers: {'Content-Type': isWord ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf'},
         body: file,
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(47000)]),
       });
       const result = await response.json().catch(() => null);
       if (id !== operation.current) return;
-      if (!response.ok || !result?.values) throw new Error(result?.error || 'No se pudo leer el PDF en este momento.');
+      if (!response.ok || !result?.values) throw new Error(result?.error || 'No se pudo leer el archivo en este momento.');
       setBill(Object.fromEntries(Object.keys(empty).map(key => [key, result.values[key] ?? ''])));
       setPdfSources(result.sources);
       setCaptures({});
       setExample(false);
       if (result.values.consumption == null || result.values.days == null) {
-        setError('Solo encontramos parte de los datos. Prueba con el PDF completo de la factura para que NEXORA lea el consumo y los días.');
+        setError('Solo encontramos parte de los datos. Prueba con el archivo completo de la factura para que NEXORA lea el consumo y los días.');
       }
     } catch (error) {
       if (id !== operation.current) return;
-      setError(error.name === 'TimeoutError' ? 'La lectura del PDF tardó demasiado. Intenta con el duplicado de un solo período.' : error.message);
+      setError(error.name === 'TimeoutError' ? 'La lectura del archivo tardó demasiado. Intenta con el duplicado de un solo período.' : error.message);
     }
     if (id !== operation.current) return;
     activeRead.current = null;
@@ -286,6 +326,8 @@ export default function ReceiptSavings({ storageScope }) {
 .receipt-label {display:grid;gap:5px;margin:12px 0;font-weight:600}
 .receipt-label input,.receipt-label select {width:100%;box-sizing:border-box;padding:10px;border:1px solid #876753;border-radius:9px;background:#1a1715;color:var(--ivory)}
 .receipt-camera {position:relative;display:grid;justify-items:center;text-align:center;gap:12px;padding:25px 12px;border:1px dashed #788660;border-radius:16px;background:#222e20;color:#f5efe6}
+.receipt-upload {border:1px solid var(--line);border-radius:16px;padding:16px}
+.receipt-upload h2 {margin-top:0}
 .receipt-capture {margin-top:12px}
 .receipt-capture summary {cursor:pointer}
 .receipt-capture img {display:block;width:100%;max-height:360px;object-fit:contain;margin-top:8px;border-radius:10px}
@@ -316,6 +358,23 @@ export default function ReceiptSavings({ storageScope }) {
           {Object.keys(actions.luz).map(name => <option key={name}>{name}</option>)}
         </select>
       </label>
+      <section className="receipt-upload" aria-label="Subir factura">
+        <h2>Subir factura</h2>
+        <p>Añade una foto, un PDF o un archivo Word (.docx). Puedes añadir otra foto del mismo recibo para completar los datos.</p>
+        <label className="receipt-label">{['pdf','preparing','reading'].includes(phase) ? 'Procesando la factura…' : 'Seleccionar archivo de la factura'}
+          <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.docx" disabled={['opening','camera','reading','pdf','preparing'].includes(phase)} onChange={event => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            openDigitalReceipt(file);
+          }}/>
+        </label>
+        {['pdf','preparing','reading'].includes(phase) && <button className="secondary" onClick={stopReading}>Detener lectura</button>}
+        {pdfSources && <ul>{Object.entries(pdfSources).map(([key, source]) => <li key={key}>
+          {fields[key]} · {source.page ? 'página ' + source.page + ' (' + source.method + ')' : source.method}
+        </li>)}</ul>}
+      </section>
+      <details className="receipt-capture" open={phase === 'camera' || phase === 'opening' ? true : undefined}>
+        <summary>Usar la cámara</summary>
       <div className="receipt-camera">
         {phase === 'camera' ? <>
           <video ref={camera} muted playsInline autoPlay aria-label="Vista de la cámara" />
@@ -327,37 +386,19 @@ export default function ReceiptSavings({ storageScope }) {
           <strong>{phase === 'reading' ? (readingLocally ? 'Leyendo el texto en este navegador…' : 'Leyendo el recibo…') : 'Escanea con tu cámara'}</strong>
           <small>{phase === 'reading' ? 'Si tienes datos del recibo, puedes continuar mientras conservas las fotos y las cifras ya leídas.' : 'Usa la cámara del celular o del computador. La captura se procesa para extraer los datos.'}</small>
           {phase === 'reading' && <button className="secondary" onClick={stopReading}>Detener lectura y revisar datos</button>}
-          <button className="primary" disabled={['opening','reading','pdf'].includes(phase)} onClick={() => openCamera('frente')}>
+          <button className="primary" disabled={['opening','reading','pdf','preparing'].includes(phase)} onClick={() => openCamera('frente')}>
             <Camera size={18}/> {phase === 'opening' ? 'Abriendo cámara…' : (captures.frente ? 'Volver a escanear el frente' : 'Escanear el frente')}
           </button>
-          <button className="secondary" disabled={['opening','reading','pdf'].includes(phase)} onClick={() => openCamera('reverso')}>
+          <button className="secondary" disabled={['opening','reading','pdf','preparing'].includes(phase)} onClick={() => openCamera('reverso')}>
             <Camera size={18}/> {captures.reverso ? 'Volver a escanear el reverso' : 'Escanear el reverso'}
           </button>
         </>}
       </div>
-      <details className="receipt-capture" open={phase === 'pdf' || pdfSources !== null}>
-        <summary>{service === 'luz' ? 'Consultar en Afinia y leer factura digital' : 'Leer factura digital de agua'}</summary>
-        {service === 'luz' && <p>Abre Afinia, consulta el duplicado con tu NIC, completa la validación y descarga la factura. Luego selecciona el PDF aquí.</p>}
-        {service === 'agua' && <p>Selecciona el PDF de tu factura de agua para extraer sus datos.</p>}
-        <div className="receipt-options">
-          {service === 'luz' && <a className="secondary" href="https://oficinavirtual-afinia.powerappsportals.com/" target="_blank" rel="noreferrer">Abrir Oficina Virtual de Afinia</a>}
-          {phase === 'pdf' && <button className="secondary" onClick={stopReading}>Detener lectura del PDF</button>}
-        </div>
-        <label className="receipt-label">{phase === 'pdf' ? 'Leyendo factura digital…' : 'Seleccionar PDF de la factura'}
-          <input type="file" accept="application/pdf,.pdf" disabled={['opening','camera','reading','pdf'].includes(phase)} onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            openDigitalReceipt(file);
-          }}/>
-        </label>
-        {pdfSources && <ul>{Object.entries(pdfSources).map(([key, source]) => <li key={key}>
-          {fields[key]} · página {source.page} ({source.method})
-        </li>)}</ul>}
       </details>
       {Object.entries(captures).map(([side, {image, canvas}]) => <details className="receipt-capture" key={side}>
         <summary>Ver foto del {side}</summary>
         <img alt={'Captura del ' + side + ' del recibo'} src={image} />
-        <button className="secondary" disabled={['opening','camera','reading','pdf'].includes(phase)} onClick={() => readCapture(image, canvas, side)}>
+        <button className="secondary" disabled={['opening','camera','reading','pdf','preparing'].includes(phase)} onClick={() => readCapture(image, canvas, side)}>
           Volver a leer el {side}
         </button>
       </details>)}
