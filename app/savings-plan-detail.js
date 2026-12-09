@@ -27,12 +27,11 @@ export default function SavingsPlanDetail({ service, profile, consumption, days,
   }
 
   return <div className="receipt-detail">
-    <h3>Cuánto necesitas reducir</h3>
-    <p>Pasar de <strong>{number.format(consumption / days)} a {number.format(daily)} {unit} por día</strong> supone ahorrar {number.format(goal)} {unit} durante {days} días.</p>
-    <h3>Qué cambiar en {profile === 'Hogar' ? 'tu hogar' : profile === 'Emprendimiento' ? 'tu negocio' : 'tu organización'}</h3>
+    <h3>Qué puedes hacer esta semana en {profile === 'Hogar' ? 'tu hogar' : profile === 'Emprendimiento' ? 'tu negocio' : 'tu organización'}</h3>
     <ol>{suggestions.map(action => <li key={action}>{action}</li>)}</ol>
-    <details open>
-      <summary>Calcula cuánto aporta cada cambio</summary>
+    <p>Elige un cambio que puedas repetir. Con tu próximo recibo podrás ver si usaste menos.</p>
+    <details>
+      <summary>Opcional · Estimar un ahorro por equipo o hábito</summary>
       <p>{energy ? 'Usa los vatios (W) medidos o indicados en el equipo. La potencia de la etiqueta da una aproximación y puede sobreestimar el ahorro de equipos que funcionan por ciclos.' : 'Mide cuántos litros salen en un minuto. Estima cuántos minutos evitarías en cada uso.'}</p>
       {actions.map((action, index) => <fieldset key={index}>
         <legend>Acción {index + 1}</legend>
@@ -49,9 +48,9 @@ export default function SavingsPlanDetail({ service, profile, consumption, days,
       {actions.length < 3 && <button className="secondary" onClick={() => setActions(current => [...current, initialAction])}>Añadir otro cambio</button>}
       {total > 0 && <p><strong>{number.format(total)} {unit} de ahorro estimado</strong>{tariff !== '' ? ' (' + money.format(total * Number(tariff)) + ' en consumo)' : ''}. {total >= goal ? 'Tus cambios cubrirían la meta.' : 'Aún faltaría reducir ' + number.format(goal - total) + ' ' + unit + ' para llegar a la meta.'} Suma solo cambios que no se superpongan.</p>}
     </details>
-    <details open>
-      <summary>Seguimiento con el medidor</summary>
-      <p>Anota la lectura inicial. Los valores de la tabla son el consumo acumulado desde esa lectura.</p>
+    <details>
+      <summary>Opcional · Revisar el avance con el medidor</summary>
+      <p>Si quieres comprobar tu avance antes de que llegue la próxima factura, anota lo que marca el medidor hoy y vuelve a mirarlo en una semana.</p>
       <table className="receipt-checkpoints"><thead><tr><th scope="col">Día</th><th scope="col">Meta acumulada ({unit})</th></tr></thead>
         <tbody>{checkpoints.map(day => <tr key={day}><td>{day}</td><td>{number.format(daily * day)}</td></tr>)}</tbody>
       </table>
