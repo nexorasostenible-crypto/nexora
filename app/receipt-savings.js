@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Droplets, ScanLine, Zap } from 'lucide-react';
 import SavingsPlanDetail from './savings-plan-detail';
+import { largePdfLimit, readLargeReceiptPdf } from '../lib/large-receipt-pdf';
 import { parseReceiptLayout } from '../lib/receipt-text.mjs';
 
 const empty = { consumption: '', days: '', tariff: '', total: '' };
@@ -70,6 +71,7 @@ export default function ReceiptSavings({ storageScope }) {
   const [readingLocally, setReadingLocally] = useState(false);
   const [pdfSources, setPdfSources] = useState(null);
   const [fileName, setFileName] = useState('');
+  const [fileProgress, setFileProgress] = useState('');
   const [captures, setCaptures] = useState({});
   const [cameraSide, setCameraSide] = useState('frente');
   const [pct, setPct] = useState(10);
@@ -232,6 +234,7 @@ export default function ReceiptSavings({ storageScope }) {
   async function openDigitalReceipt(file) {
     if (!file) return;
     setFileName(file.name);
+    setFileProgress('');
     setPdfSources(null);
     if (/\.(?:jpe?g|png|webp)$/i.test(file.name) || /^image\/(?:jpeg|png|webp)$/.test(file.type)) {
       await openReceiptPhoto(file);
@@ -242,8 +245,10 @@ export default function ReceiptSavings({ storageScope }) {
       setError('Elige una foto JPG, PNG o WebP, un PDF o un documento Word (.docx).');
       return;
     }
-    if (file.size > 3_500_000) {
-      setError('El archivo supera 3,5 MB. Selecciona un documento de un solo período.');
+    const limit = isWord ? 3_500_000 : largePdfLimit;
+    if (file.size > limit) {
+      setError(isWord ? 'El Word supera 3,5 MB. Puedes guardarlo como PDF y seleccionar ese archivo.' : 'El PDF supera 30 MB. Selecciona la factura de un solo período.');
+      setPhase('review');
       return;
     }
     const id = ++operation.current;
@@ -254,15 +259,22 @@ export default function ReceiptSavings({ storageScope }) {
     setError('');
     setPhase('pdf');
     try {
-      const response = await fetch('/api/recibos?service=' + service, {
+      let result;
+      if (!isWord && file.size > 3_500_000) {
+        result = await readLargeReceiptPdf(file, service, controller.signal, progress => {
+          if (id === operation.current) setFileProgress(progress);
+        });
+      } else {
+        const response = await fetch('/api/recibos?service=' + service, {
         method: 'POST',
         headers: {'Content-Type': isWord ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf'},
         body: file,
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(47000)]),
       });
-      const result = await response.json().catch(() => null);
+        result = await response.json().catch(() => null);
+        if (!response.ok || !result?.values) throw new Error(result?.error || 'No se pudo leer el archivo en este momento.');
+      }
       if (id !== operation.current) return;
-      if (!response.ok || !result?.values) throw new Error(result?.error || 'No se pudo leer el archivo en este momento.');
       setBill(Object.fromEntries(Object.keys(empty).map(key => [key, result.values[key] ?? ''])));
       setPdfSources(result.sources);
       setCaptures({});
@@ -298,6 +310,7 @@ export default function ReceiptSavings({ storageScope }) {
     setCaptures({});
     setExample(false);
     setFileName('');
+    setFileProgress('');
     if (receiptInput.current) receiptInput.current.value = '';
     setError('');
     setPhase('start');
@@ -373,7 +386,7 @@ export default function ReceiptSavings({ storageScope }) {
             onChange={event => openDigitalReceipt(event.target.files?.[0])} />
         </label>
         {fileName && <p role="status" style={{overflowWrap:'anywhere'}}>
-          {['pdf','preparing','reading'].includes(phase) ? 'Leyendo ' : pdfSources ? 'Lectura completada · ' : 'Archivo seleccionado · '}{fileName}
+          {['pdf','preparing','reading'].includes(phase) ? (fileProgress ? fileProgress + ' · ' : 'Leyendo ') : pdfSources ? 'Lectura completada · ' : 'Archivo seleccionado · '}{fileName}
         </p>}
         {['pdf','preparing','reading'].includes(phase) && <button className="secondary" onClick={stopReading}>Detener lectura</button>}
         {/\.(pdf|docx)$/i.test(fileName) && phase === 'review' && !pdfSources && <button className="secondary"
