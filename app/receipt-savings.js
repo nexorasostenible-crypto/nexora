@@ -62,10 +62,10 @@ export default function ReceiptSavings({ storageScope }) {
   const [phase, setPhase] = useState('start');
   const [error, setError] = useState('');
   const [readingLocally, setReadingLocally] = useState(false);
-  const [capture, setCapture] = useState(null);
+  const [captures, setCaptures] = useState({});
+  const [cameraSide, setCameraSide] = useState('frente');
   const [pct, setPct] = useState(10);
   const camera = useRef(null);
-  const capturedCanvas = useRef(null);
   const stream = useRef(null);
   const operation = useRef(0);
   const stop = () => { stream.current?.getTracks().forEach(track => track.stop()); stream.current = null; };
@@ -92,13 +92,12 @@ export default function ReceiptSavings({ storageScope }) {
   const saved = consumption * pct / 100;
   const usable = consumption >= 0 && bill.consumption !== '' && Number.isInteger(days) && days > 0;
 
-  async function openCamera() {
+  async function openCamera(side) {
     const id = ++operation.current;
     setError('');
     if (example) setBill(empty);
     setExample(false);
-    setCapture(null);
-    capturedCanvas.current = null;
+    setCameraSide(side);
     setPhase('opening');
     try {
       const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
@@ -121,12 +120,11 @@ export default function ReceiptSavings({ storageScope }) {
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
     const image = canvas.toDataURL('image/jpeg', .88);
-    capturedCanvas.current = canvas;
-    setCapture(image);
-    await readCapture(image, canvas);
+    setCaptures(current => ({...current, [cameraSide]: { image, canvas }}));
+    await readCapture(image, canvas, cameraSide);
   }
 
-  async function readCapture(image, canvas) {
+  async function readCapture(image, canvas, side) {
     if (!image || !canvas) return;
     const id = ++operation.current;
     const alternateImage = () => {
@@ -148,7 +146,7 @@ export default function ReceiptSavings({ storageScope }) {
       const response = await fetch('/api/recibos', {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ image, service }),
+        body: JSON.stringify({ image, service, side }),
         signal: AbortSignal.timeout(36000),
       });
       if (response.ok) remote = await response.json();
@@ -170,10 +168,15 @@ export default function ReceiptSavings({ storageScope }) {
     if (id !== operation.current) return;
 
     const values = Object.fromEntries(Object.keys(empty).map(key => [key, remote?.[key] ?? local?.[key] ?? '']));
-    setBill(current => Object.fromEntries(Object.keys(empty).map(key => [key, values[key] === '' ? current[key] : values[key]])));
-    if ((remote || local) && (values.consumption === '' || values.days === '')) {
+    const keys = Object.keys(empty);
+    const merged = Object.fromEntries(keys.map(key => [key, bill[key] === '' ? values[key] : bill[key]]));
+    const conflicts = keys.filter(key => values[key] !== '' && bill[key] !== '' && Number(values[key]) !== Number(bill[key]));
+    setBill(merged);
+    if (conflicts.length) {
+      setError('Encontré cifras distintas en ' + conflicts.map(key => fields[key]).join(', ') + '. Conservé los valores que ya estaban en el formulario. Revisa ambos lados y corrige los campos si hace falta.');
+    } else if ((remote || local) && (merged.consumption === '' || merged.days === '')) {
       setError(Object.values(values).some(value => value !== '')
-        ? 'Revisa los datos leídos. Puedes completar los campos vacíos o acercar la sección que falta y volver a escanear.'
+        ? 'Revisa los datos leídos. Puedes escanear el otro lado o completar los campos vacíos.'
         : 'El lector no pudo extraer cifras de esta foto. Puedes revisar la captura o completar los datos del recibo.');
     }
     setPhase('review');
@@ -183,8 +186,7 @@ export default function ReceiptSavings({ storageScope }) {
     operation.current++;
     stop();
     setBill(empty);
-    setCapture(null);
-    capturedCanvas.current = null;
+    setCaptures({});
     setExample(false);
     setError('');
     setPhase('start');
@@ -246,26 +248,29 @@ export default function ReceiptSavings({ storageScope }) {
       <div className="receipt-camera">
         {phase === 'camera' ? <>
           <video ref={camera} muted playsInline autoPlay aria-label="Vista de la cámara" />
-          <p>Acerca el recibo y comprueba que se lean el consumo y los días facturados.</p>
+          <p>{cameraSide === 'reverso' ? 'Dale la vuelta al mismo recibo y enfoca los datos que faltan.' : 'Enfoca el frente del recibo y comprueba que se vean las cifras.'}</p>
           <button className="primary" onClick={scan}><ScanLine size={19}/> Capturar y leer recibo</button>
-          <button className="secondary" onClick={reset}>Cerrar cámara</button>
+          <button className="secondary" onClick={() => { operation.current++; stop(); setPhase(Object.keys(captures).length ? 'review' : 'start'); }}>Cerrar cámara</button>
         </> : <>
           <ScanLine size={42} aria-hidden="true"/>
           <strong>{phase === 'reading' ? (readingLocally ? 'Leyendo el texto en este navegador…' : 'Leyendo el recibo…') : 'Escanea con tu cámara'}</strong>
           <small>Usa la cámara del celular o del computador. La captura se procesa para extraer los datos.</small>
-          <button className="primary" disabled={['opening','reading'].includes(phase)} onClick={openCamera}>
-            <Camera size={18}/> {phase === 'opening' ? 'Abriendo cámara…' : 'Escanear recibo'}
+          <button className="primary" disabled={['opening','reading'].includes(phase)} onClick={() => openCamera('frente')}>
+            <Camera size={18}/> {phase === 'opening' ? 'Abriendo cámara…' : (captures.frente ? 'Volver a escanear el frente' : 'Escanear el frente')}
+          </button>
+          <button className="secondary" disabled={['opening','reading'].includes(phase)} onClick={() => openCamera('reverso')}>
+            <Camera size={18}/> {captures.reverso ? 'Volver a escanear el reverso' : 'Escanear el reverso'}
           </button>
         </>}
       </div>
-      {capture && <details className="receipt-capture">
-        <summary>Ver foto tomada</summary>
-        <img alt="Captura del recibo antes de la lectura" src={capture} />
-      </details>}
+      {Object.entries(captures).map(([side, {image, canvas}]) => <details className="receipt-capture" key={side}>
+        <summary>Ver foto del {side}</summary>
+        <img alt={'Captura del ' + side + ' del recibo'} src={image} />
+        <button className="secondary" disabled={['opening','camera','reading'].includes(phase)} onClick={() => readCapture(image, canvas, side)}>
+          Volver a leer el {side}
+        </button>
+      </details>)}
       <div className="receipt-options">
-        {capture && <button className="primary" disabled={phase === 'reading'} onClick={() => readCapture(capture, capturedCanvas.current)}>
-          <ScanLine size={18}/> Leer foto y llenar campos
-        </button>}
         <button className="secondary" onClick={() => { operation.current++; stop(); setError(''); setPhase('review'); }}>Escribir datos a mano</button>
         {!previous && <button className="secondary" onClick={() => {
           reset();
