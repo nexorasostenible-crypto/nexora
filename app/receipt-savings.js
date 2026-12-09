@@ -20,7 +20,7 @@ const actions = {
   },
 };
 
-export default function ReceiptSavings() {
+export default function ReceiptSavings({ storageScope }) {
   const [service, setService] = useState('luz');
   const [profile, setProfile] = useState('Hogar');
   const [bill, setBill] = useState(empty);
@@ -33,6 +33,19 @@ export default function ReceiptSavings() {
   const stream = useRef(null);
   const operation = useRef(0);
   const stop = () => { stream.current?.getTracks().forEach(track => track.stop()); stream.current = null; };
+  const storageKey = 'nexora-recibo-base:' + (storageScope || 'personal');
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved && actions[saved.service]?.[saved.profile] && saved.days > 0) {
+        setService(saved.service);
+        setProfile(saved.profile);
+        setPrevious(saved);
+      }
+    } catch {
+      // The current scan is still available when browser storage is restricted.
+    }
+  }, [storageKey]);
   useEffect(() => () => { operation.current++; stop(); }, []);
   useEffect(() => {
     if (phase === 'camera' && camera.current) camera.current.srcObject = stream.current;
@@ -100,18 +113,39 @@ export default function ReceiptSavings() {
     setPhase('start');
   }
 
+  function saveComparison() {
+    const reference = {service, profile, consumption, days, total:bill.total};
+    setPrevious(reference);
+    reset();
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(reference));
+    } catch {
+      setError('Este navegador no pudo guardar la referencia para otra visita.');
+    }
+  }
+
+  function clearComparison() {
+    setPrevious(null);
+    reset();
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      setError('Este navegador no pudo borrar la referencia guardada.');
+    }
+  }
+
   return <div className="receipt-layout"><style>{`
 .receipt-layout {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
 .receipt-layout .panel {margin:0;min-width:0;padding:clamp(16px,3vw,28px)}
 .receipt-intro {margin-top:0}
 .receipt-options,.receipt-metrics {display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .receipt-label {display:grid;gap:5px;margin:12px 0;font-weight:600}
-.receipt-label input,.receipt-label select {width:100%;box-sizing:border-box;padding:10px;border:1px solid #8daea9;border-radius:9px;background:#fff;color:#173735}
-.receipt-camera {position:relative;display:grid;justify-items:center;text-align:center;gap:12px;padding:25px 12px;border:1px dashed #78ac9f;border-radius:16px;background:#edf8f4;color:#153d37}
+.receipt-label input,.receipt-label select {width:100%;box-sizing:border-box;padding:10px;border:1px solid #876753;border-radius:9px;background:#1a1715;color:var(--ivory)}
+.receipt-camera {position:relative;display:grid;justify-items:center;text-align:center;gap:12px;padding:25px 12px;border:1px dashed #788660;border-radius:16px;background:#222e20;color:#f5efe6}
 .receipt-camera video {width:100%;max-height:420px;object-fit:contain;background:#173735;border-radius:10px}
-.receipt-form {border-top:1px solid #b6ccc7;padding-top:14px}
-.receipt-plan .receipt-kicker {font-size:.78rem;font-weight:700;letter-spacing:.085em;color:#347565}
-.receipt-metrics div {flex:1 1 130px;padding:14px;border-radius:12px;background:#edf8f4;color:#153d37}
+.receipt-form {border-top:1px solid var(--line);padding-top:14px}
+.receipt-plan .receipt-kicker {font-size:.78rem;font-weight:700;letter-spacing:.085em;color:#bfcc9a}
+.receipt-metrics div {flex:1 1 130px;padding:14px;border-radius:12px;background:#222e20;color:#f5efe6}
 .receipt-metrics strong,.receipt-plan > small {display:block;margin-top:7px}
 .receipt-plan li+li {margin-top:10px}
 @media(max-width:800px){.receipt-layout{grid-template-columns:1fr}}
@@ -120,8 +154,8 @@ export default function ReceiptSavings() {
       <p className="receipt-intro">Lee tu recibo con la cámara y prepara un plan para reducir el consumo del próximo período.</p>
       <div className="receipt-options" aria-label="Servicio">
         {[['luz', 'Energía eléctrica', Zap], ['agua', 'Agua', Droplets]].map(([key, label, Icon]) =>
-          <button className={service === key ? 'primary' : 'secondary'} aria-pressed={service === key} key={key} onClick={() => {
-            if (service !== key) { reset(); setService(key); setPrevious(null); }
+          <button className={service === key ? 'primary' : 'secondary'} aria-pressed={service === key} disabled={previous !== null} key={key} onClick={() => {
+            if (service !== key) { reset(); setService(key); }
           }}><Icon size={18} /> {label}</button>)}
       </div>
       <label className="receipt-label">¿Dónde quieres ahorrar?
@@ -172,12 +206,13 @@ export default function ReceiptSavings() {
     <section className="panel receipt-plan" aria-live="polite">
       <span className="receipt-kicker">CONSUMO Y AHORRO</span>
       <h2>{previous ? 'Comparación de recibos' : 'Mi plan de ahorro'}</h2>
-      {phase !== 'plan' ? <p>{previous ? 'Escanea el siguiente recibo y confirma sus datos.' : 'Escanea un recibo o prueba el ejemplo para ver tu meta y las acciones de ahorro.'}</p> : previous ? <>
+      {phase !== 'plan' ? <><p>{previous ? 'Escanea el siguiente recibo y confirma sus datos.' : 'Escanea un recibo o prueba el ejemplo para ver tu meta y las acciones de ahorro.'}</p>
+        {previous && <button className="secondary" onClick={clearComparison}>Empezar otro análisis</button>}</> : previous ? <>
         <p>Consumo diario anterior <strong>{format.format(previous.consumption / previous.days)} {unit}/día</strong></p>
         <p>Consumo diario actual <strong>{format.format(consumption / days)} {unit}/día</strong></p>
         <p>Cambio diario <strong>{format.format(consumption / days - previous.consumption / previous.days)} {unit}/día</strong></p>
         {previous.total !== '' && bill.total !== '' && <p>Cambio en el total facturado <strong>{pesos.format(Number(bill.total) - Number(previous.total))}</strong></p>}
-        <button className="secondary" onClick={() => { reset(); setPrevious(null); }}>Empezar otro análisis</button>
+        <button className="secondary" onClick={clearComparison}>Empezar otro análisis</button>
       </> : <>
         {example && <p>Datos de ejemplo</p>}
         <div className="receipt-metrics">
@@ -186,8 +221,8 @@ export default function ReceiptSavings() {
         </div>
         <p>Tu promedio fue de {format.format(consumption / days)} {unit}/día. El valor estimado usa la tarifa variable indicada.</p>
         <ol>{[...actions[service][profile], 'Registra el medidor una vez por semana y compara tu consumo diario con la meta.'].map(action => <li key={action}>{action}</li>)}</ol>
-        {!example && <button className="secondary" onClick={() => { setPrevious({consumption, days, total:bill.total}); reset(); }}>Escanear el siguiente recibo</button>}
-        {!example && <small>La comparación está disponible mientras mantengas abierta esta vista.</small>}
+        {!example && <button className="secondary" onClick={saveComparison}>Guardar como referencia</button>}
+        {!example && <small>Los datos de referencia se guardan en este navegador.</small>}
       </>}
     </section>
   </div>;
