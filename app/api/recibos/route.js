@@ -47,10 +47,13 @@ export async function POST(request) {
   let local = {};
   try {
     local = await readReceiptImage(Buffer.from(input.image.slice(input.image.indexOf(',') + 1), 'base64'), input.service);
+    if (input.mode === 'pdf-page') return reply(local);
     if ((local.consumption != null && local.days != null && local.total != null && !reverse) || (reverse && local.tariff != null)) return reply(local);
   } catch (error) {
     console.warn('Receipt OCR failed', error?.code || error?.name || 'unknown');
   }
+
+  if (input.mode === 'pdf-page') return Response.json({ error: 'Lectura de página indisponible' }, { status: 503 });
 
   try {
     const response = await complete(request, {
