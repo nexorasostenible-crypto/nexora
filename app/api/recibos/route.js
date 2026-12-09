@@ -34,8 +34,24 @@ async function readDigitalReceipt(request, fileType) {
   }
 }
 
+async function readOriginalPhoto(request) {
+  const service = new URL(request.url).searchParams.get('service');
+  if (!['luz','agua'].includes(service)) return Response.json({error:'Servicio inválido'}, {status:400});
+  if (Number(request.headers.get('content-length')) > 3_500_000) return Response.json({error:'Imagen demasiado grande'}, {status:413});
+  const image = Buffer.from(await request.arrayBuffer());
+  if (image.length > 3_500_000) return Response.json({error:'Imagen demasiado grande'}, {status:413});
+  if (image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff) return Response.json({error:'Imagen inválida'}, {status:400});
+  try {
+    return reply(await readReceiptImage(image, service));
+  } catch {
+    console.warn('Receipt original page OCR failed');
+    return Response.json({error:'Lectura de página indisponible'}, {status:503});
+  }
+}
+
 export async function POST(request) {
   const fileType = request.headers.get('content-type')?.split(';')[0];
+  if (fileType === 'image/jpeg') return readOriginalPhoto(request);
   if (fileType === 'application/pdf' || fileType === wordType) return readDigitalReceipt(request, fileType);
   const input = await request.json().catch(() => null);
   if (!['luz','agua'].includes(input?.service) || typeof input.image !== 'string'
