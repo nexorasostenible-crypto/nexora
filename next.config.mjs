@@ -1,6 +1,7 @@
 const nextConfig = {
   serverExternalPackages: ['tesseract.js', 'tesseract.js-core', 'sharp', 'pdf-parse', '@tesseract.js-data/spa'],
   outputFileTracingIncludes: {
+    '/api/recibos/pdf-worker': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs'],
     '/api/recibos': [
       './node_modules/tesseract.js/src/worker-script/**/*',
       './node_modules/tesseract.js-core/**/*',
