@@ -21,7 +21,7 @@ const actions = {
   },
 };
 
-async function readInBrowser(image, service) {
+async function readInBrowser(image, service, alternateImage) {
   let worker;
   let expired = false;
   let timer;
@@ -36,7 +36,12 @@ async function readInBrowser(image, service) {
       }
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
       const { data } = await worker.recognize(image);
-      return parseReceiptText(data.text, service);
+      const first = parseReceiptText(data.text, service);
+      if (first.consumption != null && first.days != null) return first;
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+      const alternate = await worker.recognize(alternateImage());
+      const second = parseReceiptText(alternate.data.text, service);
+      return Object.fromEntries(Object.keys(first).map(key => [key, first[key] ?? second[key]]));
     };
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => { expired = true; reject(new Error('OCR timeout')); }, 45000);
@@ -57,6 +62,7 @@ export default function ReceiptSavings({ storageScope }) {
   const [phase, setPhase] = useState('start');
   const [error, setError] = useState('');
   const [readingLocally, setReadingLocally] = useState(false);
+  const [capture, setCapture] = useState(null);
   const [pct, setPct] = useState(10);
   const camera = useRef(null);
   const stream = useRef(null);
@@ -90,6 +96,7 @@ export default function ReceiptSavings({ storageScope }) {
     setError('');
     if (example) setBill(empty);
     setExample(false);
+    setCapture(null);
     setPhase('opening');
     try {
       const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
@@ -113,6 +120,16 @@ export default function ReceiptSavings({ storageScope }) {
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
     const image = canvas.toDataURL('image/jpeg', .88);
+    setCapture(image);
+    const alternateImage = () => {
+      const adjusted = document.createElement('canvas');
+      adjusted.width = canvas.width;
+      adjusted.height = canvas.height;
+      const context = adjusted.getContext('2d');
+      context.filter = 'grayscale(1) contrast(1.5)';
+      context.drawImage(canvas, 0, 0);
+      return adjusted.toDataURL('image/jpeg', .9);
+    };
     stop();
     setError('');
     setReadingLocally(false);
@@ -136,7 +153,7 @@ export default function ReceiptSavings({ storageScope }) {
     if (remote?.consumption == null || remote?.days == null) {
       setReadingLocally(true);
       try {
-        local = await readInBrowser(image, service);
+        local = await readInBrowser(image, service, alternateImage);
       } catch {
         if (id !== operation.current) return;
         if (!remote) setError('El lector no está disponible en este momento. Puedes volver a intentar o ingresar los datos a mano.');
@@ -149,7 +166,7 @@ export default function ReceiptSavings({ storageScope }) {
     if ((remote || local) && (values.consumption === '' || values.days === '')) {
       setError(Object.values(values).some(value => value !== '')
         ? 'Revisa los datos leídos. Puedes completar los campos vacíos o acercar la sección que falta y volver a escanear.'
-        : 'La captura no mostró datos legibles. Acerca la sección de consumo y días facturados, evita reflejos y vuelve a escanear.');
+        : 'El lector no identificó cifras en esta captura. Mira la foto tomada, encuadra de cerca el consumo y los días facturados y vuelve a escanear.');
     }
     setPhase('review');
   }
@@ -158,6 +175,7 @@ export default function ReceiptSavings({ storageScope }) {
     operation.current++;
     stop();
     setBill(empty);
+    setCapture(null);
     setExample(false);
     setError('');
     setPhase('start');
@@ -192,6 +210,9 @@ export default function ReceiptSavings({ storageScope }) {
 .receipt-label {display:grid;gap:5px;margin:12px 0;font-weight:600}
 .receipt-label input,.receipt-label select {width:100%;box-sizing:border-box;padding:10px;border:1px solid #876753;border-radius:9px;background:#1a1715;color:var(--ivory)}
 .receipt-camera {position:relative;display:grid;justify-items:center;text-align:center;gap:12px;padding:25px 12px;border:1px dashed #788660;border-radius:16px;background:#222e20;color:#f5efe6}
+.receipt-capture {margin-top:12px}
+.receipt-capture summary {cursor:pointer}
+.receipt-capture img {display:block;width:100%;max-height:360px;object-fit:contain;margin-top:8px;border-radius:10px}
 .receipt-camera video {width:100%;max-height:420px;object-fit:contain;background:#173735;border-radius:10px}
 .receipt-form {border-top:1px solid var(--line);padding-top:14px}
 .receipt-plan .receipt-kicker {font-size:.78rem;font-weight:700;letter-spacing:.085em;color:#bfcc9a}
@@ -228,6 +249,10 @@ export default function ReceiptSavings({ storageScope }) {
           </button>
         </>}
       </div>
+      {capture && <details className="receipt-capture">
+        <summary>Ver foto tomada</summary>
+        <img alt="Captura del recibo antes de la lectura" src={capture} />
+      </details>}
       <div className="receipt-options">
         <button className="secondary" onClick={() => { operation.current++; stop(); setError(''); setPhase('review'); }}>Ingresar datos</button>
         {!previous && <button className="secondary" onClick={() => {
