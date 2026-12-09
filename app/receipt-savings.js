@@ -12,7 +12,7 @@ const format = new Intl.NumberFormat('es-CO', {maximumFractionDigits: 2});
 const pesos = new Intl.NumberFormat('es-CO', {style:'currency', currency:'COP', maximumFractionDigits:0});
 const actions = {
   luz: {
-    Hogar: ['Si usas aire acondicionado, programa el apagado 30 minutos antes durante una semana y anota cuántas noches lo aplicaste.', 'Elige un segundo cambio medible: cuenta cuántas lámparas dejas de usar y cuántos minutos por noche. Usa su potencia combinada para estimar el aporte.'],
+    Hogar: ['Durante una semana, apaga las luces de los cuartos vacíos. Empieza por la habitación donde más se quedan encendidas.', 'Elige un equipo que suelas dejar prendido sin usar y pon un recordatorio para apagarlo cuando termines.'],
     Emprendimiento: ['Durante una semana, anota qué equipos se quedan encendidos entre turnos y cuántos minutos podrías reducir de forma segura.', 'Si tu proceso requiere precalentar equipos, agrupa las tareas del mismo turno y registra cuántos precalentamientos ahorras.'],
     Organización: ['Revisa iluminación y climatización al cierre de la jornada.', 'Organiza horarios por zonas según la ocupación y asigna un responsable.'],
   },
@@ -102,6 +102,11 @@ export default function ReceiptSavings({ storageScope }) {
   const unit = service === 'luz' ? 'kWh' : 'm³';
   const [consumption, days] = [Number(bill.consumption), Number(bill.days)];
   const saved = consumption * pct / 100;
+  const currentDaily = days > 0 ? consumption / days : 0;
+  const previousDaily = previous ? previous.consumption / previous.days : 0;
+  const dailyChange = currentDaily - previousDaily;
+  const comparableTotal = previous && previous.total != null && previous.total !== '' && bill.total !== '';
+  const billChange = comparableTotal ? Number(bill.total) - Number(previous.total) : 0;
   const usable = consumption >= 0 && bill.consumption !== '' && Number.isInteger(days) && days > 0;
 
   async function openCamera(side) {
@@ -317,7 +322,7 @@ export default function ReceiptSavings({ storageScope }) {
   }
 
   function saveComparison() {
-    const reference = {service, profile, consumption, days, total:bill.total};
+    const reference = {service, profile, consumption, days, total:bill.total, tariff:bill.tariff, target:consumption - saved};
     setPrevious(reference);
     reset();
     try {
@@ -341,6 +346,10 @@ export default function ReceiptSavings({ storageScope }) {
 .receipt-layout {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
 .receipt-layout .panel {margin:0;min-width:0;padding:clamp(16px,3vw,28px)}
 .receipt-intro {margin-top:0}
+.receipt-saved {padding:14px 16px;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:#222e20}
+.receipt-saved h2 {margin:0 0 6px}
+.receipt-saved summary {cursor:pointer;font-weight:650}
+.receipt-saved .secondary {margin-top:8px}
 .receipt-options,.receipt-metrics {display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .receipt-label {display:grid;gap:5px;margin:12px 0;font-weight:600}
 .receipt-label input,.receipt-label select {width:100%;box-sizing:border-box;padding:10px;border:1px solid #876753;border-radius:9px;background:#1a1715;color:var(--ivory)}
@@ -377,6 +386,21 @@ export default function ReceiptSavings({ storageScope }) {
           {Object.keys(actions.luz).map(name => <option key={name}>{name}</option>)}
         </select>
       </label>
+      {previous && <section className="receipt-saved" aria-label="Mi factura guardada">
+        <h2>Mi factura guardada</h2>
+        <p>Consumiste <strong>{format.format(previous.consumption)} {unit}</strong> en {previous.days} días.
+          {previous.total != null && previous.total !== '' && <> El total fue <strong>{pesos.format(Number(previous.total))}</strong>.</>}
+        </p>
+        <details>
+          <summary>Ver lectura y meta guardadas</summary>
+          {previous.tariff != null && previous.tariff !== '' && <p>Precio por {unit} usado para el plan <strong>{format.format(Number(previous.tariff))} COP</strong>.</p>}
+          {Number.isFinite(previous.target) && <p>Tu meta era usar <strong>{format.format(previous.target)} {unit}</strong> o menos en {previous.days} días.</p>}
+          <p>Sube tu próximo recibo debajo de este resumen para compararlos. Esta factura está guardada en este navegador.</p>
+          <button className="secondary" onClick={() => {
+            if (window.confirm('¿Quieres quitar de este navegador el recibo guardado para comparar?')) clearComparison();
+          }}>Quitar recibo guardado</button>
+        </details>
+      </section>}
       <section className="receipt-upload" aria-label="Subir factura">
         <h2>Subir factura</h2>
         <p>Añade una foto, un PDF o un archivo Word (.docx). Puedes añadir otra foto del mismo recibo para completar los datos.</p>
@@ -452,23 +476,22 @@ export default function ReceiptSavings({ storageScope }) {
     <section className="panel receipt-plan" aria-live="polite">
       <span className="receipt-kicker">CONSUMO Y AHORRO</span>
       <h2>{previous ? 'Comparación de recibos' : 'Mi plan de ahorro'}</h2>
-      {phase !== 'plan' ? <><p>{previous ? 'Escanea el siguiente recibo y confirma sus datos.' : 'Escanea un recibo o prueba el ejemplo para ver tu meta y las acciones de ahorro.'}</p>
-        {previous && <button className="secondary" onClick={clearComparison}>Empezar otro análisis</button>}</> : previous ? <>
-        <p>Consumo diario anterior <strong>{format.format(previous.consumption / previous.days)} {unit}/día</strong></p>
-        <p>Consumo diario actual <strong>{format.format(consumption / days)} {unit}/día</strong></p>
-        <p>Cambio diario <strong>{format.format(consumption / days - previous.consumption / previous.days)} {unit}/día</strong></p>
-        {previous.total !== '' && bill.total !== '' && <p>Cambio en el total facturado <strong>{pesos.format(Number(bill.total) - Number(previous.total))}</strong></p>}
-        <button className="secondary" onClick={clearComparison}>Empezar otro análisis</button>
+      {phase !== 'plan' ? <p>{previous ? 'Sube el siguiente recibo y pulsa «Comparar recibos». Puedes consultar la lectura anterior en «Mi factura guardada».' : 'Sube un recibo o prueba el ejemplo para ver cuánto puedes ahorrar y por dónde empezar.'}</p> : previous ? <>
+        <h3>{Math.abs(dailyChange) < .005 ? 'Tu consumo diario se mantuvo parecido' : dailyChange < 0 ? 'Usaste menos cada día' : 'Usaste más cada día'}</h3>
+        <p>Pasaste de <strong>{format.format(previousDaily)} a {format.format(currentDaily)} {unit} por día</strong>. Así puedes comparar aunque los recibos tengan distinta cantidad de días.</p>
+        {comparableTotal && <p>{billChange === 0 ? 'El total de ambos recibos fue igual.' : <>La factura llegó <strong>{pesos.format(Math.abs(billChange))} {billChange < 0 ? 'más barata' : 'más cara'}</strong>.</>}</p>}
       </> : <>
         {example && <p>Datos de ejemplo</p>}
+        <p>En este recibo usaste <strong>{format.format(consumption)} {unit}</strong> en {days} días. Para bajar un {pct} %, intenta usar <strong>{format.format(saved)} {unit} menos</strong> en un período igual de largo.</p>
         <div className="receipt-metrics">
-          <div><small>Meta para {days} días</small><strong>{format.format(consumption - saved)} {unit}</strong></div>
-          <div><small>Ahorro variable estimado</small><strong>{bill.tariff !== '' ? pesos.format(saved * Number(bill.tariff)) : 'Ingresa la tarifa'}</strong></div>
+          <div><small>Tu meta para {days} días</small><strong>{format.format(consumption - saved)} {unit}</strong></div>
+          {bill.tariff !== '' && <div><small>Posible ahorro en el cargo por consumo</small><strong>{pesos.format(saved * Number(bill.tariff))}</strong></div>}
         </div>
+        {service === 'luz' && <p>Los kWh son la unidad que usa tu recibo para indicar cuánta electricidad consumiste.</p>}
         <SavingsPlanDetail service={service} profile={profile} consumption={consumption} days={days}
           target={consumption - saved} tariff={bill.tariff} suggestions={actions[service][profile]} />
-        {!example && <button className="secondary" onClick={saveComparison}>Guardar recibo para comparar el próximo mes</button>}
-        {!example && <small>Se guardan las cifras del recibo en este navegador. Las simulaciones y lecturas de medidor de esta vista se conservan mientras el plan esté abierto.</small>}
+        {!example && <button className="secondary" onClick={saveComparison}>Guardar en Mi factura guardada</button>}
+        {!example && <small>Podrás volver a ver las cifras y la meta guardadas en este navegador.</small>}
       </>}
     </section>
   </div>;
