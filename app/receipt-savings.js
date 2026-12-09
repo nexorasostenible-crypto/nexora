@@ -69,10 +69,12 @@ export default function ReceiptSavings({ storageScope }) {
   const [error, setError] = useState('');
   const [readingLocally, setReadingLocally] = useState(false);
   const [pdfSources, setPdfSources] = useState(null);
+  const [fileName, setFileName] = useState('');
   const [captures, setCaptures] = useState({});
   const [cameraSide, setCameraSide] = useState('frente');
   const [pct, setPct] = useState(10);
   const camera = useRef(null);
+  const receiptInput = useRef(null);
   const stream = useRef(null);
   const operation = useRef(0);
   const activeRead = useRef(null);
@@ -229,6 +231,8 @@ export default function ReceiptSavings({ storageScope }) {
 
   async function openDigitalReceipt(file) {
     if (!file) return;
+    setFileName(file.name);
+    setPdfSources(null);
     if (/\.(?:jpe?g|png|webp)$/i.test(file.name) || /^image\/(?:jpeg|png|webp)$/.test(file.type)) {
       await openReceiptPhoto(file);
       return;
@@ -293,6 +297,8 @@ export default function ReceiptSavings({ storageScope }) {
     setPdfSources(null);
     setCaptures({});
     setExample(false);
+    setFileName('');
+    if (receiptInput.current) receiptInput.current.value = '';
     setError('');
     setPhase('start');
   }
@@ -362,13 +368,16 @@ export default function ReceiptSavings({ storageScope }) {
         <h2>Subir factura</h2>
         <p>Añade una foto, un PDF o un archivo Word (.docx). Puedes añadir otra foto del mismo recibo para completar los datos.</p>
         <label className="receipt-label">{['pdf','preparing','reading'].includes(phase) ? 'Procesando la factura…' : 'Seleccionar archivo de la factura'}
-          <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.docx" disabled={['opening','camera','reading','pdf','preparing'].includes(phase)} onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            openDigitalReceipt(file);
-          }}/>
+          <input ref={receiptInput} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.docx"
+            disabled={['opening','camera','reading','pdf','preparing'].includes(phase)}
+            onChange={event => openDigitalReceipt(event.target.files?.[0])} />
         </label>
+        {fileName && <p role="status" style={{overflowWrap:'anywhere'}}>
+          {['pdf','preparing','reading'].includes(phase) ? 'Leyendo ' : pdfSources ? 'Lectura completada · ' : 'Archivo seleccionado · '}{fileName}
+        </p>}
         {['pdf','preparing','reading'].includes(phase) && <button className="secondary" onClick={stopReading}>Detener lectura</button>}
+        {/\.(pdf|docx)$/i.test(fileName) && phase === 'review' && !pdfSources && <button className="secondary"
+          onClick={() => openDigitalReceipt(receiptInput.current?.files?.[0])}>Volver a leer este archivo</button>}
         {pdfSources && <ul>{Object.entries(pdfSources).map(([key, source]) => <li key={key}>
           {fields[key]} · {source.page ? 'página ' + source.page + ' (' + source.method + ')' : source.method}
         </li>)}</ul>}
