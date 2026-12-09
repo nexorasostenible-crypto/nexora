@@ -68,6 +68,7 @@ export default function ReceiptSavings({ storageScope }) {
   const [phase, setPhase] = useState('start');
   const [error, setError] = useState('');
   const [readingLocally, setReadingLocally] = useState(false);
+  const [pdfSources, setPdfSources] = useState(null);
   const [captures, setCaptures] = useState({});
   const [cameraSide, setCameraSide] = useState('frente');
   const [pct, setPct] = useState(10);
@@ -103,6 +104,7 @@ export default function ReceiptSavings({ storageScope }) {
     const id = ++operation.current;
     setError('');
     if (example) setBill(empty);
+    setPdfSources(null);
     setExample(false);
     setCameraSide(side);
     setPhase('opening');
@@ -194,6 +196,45 @@ export default function ReceiptSavings({ storageScope }) {
     setPhase('review');
   }
 
+  async function openDigitalReceipt(file) {
+    if (!file) return;
+    if (file.size > 3_500_000) {
+      setError('El PDF supera 3,5 MB. Descarga el duplicado de un solo período.');
+      return;
+    }
+    const id = ++operation.current;
+    stop();
+    activeRead.current?.abort();
+    const controller = new AbortController();
+    activeRead.current = controller;
+    setError('');
+    setPhase('pdf');
+    try {
+      const response = await fetch('/api/recibos?service=' + service, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/pdf'},
+        body: file,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(47000)]),
+      });
+      const result = await response.json().catch(() => null);
+      if (id !== operation.current) return;
+      if (!response.ok || !result?.values) throw new Error(result?.error || 'No se pudo leer el PDF en este momento.');
+      setBill(Object.fromEntries(Object.keys(empty).map(key => [key, result.values[key] ?? ''])));
+      setPdfSources(result.sources);
+      setCaptures({});
+      setExample(false);
+      if (result.values.consumption == null || result.values.days == null) {
+        setError('Solo encontramos parte de los datos. Prueba con el PDF completo de la factura para que NEXORA lea el consumo y los días.');
+      }
+    } catch (error) {
+      if (id !== operation.current) return;
+      setError(error.name === 'TimeoutError' ? 'La lectura del PDF tardó demasiado. Intenta con el duplicado de un solo período.' : error.message);
+    }
+    if (id !== operation.current) return;
+    activeRead.current = null;
+    setPhase('review');
+  }
+
   function stopReading() {
     operation.current++;
     activeRead.current?.abort();
@@ -209,6 +250,7 @@ export default function ReceiptSavings({ storageScope }) {
     activeRead.current = null;
     stop();
     setBill(empty);
+    setPdfSources(null);
     setCaptures({});
     setExample(false);
     setError('');
@@ -285,18 +327,37 @@ export default function ReceiptSavings({ storageScope }) {
           <strong>{phase === 'reading' ? (readingLocally ? 'Leyendo el texto en este navegador…' : 'Leyendo el recibo…') : 'Escanea con tu cámara'}</strong>
           <small>{phase === 'reading' ? 'Si tienes datos del recibo, puedes continuar mientras conservas las fotos y las cifras ya leídas.' : 'Usa la cámara del celular o del computador. La captura se procesa para extraer los datos.'}</small>
           {phase === 'reading' && <button className="secondary" onClick={stopReading}>Detener lectura y revisar datos</button>}
-          <button className="primary" disabled={['opening','reading'].includes(phase)} onClick={() => openCamera('frente')}>
+          <button className="primary" disabled={['opening','reading','pdf'].includes(phase)} onClick={() => openCamera('frente')}>
             <Camera size={18}/> {phase === 'opening' ? 'Abriendo cámara…' : (captures.frente ? 'Volver a escanear el frente' : 'Escanear el frente')}
           </button>
-          <button className="secondary" disabled={['opening','reading'].includes(phase)} onClick={() => openCamera('reverso')}>
+          <button className="secondary" disabled={['opening','reading','pdf'].includes(phase)} onClick={() => openCamera('reverso')}>
             <Camera size={18}/> {captures.reverso ? 'Volver a escanear el reverso' : 'Escanear el reverso'}
           </button>
         </>}
       </div>
+      <details className="receipt-capture" open={phase === 'pdf' || pdfSources !== null}>
+        <summary>{service === 'luz' ? 'Consultar en Afinia y leer factura digital' : 'Leer factura digital de agua'}</summary>
+        {service === 'luz' && <p>Abre Afinia, consulta el duplicado con tu NIC, completa la validación y descarga la factura. Luego selecciona el PDF aquí.</p>}
+        {service === 'agua' && <p>Selecciona el PDF de tu factura de agua para extraer sus datos.</p>}
+        <div className="receipt-options">
+          {service === 'luz' && <a className="secondary" href="https://oficinavirtual-afinia.powerappsportals.com/" target="_blank" rel="noreferrer">Abrir Oficina Virtual de Afinia</a>}
+          {phase === 'pdf' && <button className="secondary" onClick={stopReading}>Detener lectura del PDF</button>}
+        </div>
+        <label className="receipt-label">{phase === 'pdf' ? 'Leyendo factura digital…' : 'Seleccionar PDF de la factura'}
+          <input type="file" accept="application/pdf,.pdf" disabled={['opening','camera','reading','pdf'].includes(phase)} onChange={event => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            openDigitalReceipt(file);
+          }}/>
+        </label>
+        {pdfSources && <ul>{Object.entries(pdfSources).map(([key, source]) => <li key={key}>
+          {fields[key]} · página {source.page} ({source.method})
+        </li>)}</ul>}
+      </details>
       {Object.entries(captures).map(([side, {image, canvas}]) => <details className="receipt-capture" key={side}>
         <summary>Ver foto del {side}</summary>
         <img alt={'Captura del ' + side + ' del recibo'} src={image} />
-        <button className="secondary" disabled={['opening','camera','reading'].includes(phase)} onClick={() => readCapture(image, canvas, side)}>
+        <button className="secondary" disabled={['opening','camera','reading','pdf'].includes(phase)} onClick={() => readCapture(image, canvas, side)}>
           Volver a leer el {side}
         </button>
       </details>)}
