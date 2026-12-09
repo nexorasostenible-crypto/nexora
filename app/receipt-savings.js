@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Droplets, ScanLine, Zap } from 'lucide-react';
+import SavingsPlanDetail from './savings-plan-detail';
 import { parseReceiptLayout } from '../lib/receipt-text.mjs';
 
 const empty = { consumption: '', days: '', tariff: '', total: '' };
@@ -10,8 +11,8 @@ const format = new Intl.NumberFormat('es-CO', {maximumFractionDigits: 2});
 const pesos = new Intl.NumberFormat('es-CO', {style:'currency', currency:'COP', maximumFractionDigits:0});
 const actions = {
   luz: {
-    Hogar: ['Identifica qué equipos quedan encendidos sin uso y apágalos cuando termines.', 'Si usas aire acondicionado, reduce el tiempo de uso en los espacios desocupados.'],
-    Emprendimiento: ['Revisa qué equipos consumen entre turnos y programa su apagado cuando sea viable.', 'Agrupa tareas que requieren precalentar equipos y compara el consumo semanal.'],
+    Hogar: ['Si usas aire acondicionado, programa el apagado 30 minutos antes durante una semana y anota cuántas noches lo aplicaste.', 'Elige un segundo cambio medible: cuenta cuántas lámparas dejas de usar y cuántos minutos por noche. Usa su potencia combinada para estimar el aporte.'],
+    Emprendimiento: ['Durante una semana, anota qué equipos se quedan encendidos entre turnos y cuántos minutos podrías reducir de forma segura.', 'Si tu proceso requiere precalentar equipos, agrupa las tareas del mismo turno y registra cuántos precalentamientos ahorras.'],
     Organización: ['Revisa iluminación y climatización al cierre de la jornada.', 'Organiza horarios por zonas según la ocupación y asigna un responsable.'],
   },
   agua: {
@@ -21,10 +22,11 @@ const actions = {
   },
 };
 
-async function readInBrowser(image, service, alternateImage) {
+async function readInBrowser(image, service, alternateImage, signal) {
   let worker;
   let expired = false;
   let timer;
+  let cancel;
   try {
     const read = async () => {
       const { createWorker, PSM } = await import('tesseract.js');
@@ -44,11 +46,15 @@ async function readInBrowser(image, service, alternateImage) {
       return Object.fromEntries(Object.keys(first).map(key => [key, first[key] ?? second[key]]));
     };
     const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => { expired = true; reject(new Error('OCR timeout')); }, 45000);
+      cancel = () => { expired = true; reject(new Error('OCR stopped')); };
+      timer = setTimeout(cancel, 16000);
+      if (signal.aborted) cancel();
+      else signal.addEventListener('abort', cancel, {once:true});
     });
     return await Promise.race([read(), timeout]);
   } finally {
     clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
     if (worker) await worker.terminate();
   }
 }
@@ -68,6 +74,7 @@ export default function ReceiptSavings({ storageScope }) {
   const camera = useRef(null);
   const stream = useRef(null);
   const operation = useRef(0);
+  const activeRead = useRef(null);
   const stop = () => { stream.current?.getTracks().forEach(track => track.stop()); stream.current = null; };
   const storageKey = 'nexora-recibo-base:' + (storageScope || 'personal');
   useEffect(() => {
@@ -82,7 +89,7 @@ export default function ReceiptSavings({ storageScope }) {
       // The current scan is still available when browser storage is restricted.
     }
   }, [storageKey]);
-  useEffect(() => () => { operation.current++; stop(); }, []);
+  useEffect(() => () => { operation.current++; activeRead.current?.abort(); stop(); }, []);
   useEffect(() => {
     if (phase === 'camera' && camera.current) camera.current.srcObject = stream.current;
   }, [phase]);
@@ -127,6 +134,9 @@ export default function ReceiptSavings({ storageScope }) {
   async function readCapture(image, canvas, side) {
     if (!image || !canvas) return;
     const id = ++operation.current;
+    activeRead.current?.abort();
+    const controller = new AbortController();
+    activeRead.current = controller;
     const alternateImage = () => {
       const adjusted = document.createElement('canvas');
       adjusted.width = canvas.width;
@@ -147,7 +157,7 @@ export default function ReceiptSavings({ storageScope }) {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({ image, service, side }),
-        signal: AbortSignal.timeout(36000),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(24000)]),
       });
       if (response.ok) remote = await response.json();
     } catch {
@@ -156,10 +166,11 @@ export default function ReceiptSavings({ storageScope }) {
     if (id !== operation.current) return;
 
     let local;
-    if (remote?.consumption == null || remote?.days == null || remote?.total == null) {
+    const missing = key => remote?.[key] == null && bill[key] === '';
+    if (missing('consumption') || missing('days') || (side === 'reverso' && missing('tariff') && !remote)) {
       setReadingLocally(true);
       try {
-        local = await readInBrowser(image, service, alternateImage);
+        local = await readInBrowser(image, service, alternateImage, controller.signal);
       } catch {
         if (id !== operation.current) return;
         if (!remote) setError('El lector no está disponible en este momento. Puedes volver a intentar o ingresar los datos a mano.');
@@ -179,11 +190,23 @@ export default function ReceiptSavings({ storageScope }) {
         ? 'Revisa los datos leídos. Puedes escanear el otro lado o completar los campos vacíos.'
         : 'El lector no pudo extraer cifras de esta foto. Puedes revisar la captura o completar los datos del recibo.');
     }
+    activeRead.current = null;
+    setPhase('review');
+  }
+
+  function stopReading() {
+    operation.current++;
+    activeRead.current?.abort();
+    activeRead.current = null;
+    stop();
+    setError('');
     setPhase('review');
   }
 
   function reset() {
     operation.current++;
+    activeRead.current?.abort();
+    activeRead.current = null;
     stop();
     setBill(empty);
     setCaptures({});
@@ -230,6 +253,12 @@ export default function ReceiptSavings({ storageScope }) {
 .receipt-metrics div {flex:1 1 130px;padding:14px;border-radius:12px;background:#222e20;color:#f5efe6}
 .receipt-metrics strong,.receipt-plan > small {display:block;margin-top:7px}
 .receipt-plan li+li {margin-top:10px}
+.receipt-detail details {margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:12px}
+.receipt-detail summary {cursor:pointer;font-weight:650}
+.receipt-detail fieldset {min-width:0;border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:10px}
+.receipt-input-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr));gap:8px}
+.receipt-checkpoints {width:100%;border-collapse:collapse}
+.receipt-checkpoints th,.receipt-checkpoints td {padding:7px;text-align:left;border-bottom:1px solid var(--line)}
 @media(max-width:800px){.receipt-layout{grid-template-columns:1fr}}
 `}</style>
     <section className="panel receipt-panel">
@@ -254,7 +283,8 @@ export default function ReceiptSavings({ storageScope }) {
         </> : <>
           <ScanLine size={42} aria-hidden="true"/>
           <strong>{phase === 'reading' ? (readingLocally ? 'Leyendo el texto en este navegador…' : 'Leyendo el recibo…') : 'Escanea con tu cámara'}</strong>
-          <small>Usa la cámara del celular o del computador. La captura se procesa para extraer los datos.</small>
+          <small>{phase === 'reading' ? 'Si tienes datos del recibo, puedes continuar mientras conservas las fotos y las cifras ya leídas.' : 'Usa la cámara del celular o del computador. La captura se procesa para extraer los datos.'}</small>
+          {phase === 'reading' && <button className="secondary" onClick={stopReading}>Detener lectura y revisar datos</button>}
           <button className="primary" disabled={['opening','reading'].includes(phase)} onClick={() => openCamera('frente')}>
             <Camera size={18}/> {phase === 'opening' ? 'Abriendo cámara…' : (captures.frente ? 'Volver a escanear el frente' : 'Escanear el frente')}
           </button>
@@ -271,7 +301,7 @@ export default function ReceiptSavings({ storageScope }) {
         </button>
       </details>)}
       <div className="receipt-options">
-        <button className="secondary" onClick={() => { operation.current++; stop(); setError(''); setPhase('review'); }}>Escribir datos a mano</button>
+        <button className="secondary" onClick={stopReading}>Escribir datos a mano</button>
         {!previous && <button className="secondary" onClick={() => {
           reset();
           setExample(true);
@@ -311,10 +341,10 @@ export default function ReceiptSavings({ storageScope }) {
           <div><small>Meta para {days} días</small><strong>{format.format(consumption - saved)} {unit}</strong></div>
           <div><small>Ahorro variable estimado</small><strong>{bill.tariff !== '' ? pesos.format(saved * Number(bill.tariff)) : 'Ingresa la tarifa'}</strong></div>
         </div>
-        <p>Tu promedio fue de {format.format(consumption / days)} {unit}/día. El valor estimado usa la tarifa variable indicada.</p>
-        <ol>{[...actions[service][profile], 'Registra el medidor una vez por semana y compara tu consumo diario con la meta.'].map(action => <li key={action}>{action}</li>)}</ol>
-        {!example && <button className="secondary" onClick={saveComparison}>Guardar como referencia</button>}
-        {!example && <small>Los datos de referencia se guardan en este navegador.</small>}
+        <SavingsPlanDetail service={service} profile={profile} consumption={consumption} days={days}
+          target={consumption - saved} tariff={bill.tariff} suggestions={actions[service][profile]} />
+        {!example && <button className="secondary" onClick={saveComparison}>Guardar recibo para comparar el próximo mes</button>}
+        {!example && <small>Se guardan las cifras del recibo en este navegador. Las simulaciones y lecturas de medidor de esta vista se conservan mientras el plan esté abierto.</small>}
       </>}
     </section>
   </div>;
