@@ -18,7 +18,7 @@ export async function POST(request) {
   let local = {};
   try {
     local = await readReceiptImage(Buffer.from(input.image.slice(input.image.indexOf(',') + 1), 'base64'), input.service);
-    if (local.consumption != null && local.days != null && local.total != null && (!reverse || local.tariff != null)) return reply(local);
+    if ((local.consumption != null && local.days != null && local.total != null && !reverse) || (reverse && local.tariff != null)) return reply(local);
   } catch (error) {
     console.warn('Receipt OCR failed', error?.code || error?.name || 'unknown');
   }
@@ -34,7 +34,7 @@ export async function POST(request) {
           { type: 'image_url', image_url: { url: input.image, detail: 'high' } },
         ] },
       ],
-    });
+    }, 8500);
     if (!response) throw new Error();
     const data = JSON.parse(response);
     return reply(Object.fromEntries(fields.map(key => {
