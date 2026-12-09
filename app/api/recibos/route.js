@@ -79,3 +79,15 @@ export async function POST(request) {
     return Response.json({ error: 'Lectura indisponible' }, { status: 503 });
   }
 }
+
+export async function GET(request) {
+  if (process.env.VERCEL_ENV !== 'preview' || new URL(request.url).searchParams.get('test') !== 'ocr-runtime') {
+    return new Response(null, { status: 404 });
+  }
+  const { default: sharp } = await import('sharp');
+  const graphic = '<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="380"><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" font-size="38" fill="black"><text x="60" y="80">Consumo facturado: 145 kWh</text><text x="60" y="160">Dias facturados: 31</text><text x="60" y="240">Total a pagar: $ 130.710</text></g></svg>';
+  const image = await sharp(Buffer.from(graphic)).jpeg().toBuffer();
+  const values = await readReceiptImage(image, 'luz');
+  const passed = values.consumption === 145 && values.days === 31 && values.total === 130710;
+  return Response.json({ passed, values }, { status: passed ? 200 : 500, headers: { 'Cache-Control': 'no-store' } });
+}
