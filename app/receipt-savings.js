@@ -149,7 +149,7 @@ export default function ReceiptSavings({ storageScope }) {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({ image, service }),
-        signal: AbortSignal.timeout(23000),
+        signal: AbortSignal.timeout(36000),
       });
       if (response.ok) remote = await response.json();
     } catch {
@@ -174,7 +174,7 @@ export default function ReceiptSavings({ storageScope }) {
     if ((remote || local) && (values.consumption === '' || values.days === '')) {
       setError(Object.values(values).some(value => value !== '')
         ? 'Revisa los datos leídos. Puedes completar los campos vacíos o acercar la sección que falta y volver a escanear.'
-        : 'El lector no identificó cifras en esta captura. Mira la foto tomada, encuadra de cerca el consumo y los días facturados y vuelve a escanear.');
+        : 'El lector no pudo extraer cifras de esta foto. Puedes revisar la captura o completar los datos del recibo.');
     }
     setPhase('review');
   }
