@@ -2,12 +2,34 @@ import { complete } from '../../../lib/ai-provider';
 import { readReceiptImage } from '../../../lib/receipt-ocr.mjs';
 
 export const runtime = 'nodejs';
-export const maxDuration = 35;
+export const maxDuration = 45;
 
 const fields = ['consumption', 'days', 'tariff', 'total'];
 const reply = (values) => Response.json(values, { headers: { 'Cache-Control': 'no-store' } });
 
+async function readDigitalReceipt(request) {
+  const service = new URL(request.url).searchParams.get('service');
+  if (!['luz', 'agua'].includes(service)) return Response.json({error:'Selecciona el tipo de servicio.'}, {status:400});
+  const { readReceiptPdf, maxReceiptPdfBytes } = await import('../../../lib/receipt-pdf.mjs');
+  const length = Number(request.headers.get('content-length'));
+  if (length > maxReceiptPdfBytes) return Response.json({error:'El PDF supera 3,5 MB.'}, {status:413});
+  const bytes = Buffer.from(await request.arrayBuffer());
+  if (bytes.length > maxReceiptPdfBytes) return Response.json({error:'El PDF supera 3,5 MB.'}, {status:413});
+  if (bytes.subarray(0, 1024).indexOf('%PDF-') < 0) return Response.json({error:'Selecciona un archivo PDF válido.'}, {status:400});
+  try {
+    const result = await readReceiptPdf(bytes, service);
+    if (result.error) return Response.json({error:result.error}, {status:result.status});
+    if (!Object.keys(result.sources).length) return Response.json({
+      error:'El PDF abrió, pero no encontramos campos del recibo. Verifica que sea la factura completa del servicio seleccionado.',
+    }, {status:422});
+    return reply(result);
+  } catch {
+    return Response.json({error:'No pudimos abrir el PDF. Verifica que sea la factura y que se pueda abrir sin contraseña.'}, {status:422});
+  }
+}
+
 export async function POST(request) {
+  if (request.headers.get('content-type')?.split(';')[0] === 'application/pdf') return readDigitalReceipt(request);
   const input = await request.json().catch(() => null);
   if (!['luz','agua'].includes(input?.service) || typeof input.image !== 'string'
     || input.image.length > 3200000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(input.image)) {
