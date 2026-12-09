@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronLeft, ChevronRight, CircleHelp,
-  Globe2, House, Layers3, Leaf, Network, Search, Users, Trash2,
+  Globe2, House, Layers3, Leaf, Network, Search, Users, Trash2, ScanLine,
 } from 'lucide-react';
 import { project } from '../lib/motor.mjs';
 import LegalNotice, { legalVersion } from './legal-notice';
@@ -14,6 +14,7 @@ import Connections from './connections';
 import PoolingTool from './pooling-tool';
 import AssistantChat from './assistant-chat';
 import ReferenceHome from './reference-home';
+import ReceiptSavings from './receipt-savings';
 import { CredentialFields } from './access-form';
 import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
@@ -51,7 +52,9 @@ export default function Home() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get('portal');
-    if (id && /^[a-f\d-]{36}$/i.test(id)) {
+    if (params.get('vista') === 'ahorro') {
+      setView('Escanea y ahorra');
+    } else if (id && /^[a-f\d-]{36}$/i.test(id)) {
       setPortalId(id);
       if (id === hotelDemoId && params.get('modulo') === 'seguimiento') setHotelSection('Monitorear');
       setView('Mi ecosistema');
@@ -394,7 +397,8 @@ export default function Home() {
   const history = scopedId
     ? initiatives.flatMap(project => project.progress || []).sort((left, right) => right.date.localeCompare(left.date))
     : [...initiatives.flatMap(item => item.progress || []), ...cloudRecords, ...records].sort((left, right) => right.date.localeCompare(left.date));
-  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : [])] : [['Inicio', House], ...functions, ['Mi ecosistema', Leaf]];
+  const savingsDestination = ['Escanea y ahorra', ScanLine];
+  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : []), savingsDestination] : [['Inicio', House], ...functions, savingsDestination, ['Mi ecosistema', Leaf]];
   const searchForm = <form className="search-form" onSubmit={event => {
     event.preventDefault();
     void search(challenge);
@@ -488,6 +492,7 @@ export default function Home() {
               {initiatives.map(item => <option key={item.initiativeId} value={item.initiativeId}>{item.challenge}</option>)}
             </select>
           </label>}
+        {view === 'Escanea y ahorra' && <ReceiptSavings />}
         {view === 'Buscar' && <section className="nx-focus">
           {!result ? <div className="nx-focus-welcome"><Mark/><h1>¿Qué necesitas solucionar?</h1><p>Transforma tu necesidad en una oportunidad sostenible.</p>{searchForm}</div> : <>
             <div className="nx-focus-top"><span>NEXORA · Asesor sostenible</span><button className="secondary" onClick={()=>{update(previous=>({...previous,activeId:null}));setChallenge('');}}>Nueva consulta</button></div>
