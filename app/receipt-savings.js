@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Droplets, ScanLine, Zap } from 'lucide-react';
-import { parseReceiptText } from '../lib/receipt-text.mjs';
+import { parseReceiptLayout } from '../lib/receipt-text.mjs';
 
 const empty = { consumption: '', days: '', tariff: '', total: '' };
 const fields = { consumption: 'Consumo del período', days: 'Días facturados', tariff: 'Tarifa variable por unidad (COP)', total: 'Total facturado (COP)' };
@@ -35,12 +35,12 @@ async function readInBrowser(image, service, alternateImage) {
         return null;
       }
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-      const { data } = await worker.recognize(image);
-      const first = parseReceiptText(data.text, service);
-      if (first.consumption != null && first.days != null) return first;
-      await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+      const { data } = await worker.recognize(image, {}, { text:true, tsv:true });
+      const first = parseReceiptLayout(data.text, data.tsv, service);
+      if (first.consumption != null && first.days != null && first.total != null) return first;
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
       const alternate = await worker.recognize(alternateImage());
-      const second = parseReceiptText(alternate.data.text, service);
+      const second = parseReceiptLayout(alternate.data.text, null, service);
       return Object.fromEntries(Object.keys(first).map(key => [key, first[key] ?? second[key]]));
     };
     const timeout = new Promise((_, reject) => {
@@ -65,6 +65,7 @@ export default function ReceiptSavings({ storageScope }) {
   const [capture, setCapture] = useState(null);
   const [pct, setPct] = useState(10);
   const camera = useRef(null);
+  const capturedCanvas = useRef(null);
   const stream = useRef(null);
   const operation = useRef(0);
   const stop = () => { stream.current?.getTracks().forEach(track => track.stop()); stream.current = null; };
@@ -97,6 +98,7 @@ export default function ReceiptSavings({ storageScope }) {
     if (example) setBill(empty);
     setExample(false);
     setCapture(null);
+    capturedCanvas.current = null;
     setPhase('opening');
     try {
       const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false });
@@ -113,14 +115,20 @@ export default function ReceiptSavings({ storageScope }) {
   async function scan() {
     const video = camera.current;
     if (!video?.videoWidth) { setError('Espera a que aparezca la imagen de la cámara.'); return; }
-    const id = ++operation.current;
     const canvas = document.createElement('canvas');
     const scale = Math.min(1, 2000 / Math.max(video.videoWidth, video.videoHeight));
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
     const image = canvas.toDataURL('image/jpeg', .88);
+    capturedCanvas.current = canvas;
     setCapture(image);
+    await readCapture(image, canvas);
+  }
+
+  async function readCapture(image, canvas) {
+    if (!image || !canvas) return;
+    const id = ++operation.current;
     const alternateImage = () => {
       const adjusted = document.createElement('canvas');
       adjusted.width = canvas.width;
@@ -150,7 +158,7 @@ export default function ReceiptSavings({ storageScope }) {
     if (id !== operation.current) return;
 
     let local;
-    if (remote?.consumption == null || remote?.days == null) {
+    if (remote?.consumption == null || remote?.days == null || remote?.total == null) {
       setReadingLocally(true);
       try {
         local = await readInBrowser(image, service, alternateImage);
@@ -176,6 +184,7 @@ export default function ReceiptSavings({ storageScope }) {
     stop();
     setBill(empty);
     setCapture(null);
+    capturedCanvas.current = null;
     setExample(false);
     setError('');
     setPhase('start');
@@ -238,7 +247,7 @@ export default function ReceiptSavings({ storageScope }) {
         {phase === 'camera' ? <>
           <video ref={camera} muted playsInline autoPlay aria-label="Vista de la cámara" />
           <p>Acerca el recibo y comprueba que se lean el consumo y los días facturados.</p>
-          <button className="primary" onClick={scan}><ScanLine size={19}/> Leer recibo</button>
+          <button className="primary" onClick={scan}><ScanLine size={19}/> Capturar y leer recibo</button>
           <button className="secondary" onClick={reset}>Cerrar cámara</button>
         </> : <>
           <ScanLine size={42} aria-hidden="true"/>
@@ -254,7 +263,10 @@ export default function ReceiptSavings({ storageScope }) {
         <img alt="Captura del recibo antes de la lectura" src={capture} />
       </details>}
       <div className="receipt-options">
-        <button className="secondary" onClick={() => { operation.current++; stop(); setError(''); setPhase('review'); }}>Ingresar datos</button>
+        {capture && <button className="primary" disabled={phase === 'reading'} onClick={() => readCapture(capture, capturedCanvas.current)}>
+          <ScanLine size={18}/> Leer foto y llenar campos
+        </button>}
+        <button className="secondary" onClick={() => { operation.current++; stop(); setError(''); setPhase('review'); }}>Escribir datos a mano</button>
         {!previous && <button className="secondary" onClick={() => {
           reset();
           setExample(true);
