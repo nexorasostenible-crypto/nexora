@@ -1,0 +1,12 @@
+const nextConfig = {
+  serverExternalPackages: ['tesseract.js', 'tesseract.js-core', 'sharp', '@tesseract.js-data/spa'],
+  outputFileTracingIncludes: {
+    '/api/recibos': [
+      './node_modules/tesseract.js/src/worker-script/**/*',
+      './node_modules/tesseract.js-core/**/*',
+      './node_modules/@tesseract.js-data/spa/4.0.0_best_int/spa.traineddata.gz',
+    ],
+  },
+};
+
+export default nextConfig;
