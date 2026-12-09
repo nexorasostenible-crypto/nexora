@@ -6,7 +6,7 @@ import { ArrowRight, Building2, ChartNoAxesCombined, ClipboardList, GraduationCa
 const kinds = ['Empresa', 'Gran empresa', 'Mediana empresa', 'Pequeña empresa', 'Microempresa', 'Emprendimiento', 'Negocio informal', 'Comercio', 'Restaurante', 'Escuela o colegio', 'Universidad', 'Hostal u hotel', 'Organización agrícola', 'Hogar o vivienda', 'Fundación o asociación', 'Entidad pública', 'Otra organización'];
 const initial = { name: '', type: kinds[0], location: '', representative: '', email: '', website: '', cover: '', emblem: '', environmentalGoal: '', activity: '', resources: '', constraints: '', budget: '', operatingScale: '', registrationStatus: '', businessNit: '', chamber: '' };
 
-async function resizeImage(file, emblem) {
+export async function resizeImage(file, emblem) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
     throw new Error('Usa JPG, PNG o WebP, hasta 8 MB.');
   }
@@ -237,7 +237,7 @@ export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, 
     </div>
     <div className="project-actions">
       {onNew && <button className="primary" onClick={onNew}>Registrar una necesidad</button>}
-      {!standalone && <button className="secondary" onClick={onEdit}>Editar ficha e imágenes</button>}
+      {onEdit && <button className="secondary" onClick={onEdit}>{standalone ? 'Editar banner y escudo' : 'Editar ficha e imágenes'}</button>}
       {space.website && <a href={space.website} target="_blank" rel="noreferrer">Sitio web</a>}
     </div>
     {!standalone && <details>
