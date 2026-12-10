@@ -24,11 +24,7 @@ export function projectWeeks(project) {
   return [...firstByWeek.values()].sort((a,b)=>a.week-b.week);
 }
 
-export default function WeeklyPlan({project, weeks, onSaved}) {
-  const [selected,setSelected] = useState(null);
-  const [editing,setEditing] = useState(false);
-  const [busy,setBusy] = useState(false);
-  const [error,setError] = useState('');
+export function weeklyProgress(project,weeks) {
   const relevant = new Set(weeks.map(week=>week.week));
   const progress = project.progress || [];
   const recorded = progress.filter(item=>relevant.has(item.week));
@@ -36,14 +32,24 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
     ? progress.find(item=>item.verification === 'dato de demostración' && item.unit === 'kg') : null;
   const latest = new Map();
   for (const item of recorded) if (!latest.has(item.week)) latest.set(item.week,item);
-  if (sample) latest.set(weeks[0].week,{...sample,weekStatus:'En curso'});
+  if (sample && weeks.length) latest.set(weeks[0].week,{...sample,weekStatus:'En curso'});
   const target = Number(recorded[0]?.target ?? sample?.target ?? project.simulations?.at(-1)?.estimate?.recovered ?? 0);
   const total = [...latest.values()].reduce((sum,item)=>sum+Number(item.actual),0);
   const complete = [...latest.values()].filter(item=>item.weekStatus==='Completada').length;
+  const nextWeek = weeks.find(item=>latest.get(item.week)?.weekStatus==='En curso')
+    || weeks.find(item=>latest.get(item.week)?.weekStatus!=='Completada');
+  return {recorded,sample,latest,target,total,complete,nextWeek};
+}
+
+export default function WeeklyPlan({project, weeks, onSaved, initialWeek, openEditor = false}) {
+  const [selected,setSelected] = useState(initialWeek ?? null);
+  const [editing,setEditing] = useState(openEditor);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const {recorded,sample,latest,target,total,complete,nextWeek} = weeklyProgress(project,weeks);
   const ceiling = Math.max(1,...[...latest.values()].map(item=>Number(item.actual)));
   const activeWeek = weeks.find(item=>item.week===selected)
-    || weeks.find(item=>latest.get(item.week)?.weekStatus==='En curso')
-    || weeks.find(item=>latest.get(item.week)?.weekStatus!=='Completada')
+    || nextWeek
     || weeks[0];
   const actualEntry = recorded.find(item=>item.week===activeWeek.week);
   const activeEntry = latest.get(activeWeek.week);
