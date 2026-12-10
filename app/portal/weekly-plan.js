@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChartNoAxesColumnIncreasing, ClipboardCheck } from 'lucide-react';
 import { getSupabase } from '../../lib/supabase';
 
@@ -29,6 +29,10 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
   const [selected,setSelected] = useState(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
+  const editor = useRef(null);
+  useEffect(() => {
+    if (selected !== null) editor.current?.scrollIntoView({block:'nearest'});
+  }, [selected]);
   const relevant = new Set(weeks.map(week=>week.week));
   const progress = project.progress || [];
   const recorded = progress.filter(item=>relevant.has(item.week));
@@ -57,7 +61,7 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
     try {
       const {data,error:failure} = await getSupabase().rpc('save_nexora_portal_project',{
         p_action:'progress',p_project:project.initiativeId,
-        p_data:{...fields,title:'Papel recuperado · Semana ' + selected,week:selected},
+        p_data:{...fields,title:'Material recuperado · Semana ' + selected,week:selected},
       });
       if (failure || !data) throw new Error('No se pudo guardar el avance. Revisa los valores e inténtalo otra vez.');
       await onSaved(data);
@@ -76,7 +80,7 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
       <div><CalendarDays size={20} aria-hidden="true"/><span>Meta del plan</span><strong>{target > 0 ? format.format(target) + ' kg' : 'Por definir'}</strong></div>
     </div>
     <figure className="weekly-chart">
-      <figcaption><h4>Material recuperado por semana</h4><p>{sample ? 'Los 24 kg ilustran cómo se ve un avance. Al guardar un registro semanal, el gráfico usará las mediciones registradas.' : 'Cada barra muestra la última medición guardada de esa semana.'}</p></figcaption>
+      <figcaption><h4>Material recuperado por semana</h4><p>{sample ? format.format(sample.actual) + ' kg de demostración. Al guardar un registro semanal, el gráfico usará las mediciones registradas.' : 'Cada barra muestra la última medición guardada de esa semana.'}</p></figcaption>
       {weeks.map(({week}) => {
         const item = latest.get(week);
         return <div className="weekly-chart-row" key={week}>
@@ -100,7 +104,7 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
         </article>;
       })}
     </div>
-    {activeWeek && <form key={selected} className="fields weekly-form" onSubmit={save}>
+    {activeWeek && <form ref={editor} key={selected} className="fields weekly-form" onSubmit={save}>
       <h4>Registrar avance de la semana {selected}</h4>
       <div className="weekly-form-fields">
         <label>Estado<select name="weekStatus" defaultValue={actualEntry?.weekStatus || 'En curso'}>{statuses.map(status=><option key={status}>{status}</option>)}</select></label>
