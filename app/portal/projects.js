@@ -66,7 +66,7 @@ export function ProjectAction({tab, project, onSaved}) {
         p_action:form.action,p_data:Object.fromEntries(new FormData(element)),p_project:tab === 'Buscar' ? null : project.initiativeId,
       });
       if (failure || !data) throw new Error('No pudimos guardar. Revisa los datos y vuelve a intentar.');
-      element.reset();
+      if (tab !== 'Generar') element.reset();
       await onSaved(data);
     } catch (problem) {
       setError(problem.message);
