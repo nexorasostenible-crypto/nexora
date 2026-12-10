@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Globe, Handshake, Mail, MessageCircle, Phone, Plus, Send } from 'lucide-react';
+import { BarChart3, Calculator, CheckCircle2, Globe, Handshake, Mail, MessageCircle, Phone, Plus, Send } from 'lucide-react';
 import { needDetails } from './needs';
 import WeeklyPlan, { planSections, projectWeeks, weeklyProgress } from './weekly-plan';
 import { getSupabase } from '../../lib/supabase';
@@ -183,22 +183,80 @@ function AlliesPanel({project,onSelect}) {
   </section>;
 }
 
+const simulationHints = {
+  volume:'Cuánto material tienes disponible en un mes.',
+  rate:'De cada 100 kg, cuántos esperas recuperar.',
+  price:'Valor estimado que recibirías por cada kilo recuperado.',
+  cost:'Incluye gastos mensuales como transporte o bolsas.',
+};
+
+function SimulationPanel({project,onSelect}) {
+  const simulations = project?.simulations || [];
+  const [selected,setSelected] = useState(null);
+  const item = simulations.find(entry=>entry.id===selected) || simulations.at(-1);
+  const rate = Number(item?.scenario?.rate);
+  const hasRate = item?.scenario?.rate != null && Number.isFinite(rate) && rate >= 0 && rate <= 100;
+  const net = Number(item?.estimate?.net);
+  return <section className="simulation-panel" aria-labelledby="simulation-title">
+    <style>{`
+      .simulation-panel {display:grid;gap:.75rem}
+      .simulation-panel h2,.simulation-panel p {margin:0}
+      .simulation-heading {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem}
+      .simulation-heading p {margin-top:.35rem}
+      .simulation-heading label {display:grid;gap:.25rem;min-width:min(100%,13rem)}
+      .simulation-result {display:grid;gap:1rem;border-top:2px solid #a27451}
+      .simulation-result h3 {display:flex;align-items:center;gap:.5rem;margin:0}
+      .simulation-result h3 svg {color:var(--shine)}
+      .simulation-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+      .simulation-metrics>div {display:grid;gap:.25rem;padding:.7rem .85rem;border:1px solid #65604a;border-radius:.65rem;background:#181b15}
+      .simulation-metrics strong {font-size:clamp(1.35rem,3vw,2rem);color:#d3e6a8;overflow-wrap:anywhere}
+      .simulation-metrics strong[data-loss=true] {color:#ffc99f}
+      .simulation-bar {display:grid;gap:.3rem}
+      .simulation-bar>div {display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+      .simulation-bar progress {max-width:none;margin:0}
+      .simulation-editor>summary.primary {color:#21130c;font-weight:750;list-style:none}
+      .simulation-editor>summary::-webkit-details-marker {display:none}
+      .simulation-editor .fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;align-items:start}
+      .simulation-editor label {display:grid;gap:.35rem}
+      .simulation-editor label small {color:#dfcdbb}
+      .simulation-editor .fields>p {grid-column:1/-1}
+      .simulation-editor .fields button {justify-self:start}
+      @media(max-width:600px) {.simulation-metrics,.simulation-editor .fields {grid-template-columns:1fr}}
+    `}</style>
+    <div className="simulation-heading">
+      <div><h2 id="simulation-title">Simulaciones</h2><p>Estima cuánto material puedes recuperar y cuánto te quedaría al mes.</p></div>
+      {simulations.length > 1 && <label>Escenario guardado<select value={item?.id ?? ''} onChange={event=>setSelected(event.target.value)}>
+        {simulations.map((entry,index)=><option value={entry.id} key={entry.id}>Escenario {index+1} · {number.format(entry.estimate.recovered)} {entry.scenario?.unit || 'kg'}</option>)}
+      </select></label>}
+    </div>
+    {item ? <article className="member-project-card simulation-result">
+      <h3><BarChart3 size={21} aria-hidden="true" />Proyección mensual</h3>
+      <div className="simulation-metrics">
+        <div><span>Material recuperado</span><strong>{number.format(item.estimate.recovered)} {item.scenario?.unit || 'kg'}</strong></div>
+        <div><span>Beneficio después de gastos</span><strong data-loss={net<0}>{pesos.format(net)}</strong><small>COP al mes</small></div>
+      </div>
+      {hasRate && <div className="simulation-bar">
+        <div><span>Del material disponible</span><strong>{number.format(rate)} % se recuperaría</strong></div>
+        <progress max={100} value={rate} aria-label="Porcentaje de material que se recuperaría" />
+      </div>}
+      <small>{isExample(project) ? 'Proyecto de ejemplo · valores estimados' : 'Proyección basada en los datos del escenario.'}</small>
+    </article> : project ? <p>Prueba un escenario con los datos de tu organización.</p>
+      : <div><p>Primero registra una necesidad para vincular la simulación a un proyecto.</p><button className="secondary" onClick={()=>onSelect('Buscar')}>Ir a necesidades</button></div>}
+  </section>;
+}
+
 export function ProjectContent({tab, project, onSelect, onSaved, weekRoute}) {
   const weeks = projectWeeks(project);
   const general = (project?.progress || []).filter(item=>!item.week);
   const demo = isExample(project);
   const status = demo && <p className="member-example">Proyecto de ejemplo · aliados y mediciones simulados</p>;
   if (tab === 'Mi ecosistema') return <ProjectSummary project={project} weeks={weeks} onSelect={onSelect} />;
+  if (tab === 'Simular') return <SimulationPanel key={project?.initiativeId} project={project} onSelect={onSelect} />;
   if (tab === 'Conectar') return <AlliesPanel key={project?.initiativeId} project={project} onSelect={onSelect} />;
   return <>
     <h2>{{Buscar:'Necesidades',Generar:'Ideas y plan',Conectar:'Aliados',Simular:'Simulaciones',Monitorear:'Seguimiento'}[tab]}</h2>
     {status}
     {tab === 'Generar' && (project?.actionPlan || project?.solution?.detail ? <article className="member-project-card"><h3>{project.solution?.title || 'Plan de acción'}</h3>{weeks.length > 0 && <WeeklyPlan key={project.initiativeId} project={project} weeks={weeks} onSaved={onSaved} initialWeek={weekRoute?.week} openEditor={weekRoute?.edit} />}{weeks.length > 0 ? <details className="member-project-action"><summary>Ver detalles del plan</summary><PlanContent text={project.actionPlan || project.solution.detail} /></details> : <PlanContent text={project.actionPlan || project.solution.detail} />}</article> : <p>Escribe los pasos que seguirá tu organización.</p>)}
-    {tab === 'Simular' && (project?.simulations?.length ? <div className="member-project-list">{project.simulations.map(item => <article className="member-project-card" key={item.id}>
-      <h3>{number.format(item.estimate.recovered)} {item.scenario?.unit || 'kg'} recuperados al mes</h3>
-      <p>Beneficio neto estimado <strong>{pesos.format(item.estimate.net)} al mes</strong></p>
-      {item.scenario && <small>Supuesto de recuperación: {number.format(item.scenario.rate)} % del material disponible.</small>}
-    </article>)}</div> : <p>Calcula cuánto material podrías recuperar y cuál sería el beneficio después de costos.</p>)}
     {tab === 'Monitorear' && weeks.length > 0 && <WeeklyPlan key={project.initiativeId} project={project} weeks={weeks} onSaved={onSaved} initialWeek={weekRoute?.week} openEditor={weekRoute?.edit} />}
     {tab === 'Monitorear' && (general.length > 0 ? <details className="member-project-action" open={weeks.length === 0}><summary>Mediciones generales</summary><div className="member-project-list">{general.map(item => <article className="member-project-card" key={item.id}>
       <h3>{item.indicator || item.initiative || 'Avance registrado'}</h3>
@@ -251,13 +309,14 @@ export function ProjectAction({tab, project, onSaved}) {
       setBusy(false);
     }
   }
-  return <details className={tab === 'Conectar' ? 'member-project-action ally-editor' : 'member-project-action'}>
-    <summary className={tab === 'Conectar' ? 'primary' : undefined}>{tab === 'Conectar' ? <><Plus size={17} aria-hidden="true" />Añadir aliado</> : tab === 'Generar' && project?.actionPlan ? 'Editar plan' : tab === 'Monitorear' && projectWeeks(project).length ? 'Registrar medición general' : form.label}</summary>
+  return <details className={tab === 'Conectar' ? 'member-project-action ally-editor' : tab === 'Simular' ? 'member-project-action simulation-editor' : 'member-project-action'}>
+    <summary className={['Conectar','Simular'].includes(tab) ? 'primary' : undefined}>{tab === 'Conectar' ? <><Plus size={17} aria-hidden="true" />Añadir aliado</> : tab === 'Simular' ? <><Calculator size={17} aria-hidden="true" />Nueva simulación</> : tab === 'Generar' && project?.actionPlan ? 'Editar plan' : tab === 'Monitorear' && projectWeeks(project).length ? 'Registrar medición general' : form.label}</summary>
     <form className="fields" onSubmit={save}>
       {form.fields.map(([name,label,kind,min,max]) => <label key={name}>{label}
         {kind === 'textarea' ? <textarea placeholder={tab === 'Conectar' ? 'Ej. Coordinar la recolección y confirmar los horarios de entrega' : undefined} name={name} maxLength={tab==='Generar'?2000:1000} required={tab==='Generar'} defaultValue={tab==='Generar' ? project.actionPlan || project.solution?.detail || '' : ''} />
           : kind === 'select' ? <select name={name}><option>Por contactar</option><option>En conversación</option><option>Confirmado</option></select>
           : <input name={name} type={kind || 'text'} required min={min} max={max} step={kind==='number'?'any':undefined} maxLength={180} defaultValue={tab==='Generar' ? project.solution?.title || '' : ''} />}
+        {tab === 'Simular' && <small>{simulationHints[name]}</small>}
       </label>)}
       {tab === 'Conectar' && <>
         <label>Sitio web (opcional)<input name="website" type="url" maxLength={240} placeholder="https://…" /></label>
