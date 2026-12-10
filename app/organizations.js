@@ -211,7 +211,7 @@ function HotelCrest() {
   </span>;
 }
 
-export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, standalone }) {
+export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, standalone, onMetricSelect }) {
   const [copied, setCopied] = useState(false);
   const { organization: space } = item;
   const allies = projects.reduce((sum, project) => sum + (project.connections?.length || 0), 0);
@@ -250,10 +250,17 @@ export function OrganizationPortal({ item, projects, onNew, onEdit, portalLink, 
       <p>Este enlace abre el espacio con acceso de administración. El acceso para miembros de la organización se habilitará con invitaciones.</p>
     </details>}
     <div className="organization-metrics">
-      <div><ClipboardList size={20} /><strong>{projects.length}</strong><span>Necesidades</span></div>
-      <div><Handshake size={20} /><strong>{allies}</strong><span>Aliados</span></div>
-      <div><ChartNoAxesCombined size={20} /><strong>{simulations}</strong><span>Simulaciones</span></div>
-      <div><Activity size={20} /><strong>{progress}</strong><span>Avances</span></div>
+      {[
+        {Icon:ClipboardList,count:projects.length,label:'Necesidades',tab:'Buscar'},
+        {Icon:Handshake,count:allies,label:'Aliados',tab:'Conectar'},
+        {Icon:ChartNoAxesCombined,count:simulations,label:'Simulaciones',tab:'Simular'},
+        {Icon:Activity,count:progress,label:'Avances',tab:'Monitorear'},
+      ].map(({Icon,count,label,tab}) => {
+        const content = <><Icon size={20} aria-hidden="true" /><strong>{count}</strong><span>{label}</span></>;
+        return onMetricSelect
+          ? <button type="button" className="secondary organization-metric-link" key={tab} onClick={()=>onMetricSelect(tab)}>{content}</button>
+          : <div key={tab}>{content}</div>;
+      })}
     </div>
     {space.environmentalGoal && <p className="organization-goal"><Leaf size={19} aria-hidden="true" /><span><strong>Meta ambiental.</strong> {space.environmentalGoal}</span></p>}
   </section>;
