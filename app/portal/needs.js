@@ -108,9 +108,9 @@ export default function NeedsPanel({projects, onOpenPlan, onSaved, openRequest})
     `}</style>
     <div className="needs-heading">
       <div><h2 id="needs-title">Necesidades</h2><p>Identifica qué quieres mejorar y conviértelo en un plan de acción.</p></div>
-      <button ref={launch} className="primary" type="button" aria-expanded={editing} onClick={()=>editing ? titleInput.current?.focus() : setEditing(true)}><Plus size={17} aria-hidden="true" />Nueva necesidad</button>
+      {onSaved && <button ref={launch} className="primary" type="button" aria-expanded={editing} onClick={()=>editing ? titleInput.current?.focus() : setEditing(true)}><Plus size={17} aria-hidden="true" />Nueva necesidad</button>}
     </div>
-    {editing && <form className="member-project-card needs-form" onSubmit={save}>
+    {onSaved && editing && <form className="member-project-card needs-form" onSubmit={save}>
       <h3>Registrar una necesidad</h3>
       <label>¿Qué quieres resolver?<input ref={titleInput} name="title" required maxLength={180} placeholder="Ej. Reducir el desperdicio de papel" /></label>
       <div className="needs-fields">
