@@ -14,6 +14,7 @@ import Connections from './connections';
 import PoolingTool from './pooling-tool';
 import AssistantChat from './assistant-chat';
 import Business from './business';
+import Circular from './circular';
 import ReferenceHome from './reference-home';
 import ReceiptSavings from './receipt-savings';
 import { CredentialFields } from './access-form';
@@ -464,7 +465,7 @@ export default function Home() {
     ? initiatives.flatMap(project => project.progress || []).sort((left, right) => right.date.localeCompare(left.date))
     : [...initiatives.flatMap(item => item.progress || []), ...cloudRecords, ...records].sort((left, right) => right.date.localeCompare(left.date));
   const savingsDestination = ['Escanea y ahorra', ScanLine];
-  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : []), savingsDestination] : [['Inicio', House], ...functions, savingsDestination, ['Mi ecosistema', Leaf], ['NEXORA Business', BriefcaseBusiness]];
+  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : []), savingsDestination] : [['Inicio', House], ['NEXORA Circular', Leaf], ...functions, savingsDestination, ['Mi ecosistema', Leaf], ['NEXORA Business', BriefcaseBusiness]];
   const searchForm = <form className="search-form" onSubmit={event => {
     event.preventDefault();
     void search(challenge);
@@ -855,6 +856,7 @@ export default function Home() {
             <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} ${record.unit || 'kg'}. Revisa las causas de la brecha y ajusta la estrategia del siguiente periodo.`}</p>
           </article>)}
         </div>}
+        {view === 'NEXORA Circular' && !portalId && <Circular session={session} />}
         {view === 'NEXORA Business' && !portalId && <Business organizations={organizations} session={session} />}
         {view === 'Acerca de' && <article className="panel">
           <h2>¿Qué es la economía circular?</h2>
