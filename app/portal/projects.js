@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CheckCircle2, Handshake, MessageCircle, Plus, Send } from 'lucide-react';
 import { needDetails } from './needs';
 import WeeklyPlan, { planSections, projectWeeks, weeklyProgress } from './weekly-plan';
 import { getSupabase } from '../../lib/supabase';
@@ -84,19 +85,82 @@ function ProjectSummary({project,weeks,onSelect}) {
   </section>;
 }
 
+const allyStages = [
+  {label:'Por contactar',tone:'copper',Icon:Send},
+  {label:'En conversación',tone:'gold',Icon:MessageCircle},
+  {label:'Confirmado',tone:'green',Icon:CheckCircle2},
+];
+
+function AlliesPanel({project,onSelect}) {
+  const [stage,setStage] = useState('');
+  const allies = project?.connections || [];
+  const filters = [{label:'Todos',value:'',count:allies.length}, ...allyStages.map(({label})=>({
+    label,value:label,count:allies.filter(item=>item.status===label).length,
+  }))];
+  const visible = allies.filter(item=>!stage || item.status===stage);
+
+  return <section className="allies-panel">
+    <style>{`
+      .allies-panel {display:grid;gap:.85rem}
+      .allies-panel h2,.allies-panel p {margin:0}
+      .allies-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem}
+      .allies-head p {margin-top:.3rem}
+      .allies-filters {display:flex;flex-wrap:wrap;gap:.45rem}
+      .allies-filters button {display:inline-flex;align-items:center;gap:.5rem;border-radius:999px;padding:.43rem .75rem}
+      .allies-filters button[aria-pressed=true] {background:#4b3324;color:#ffe6d2;border-color:#ce986e}
+      .allies-filters small {font-variant-numeric:tabular-nums}
+      .allies-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.75rem}
+      .ally-card {border-top:2px solid #9d6c4e;overflow-wrap:anywhere}
+      .ally-card-top {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem;margin-bottom:.65rem}
+      .ally-icon {display:grid;place-items:center;width:2.45rem;aspect-ratio:1;border-radius:.65rem;background:#3b2b20;color:#f4c29b}
+      .ally-state {display:inline-flex;align-items:center;gap:.32rem;padding:.25rem .6rem;border-radius:999px;background:#3b2b20;color:#f4c29b;font-size:.82rem}
+      .ally-state[data-tone=gold] {background:#39311b;color:#f1d68d}
+      .ally-state[data-tone=green] {background:#283624;color:#d1e7b0}
+      .ally-card p {white-space:pre-wrap}
+      .ally-editor>summary {display:inline-flex;align-items:center;gap:.45rem;list-style:none;user-select:none}
+      .ally-editor>summary::-webkit-details-marker {display:none}
+      .ally-editor .fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.75rem}
+      .ally-editor .fields label {display:grid;gap:.35rem}
+      .ally-editor .fields label:has(textarea),.ally-editor .fields>p {grid-column:1/-1}
+      .ally-editor .fields button {justify-self:start}
+      @media(max-width:640px) {.ally-editor .fields {grid-template-columns:1fr}}
+    `}</style>
+    <div className="allies-head">
+      <div><h2>Aliados</h2><p>Organiza quién puede apoyar el proyecto y en qué va cada contacto.</p></div>
+      {project?.challenge?.startsWith('Ejemplo · ') && <span className="member-example">Proyecto de ejemplo</span>}
+    </div>
+    {allies.length > 0 && <div className="allies-filters" role="group" aria-label="Filtrar aliados por estado">
+      {filters.map(({label,value,count})=><button type="button" className="secondary" key={label}
+        aria-pressed={stage===value} onClick={()=>setStage(value)}>{label} <small>{count}</small></button>)}
+    </div>}
+    {visible.length > 0 ? <div className="allies-grid">{visible.map(item=>{
+      const state = allyStages.find(option=>option.label===item.status);
+      const Icon = state?.Icon || Handshake;
+      return <article className="member-project-card ally-card" key={item.id}>
+        <div className="ally-card-top">
+          <span className="ally-icon"><Handshake size={21} aria-hidden="true" /></span>
+          {item.status && <span className="ally-state" data-tone={state?.tone}><Icon size={14} aria-hidden="true" />{item.status}</span>}
+        </div>
+        <h3>{item.organization}</h3>
+        {item.notes && <p>{item.notes}</p>}
+      </article>;
+    })}</div> : project
+      ? <p role="status">{allies.length ? 'No hay aliados en este estado.' : 'Añade una persona, equipo u organización que pueda ayudar al proyecto.'}</p>
+      : <div><p>Registra una necesidad para empezar a vincular aliados.</p><button type="button" className="secondary" onClick={()=>onSelect('Buscar')}>Ir a necesidades</button></div>}
+  </section>;
+}
+
 export function ProjectContent({tab, project, onSelect, onSaved, weekRoute}) {
   const weeks = projectWeeks(project);
   const general = (project?.progress || []).filter(item=>!item.week);
   const demo = isExample(project);
   const status = demo && <p className="member-example">Proyecto de ejemplo · aliados y mediciones simulados</p>;
   if (tab === 'Mi ecosistema') return <ProjectSummary project={project} weeks={weeks} onSelect={onSelect} />;
+  if (tab === 'Conectar') return <AlliesPanel key={project?.initiativeId} project={project} onSelect={onSelect} />;
   return <>
     <h2>{{Buscar:'Necesidades',Generar:'Ideas y plan',Conectar:'Aliados',Simular:'Simulaciones',Monitorear:'Seguimiento'}[tab]}</h2>
     {status}
     {tab === 'Generar' && (project?.actionPlan || project?.solution?.detail ? <article className="member-project-card"><h3>{project.solution?.title || 'Plan de acción'}</h3>{weeks.length > 0 && <WeeklyPlan key={project.initiativeId} project={project} weeks={weeks} onSaved={onSaved} initialWeek={weekRoute?.week} openEditor={weekRoute?.edit} />}{weeks.length > 0 ? <details className="member-project-action"><summary>Ver detalles del plan</summary><PlanContent text={project.actionPlan || project.solution.detail} /></details> : <PlanContent text={project.actionPlan || project.solution.detail} />}</article> : <p>Escribe los pasos que seguirá tu organización.</p>)}
-    {tab === 'Conectar' && (project?.connections?.length ? <div className="member-project-list">{project.connections.map(item => <article className="member-project-card" key={item.id}>
-      <h3>{item.organization}</h3><p><strong>{item.status}</strong></p>{item.notes && <p>{item.notes}</p>}
-    </article>)}</div> : <p>Registra a una persona u organización que pueda ayudarte.</p>)}
     {tab === 'Simular' && (project?.simulations?.length ? <div className="member-project-list">{project.simulations.map(item => <article className="member-project-card" key={item.id}>
       <h3>{number.format(item.estimate.recovered)} {item.scenario?.unit || 'kg'} recuperados al mes</h3>
       <p>Beneficio neto estimado <strong>{pesos.format(item.estimate.net)} al mes</strong></p>
@@ -136,16 +200,16 @@ export function ProjectAction({tab, project, onSaved}) {
       setBusy(false);
     }
   }
-  return <details className="member-project-action">
-    <summary>{tab === 'Generar' && project?.actionPlan ? 'Editar plan' : tab === 'Monitorear' && projectWeeks(project).length ? 'Registrar medición general' : form.label}</summary>
+  return <details className={tab === 'Conectar' ? 'member-project-action ally-editor' : 'member-project-action'}>
+    <summary className={tab === 'Conectar' ? 'primary' : undefined}>{tab === 'Conectar' ? <><Plus size={17} aria-hidden="true" />Añadir aliado</> : tab === 'Generar' && project?.actionPlan ? 'Editar plan' : tab === 'Monitorear' && projectWeeks(project).length ? 'Registrar medición general' : form.label}</summary>
     <form className="fields" onSubmit={save}>
       {form.fields.map(([name,label,kind,min,max]) => <label key={name}>{label}
-        {kind === 'textarea' ? <textarea name={name} maxLength={tab==='Generar'?2000:1000} required={tab==='Generar'} defaultValue={tab==='Generar' ? project.actionPlan || project.solution?.detail || '' : ''} />
+        {kind === 'textarea' ? <textarea placeholder={tab === 'Conectar' ? 'Ej. Coordinar la recolección y confirmar los horarios de entrega' : undefined} name={name} maxLength={tab==='Generar'?2000:1000} required={tab==='Generar'} defaultValue={tab==='Generar' ? project.actionPlan || project.solution?.detail || '' : ''} />
           : kind === 'select' ? <select name={name}><option>Por contactar</option><option>En conversación</option><option>Confirmado</option></select>
           : <input name={name} type={kind || 'text'} required min={min} max={max} step={kind==='number'?'any':undefined} maxLength={180} defaultValue={tab==='Generar' ? project.solution?.title || '' : ''} />}
       </label>)}
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>{busy ? 'Guardando…' : form.label}</button>
+      <button className="primary" disabled={busy}>{busy ? 'Guardando…' : tab === 'Conectar' ? 'Guardar aliado' : form.label}</button>
     </form>
   </details>;
 }
