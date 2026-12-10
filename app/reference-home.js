@@ -17,12 +17,12 @@ function PanelButton({ label, onClick, bounds }) {
   </button>;
 }
 
-export default function ReferenceHome({ go, chooseTopic, challenge, setChallenge, onSearch, functions, loaded, busy, error }) {
+export default function ReferenceHome({ accessAction, go, chooseTopic, challenge, setChallenge, onSearch, functions, loaded, busy, error }) {
   return <main className="reference-home">
     <div className="reference-art">
       <img src="/nexora-panel-referencia.webp" alt="" width={1752} height={898} fetchPriority="high" />
       <h1 className="reference-label">NEXORA · Motor inteligente de oportunidades sostenibles</h1>
-      <div className="reference-links"><a href="/acceso">Acceso a NEXORA</a><button type="button" onClick={() => go('Acerca de')}>Cómo funciona</button></div>
+      <div className="reference-links">{accessAction}<button type="button" onClick={() => go('Acerca de')}>Cómo funciona</button></div>
       <form onSubmit={event => { event.preventDefault(); onSearch(); }}>
         <label className="reference-search" style={area(783, 195, 770, 50)}>
           <Search aria-hidden="true" />
