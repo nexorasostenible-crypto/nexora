@@ -6,6 +6,7 @@ import { OrganizationPortal, resizeImage } from '../organizations';
 import { PortalNavigation } from '../portal-navigation';
 import AssistantChat from '../assistant-chat';
 import AchievementBadges from '../achievement-badges';
+import NeedsPanel from './needs';
 import { ProjectAction, ProjectContent } from './projects';
 
 export default function MemberPortal() {
@@ -75,19 +76,24 @@ export default function MemberPortal() {
     <OrganizationPortal item={portal} projects={portal.projects} standalone onMetricSelect={next => {
       chooseTab(next);
       document.getElementById('member-project-content')?.scrollIntoView({block:'start'});
-    }} onNew={() => chooseTab('Buscar')} onEdit={() => {setEditing(value => !value);setSaved(false);}} />
+    }} onNew={() => {
+      chooseTab('Buscar',{newNeed:true});
+      document.getElementById('member-project-content')?.scrollIntoView({block:'start'});
+    }} onEdit={() => {setEditing(value => !value);setSaved(false);}} />
     {editing && <PortalImageEditor organization={portal.organization} onSaved={updateImages} onCancel={() => setEditing(false)} />}
     {saved && <p role="status" className="member-saved">El banner y el escudo o logo se actualizaron.</p>}
     <section className="panel member-content" id="member-project-content">
     <PortalNavigation current={tab} onSelect={chooseTab} />
-    {portal.projects.length > 1 && <label className="assign-project">Proyecto
+    {tab !== 'Buscar' && portal.projects.length > 1 && <label className="assign-project">Proyecto
       <select value={active} onChange={event => {setWeekRoute(null);setActive(event.target.value);}}>
         {portal.projects.map(item => <option value={item.initiativeId} key={item.initiativeId}>{item.challenge}</option>)}
       </select>
     </label>}
-    <ProjectContent tab={tab} project={project} onSelect={chooseTab} onSaved={refreshProject} weekRoute={weekRoute} />
+    {tab === 'Buscar' ? <NeedsPanel projects={portal.projects} openRequest={weekRoute?.newNeed ? weekRoute : null}
+      onSaved={refreshProject} onOpenPlan={id => {setActive(id);chooseTab('Generar');}} />
+      : <ProjectContent tab={tab} project={project} onSelect={chooseTab} onSaved={refreshProject} weekRoute={weekRoute} />}
     {projectNotice && <p className="member-saved" role="status">{projectNotice}</p>}
-    <ProjectAction key={tab + ':' + active} tab={tab} project={project} onSaved={refreshProject} />
+    {tab !== 'Buscar' && <ProjectAction key={tab + ':' + active} tab={tab} project={project} onSaved={refreshProject} />}
     {tab === 'Monitorear' && project && <AchievementBadges records={project.progress || []} />}
   </section>
     <AssistantChat key={JSON.stringify([portal.initiativeId, active])} organization={portal.organization} project={project} space="Portal de la organización" />
