@@ -91,6 +91,12 @@ export default function Home() {
     setCloud(client);
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, next) => {
       if (next?.user?.app_metadata?.nexora_role === 'organization') {
+        const requestedPortal = new URLSearchParams(window.location.search).get('portal');
+        if (requestedPortal === hotelDemoId) {
+          setSession(null);
+          setAuthReady(true);
+          return;
+        }
         window.location.replace('/portal');
         return;
       }
