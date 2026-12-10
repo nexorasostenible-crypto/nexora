@@ -80,7 +80,7 @@ export default function MemberPortal() {
         {portal.projects.map(item => <option value={item.initiativeId} key={item.initiativeId}>{item.challenge}</option>)}
       </select>
     </label>}
-    <ProjectContent tab={tab} project={project} onSelect={chooseTab} />
+    <ProjectContent tab={tab} project={project} onSelect={chooseTab} onSaved={refreshProject} />
     {projectNotice && <p className="member-saved" role="status">{projectNotice}</p>}
     <ProjectAction key={tab + ':' + active} tab={tab} project={project} onSaved={refreshProject} />
     {tab === 'Monitorear' && project && <AchievementBadges records={project.progress || []} />}
