@@ -117,7 +117,7 @@ function AlliesPanel({project,onSelect}) {
       .ally-state[data-tone=gold] {background:#39311b;color:#f1d68d}
       .ally-state[data-tone=green] {background:#283624;color:#d1e7b0}
       .ally-card p {white-space:pre-wrap}
-      .ally-editor>summary {display:inline-flex;align-items:center;gap:.45rem;list-style:none;user-select:none}
+      .ally-editor>summary.primary {color:#21130c;font-weight:750;display:inline-flex;align-items:center;gap:.45rem;list-style:none;user-select:none}
       .ally-editor>summary::-webkit-details-marker {display:none}
       .ally-editor .fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.75rem}
       .ally-editor .fields label {display:grid;gap:.35rem}
