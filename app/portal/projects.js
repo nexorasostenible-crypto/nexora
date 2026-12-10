@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Handshake, MessageCircle, Plus, Send } from 'lucide-react';
+import { CheckCircle2, Globe, Handshake, Mail, MessageCircle, Phone, Plus, Send } from 'lucide-react';
 import { needDetails } from './needs';
 import WeeklyPlan, { planSections, projectWeeks, weeklyProgress } from './weekly-plan';
 import { getSupabase } from '../../lib/supabase';
@@ -91,6 +91,25 @@ const allyStages = [
   {label:'Confirmado',tone:'green',Icon:CheckCircle2},
 ];
 
+const contactSeparator = '\n\nCanales del aliado\n';
+
+function allyContact(notes = '') {
+  const value = notes || '';
+  const at = value.lastIndexOf(contactSeparator);
+  if (at < 0) return {notes:value};
+  try {
+    const {website,email,phone} = JSON.parse(value.slice(at + contactSeparator.length));
+    return {
+      notes:value.slice(0,at),
+      website:typeof website === 'string' && /^https?:\/\/[^\s]+$/i.test(website) ? website : '',
+      email:typeof email === 'string' && /^[\w.!+'-]+@[\w.-]+\.[a-z]{2,}$/i.test(email) ? email : '',
+      phone:typeof phone === 'string' && /^\+?[0-9]{7,15}$/.test(phone) ? phone : '',
+    };
+  } catch {
+    return {notes:value};
+  }
+}
+
 function AlliesPanel({project,onSelect}) {
   const [stage,setStage] = useState('');
   const allies = project?.connections || [];
@@ -116,6 +135,9 @@ function AlliesPanel({project,onSelect}) {
       .ally-state {display:inline-flex;align-items:center;gap:.32rem;padding:.25rem .6rem;border-radius:999px;background:#3b2b20;color:#f4c29b;font-size:.82rem}
       .ally-state[data-tone=gold] {background:#39311b;color:#f1d68d}
       .ally-state[data-tone=green] {background:#283624;color:#d1e7b0}
+      .ally-contact {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-top:.75rem}
+      .ally-contact a {display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.35rem .65rem;text-decoration:none}
+      .ally-contact small {color:#dfc9b6}
       .ally-card p {white-space:pre-wrap}
       .ally-editor>summary.primary {color:#21130c;font-weight:750;display:inline-flex;align-items:center;gap:.45rem;list-style:none;user-select:none}
       .ally-editor>summary::-webkit-details-marker {display:none}
@@ -136,13 +158,24 @@ function AlliesPanel({project,onSelect}) {
     {visible.length > 0 ? <div className="allies-grid">{visible.map(item=>{
       const state = allyStages.find(option=>option.label===item.status);
       const Icon = state?.Icon || Handshake;
+      const contact = allyContact(item.notes);
+      const example = project.challenge?.startsWith('Ejemplo · ');
+      const school = example && item.organization === 'Comité ambiental escolar (ejemplo)';
+      const recycling = example && item.organization === 'Asociación de recicladores del sector (por identificar)';
       return <article className="member-project-card ally-card" key={item.id}>
         <div className="ally-card-top">
           <span className="ally-icon"><Handshake size={21} aria-hidden="true" /></span>
           {item.status && <span className="ally-state" data-tone={state?.tone}><Icon size={14} aria-hidden="true" />{item.status}</span>}
         </div>
         <h3>{item.organization}</h3>
-        {item.notes && <p>{item.notes}</p>}
+        {contact.notes && <p>{contact.notes}</p>}
+        <div className="ally-contact">
+          {contact.website && <a className="secondary" href={contact.website} target="_blank" rel="noreferrer"><Globe size={15} aria-hidden="true" />Sitio web</a>}
+          {contact.email && <a className="secondary" href={'mailto:'+contact.email}><Mail size={15} aria-hidden="true" />Correo</a>}
+          {contact.phone && <a className="secondary" href={'tel:'+contact.phone}><Phone size={15} aria-hidden="true" />Llamar</a>}
+          {recycling && <a className="secondary" href="https://cartagena.gov.co/sites/default/files/transparencia/documentos/2026-11/ACTA_AUDIENCIA_ASIGNACION_RIESGOS_IAT-2026.pdf#page=4" target="_blank" rel="noreferrer"><Globe size={15} aria-hidden="true" />Consultar listado distrital</a>}
+          {!contact.website && !contact.email && !contact.phone && !recycling && <small>{school ? 'Contacto interno sugerido: coordinación académica.' : 'Datos de contacto pendientes.'}</small>}
+        </div>
       </article>;
     })}</div> : project
       ? <p role="status">{allies.length ? 'No hay aliados en este estado.' : 'Añade una persona, equipo u organización que pueda ayudar al proyecto.'}</p>
@@ -186,10 +219,28 @@ export function ProjectAction({tab, project, onSaved}) {
     event.preventDefault();
     const element = event.currentTarget;
     setError('');
+    const fields = Object.fromEntries(new FormData(element));
+    if (tab === 'Conectar') {
+      const {website,email,phone,...ally} = fields;
+      const contact = {website:website.trim(),email:email.trim(),phone:phone.replace(/[\s()-]/g,'')};
+      const checked = allyContact(contactSeparator + JSON.stringify(contact));
+      if (Object.keys(contact).some(key=>contact[key] && !checked[key])) {
+        setError('Revisa el sitio web, el correo o el teléfono. Usa https:// para el sitio y solo números con el prefijo opcional + para el teléfono.');
+        return;
+      }
+      ally.description = ally.description.trim();
+      if (Object.values(contact).some(Boolean)) ally.description += contactSeparator + JSON.stringify(contact);
+      if (ally.description.length > 1000) {
+        setError('Acorta la descripción o el enlace para guardar los datos de contacto.');
+        return;
+      }
+      for (const key of ['website','email','phone']) delete fields[key];
+      fields.description = ally.description;
+    }
     setBusy(true);
     try {
       const {data,error:failure} = await getSupabase().rpc('save_nexora_portal_project',{
-        p_action:form.action,p_data:Object.fromEntries(new FormData(element)),p_project:project.initiativeId,
+        p_action:form.action,p_data:fields,p_project:project.initiativeId,
       });
       if (failure || !data) throw new Error('No pudimos guardar. Revisa los datos y vuelve a intentar.');
       if (tab !== 'Generar') element.reset();
@@ -208,6 +259,11 @@ export function ProjectAction({tab, project, onSaved}) {
           : kind === 'select' ? <select name={name}><option>Por contactar</option><option>En conversación</option><option>Confirmado</option></select>
           : <input name={name} type={kind || 'text'} required min={min} max={max} step={kind==='number'?'any':undefined} maxLength={180} defaultValue={tab==='Generar' ? project.solution?.title || '' : ''} />}
       </label>)}
+      {tab === 'Conectar' && <>
+        <label>Sitio web (opcional)<input name="website" type="url" maxLength={240} placeholder="https://…" /></label>
+        <label>Correo (opcional)<input name="email" type="email" maxLength={120} /></label>
+        <label>Teléfono (opcional)<input name="phone" type="tel" maxLength={25} placeholder="+57…" /></label>
+      </>}
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Guardando…' : tab === 'Conectar' ? 'Guardar aliado' : form.label}</button>
     </form>
