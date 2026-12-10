@@ -83,7 +83,7 @@ export default function MemberPortal() {
     {editing && <PortalImageEditor organization={portal.organization} onSaved={updateImages} onCancel={() => setEditing(false)} />}
     {saved && <p role="status" className="member-saved">El banner y el escudo o logo se actualizaron.</p>}
     <section className="panel member-content" id="member-project-content">
-    <PortalNavigation current={tab} onSelect={chooseTab} />
+    <PortalNavigation mobile current={tab} onSelect={chooseTab} />
     {tab !== 'Buscar' && portal.projects.length > 1 && <label className="assign-project">Proyecto
       <select value={active} onChange={event => {setWeekRoute(null);setActive(event.target.value);}}>
         {portal.projects.map(item => <option value={item.initiativeId} key={item.initiativeId}>{item.challenge}</option>)}
