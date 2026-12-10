@@ -568,3 +568,21 @@ main{position:relative;z-index:1}
 @media (max-width:760px) {
   .nexora-sidebar {min-height:0}
 }
+
+.organizations-index .organization-filters {display:flex;flex-wrap:wrap;align-items:end;gap:.6rem .8rem;margin-top:.85rem}
+.organization-filters label {display:grid;gap:.35rem;min-width:0}
+.organization-filters label:first-child {flex:2 1 15rem}
+.organization-filters label:nth-child(2) {flex:1 1 11rem}
+.organization-filters label span {display:flex;align-items:center;gap:.4rem}
+.organization-filters input,.organization-filters select {width:100%;min-width:0}
+.organization-filters small {color:#dfc9b6;flex-basis:100%}
+.organizations-index .organization-cards {grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));grid-auto-rows:auto}
+.organizations-index .space-card-compact {min-height:0}
+.space-card-compact .space-card-cover {min-height:0;height:auto}
+.space-card-compact .space-card-identity {position:relative;inset:auto;min-height:108px;padding:12px;gap:9px}
+.space-card-compact .space-card-identity > div {min-width:0}
+.space-card-compact .organization-emblem {width:42px;height:42px;flex-basis:42px}
+.space-card-compact .space-card-name {font-size:1.05rem;overflow-wrap:anywhere}
+.space-card-compact .space-card-label,.space-card-compact .space-card-location {font-size:.72rem}
+.space-card-compact-count {display:flex;align-items:center;gap:.45rem;padding:8px 12px;color:#e8d6c6;font-size:.83rem}
+.space-card-compact .space-card-action {padding:8px 12px;min-height:0;font-size:.86rem}
