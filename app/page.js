@@ -48,6 +48,8 @@ export default function Home() {
   const [showEcosystemIndex, setShowEcosystemIndex] = useState(false);
   const [credentialTarget, setCredentialTarget] = useState(null);
   const [hotelSection, setHotelSection] = useState('Mi ecosistema');
+  const [organizationQuery, setOrganizationQuery] = useState('');
+  const [organizationType, setOrganizationType] = useState('');
   const [organizationForm, setOrganizationForm] = useState(null);
   const [ecosystemSource,setEcosystemSource]=useState(null);
   useEffect(() => {
@@ -131,6 +133,13 @@ export default function Home() {
   const [trashNotice, setTrashNotice] = useState('');
   const allSaved = latestRevisions(revisions);
   const organizations = allSaved.filter(item => item.kind === 'organization' && !item.inTrash);
+  const organizationTypes = [...new Set(organizations.map(item=>item.organization.type).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const normalizeOrganization = value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const query = normalizeOrganization(organizationQuery.trim());
+  const visibleOrganizations = organizations.filter(({organization})=>
+    (!organizationType || organization.type === organizationType)
+    && normalizeOrganization([organization.name,organization.location].filter(Boolean).join(' ')).includes(query)
+  );
   const trashedOrganizations = allSaved.filter(item => item.kind === 'organization' && item.inTrash);
   const isHotelDemo = portalId === hotelDemoId;
   const scopedId = portalId || (showEcosystemIndex ? null : workspace.organizationId) || null;
@@ -596,10 +605,21 @@ export default function Home() {
               {!session ? <a className="primary" href="/acceso">Crear ecosistema</a> : <button className="primary" disabled={!loaded} onClick={() => {setEcosystemSource(null);setOrganizationForm('new');}}>{loaded ? "Crear ecosistema" : "Cargando ecosistemas…"}</button>}
             </div>
             {!session && <p>Inicia sesión para registrar y guardar tu organización de forma privada.</p>}
+            {organizations.length > 0 && <div className="organization-filters">
+              <label><span><Search size={16} aria-hidden="true" /> Buscar ecosistema</span>
+                <input type="search" value={organizationQuery} onChange={event=>setOrganizationQuery(event.target.value)} placeholder="Nombre o ciudad" />
+              </label>
+              <label>Tipo de organización<select value={organizationType} onChange={event=>setOrganizationType(event.target.value)}>
+                <option value="">Todos los tipos</option>
+                {organizationTypes.map(type=><option key={type}>{type}</option>)}
+              </select></label>
+              {(organizationQuery || organizationType) && <button type="button" className="secondary" onClick={()=>{setOrganizationQuery('');setOrganizationType('');}}>Limpiar</button>}
+              <small role="status">{visibleOrganizations.length} de {organizations.length} ecosistemas</small>
+            </div>}
             <div className="organization-cards">
-              {organizations.map(item =>
+              {visibleOrganizations.map(item =>
                 <div key={item.initiativeId} style={{minWidth:0,position:'relative'}}>
-                <OrganizationCard space={item.organization}
+                <OrganizationCard compact space={item.organization}
                   projectCount={allSaved.filter(record => record.organizationId === item.initiativeId && !record.inTrash).length}
                   onOpen={() => openOrganization(item.initiativeId)} />
                 <div className="project-actions">
@@ -609,6 +629,7 @@ export default function Home() {
                 {pendingTrash===item.initiativeId && <div className="trash-confirmation"><p>¿Mover {item.organization.name} a la papelera? Sus proyectos se conservarán.</p><button className="secondary" onClick={()=>setProjectVisibility(item,'trashed')}>Mover a la papelera</button><button className="secondary" onClick={()=>setPendingTrash(null)}>Cancelar</button></div>}
                 </div>)}
             </div>
+            {organizations.length > 0 && visibleOrganizations.length === 0 && <p>No hay ecosistemas que coincidan con esos filtros.</p>}
             {trashedOrganizations.length>0 && <details className="project-trash"><summary>Papelera de ecosistemas ({trashedOrganizations.length})</summary>{trashedOrganizations.map(item=><div key={item.initiativeId} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:12}}><strong>{item.organization.name}</strong><div className="project-actions"><button className="secondary" onClick={()=>setProjectVisibility(item,'active')}>Restaurar</button><button className="secondary" onClick={()=>setPendingDelete(item.initiativeId)}><Trash2 size={15}/> Eliminar definitivamente</button></div>{pendingDelete===item.initiativeId && <div className="trash-confirmation"><p>Esta acción eliminará el ecosistema y sus proyectos asociados, incluidos sus avances y simulaciones. No se podrá deshacer.</p><button className="secondary" onClick={()=>{for(const project of allSaved.filter(p=>p.organizationId===item.initiativeId)) ecosystems.deleteProject(project.initiativeId);ecosystems.deleteProject(item.initiativeId);setPendingDelete(null);setTrashNotice('Eliminación solicitada. Se sincronizará con Supabase.');}}>Confirmar eliminación definitiva</button><button className="secondary" onClick={()=>setPendingDelete(null)}>Cancelar</button></div>}</div>)}</details>}
             {!organizations.length && <p>Crea un espacio para un negocio, una escuela, un hogar u otra organización.</p>}
           </div>}
