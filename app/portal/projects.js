@@ -28,7 +28,7 @@ function PlanContent({text}) {
   </section>)}</div>;
 }
 
-function ProjectSummary({project,weeks,onSelect}) {
+function ProjectSummary({project,weeks,onSelect,canSave}) {
   if (!project) return <section>
     <h2>Resumen del espacio</h2>
     <p>Registra la primera necesidad para poner en marcha tu proyecto.</p>
@@ -65,7 +65,7 @@ function ProjectSummary({project,weeks,onSelect}) {
           <h4>{nextWeek.heading}</h4>
           {nextWeek.body && <p>{nextWeek.body.split(/\n+|(?<=\.)\s+/)[0]}</p>}
           <div className="project-actions">
-            <button className="primary" onClick={()=>onSelect('Monitorear',{week:nextWeek.week,edit:true})}>Registrar avance</button>
+            {canSave && <button className="primary" onClick={()=>onSelect('Monitorear',{week:nextWeek.week,edit:true})}>Registrar avance</button>}
             <button className="secondary" onClick={()=>onSelect('Generar',{week:nextWeek.week})}>Ver actividades</button>
           </div>
         </> : weeks.length ? <>
@@ -255,7 +255,7 @@ export function ProjectContent({tab, project, onSelect, onSaved, weekRoute}) {
   const general = (project?.progress || []).filter(item=>!item.week);
   const demo = isExample(project);
   const status = demo && <p className="member-example">Proyecto de ejemplo · aliados y mediciones simulados</p>;
-  if (tab === 'Mi ecosistema') return <ProjectSummary project={project} weeks={weeks} onSelect={onSelect} />;
+  if (tab === 'Mi ecosistema') return <ProjectSummary project={project} weeks={weeks} onSelect={onSelect} canSave={Boolean(onSaved)} />;
   if (tab === 'Simular') return <SimulationPanel key={project?.initiativeId} project={project} onSelect={onSelect} />;
   if (tab === 'Conectar') return <AlliesPanel key={project?.initiativeId} project={project} onSelect={onSelect} />;
   return <>
