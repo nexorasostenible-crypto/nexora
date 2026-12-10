@@ -466,3 +466,31 @@ main{position:relative;z-index:1}
 .member-plan-block h4{margin:0 0 8px;color:#f1c79d;font-size:15px}
 .member-plan-block p{margin:0;line-height:1.6}
 @media(max-width:700px){.member-plan-grid{grid-template-columns:1fr}}
+
+.weekly-board{margin:18px 0 24px;display:grid;gap:15px}
+.weekly-board h4,.weekly-board h5,.weekly-chart p{margin:0}
+.weekly-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.weekly-metrics>div{display:grid;gap:6px;border:1px solid #62513d;border-radius:12px;padding:clamp(10px,1.6vw,20px);background:linear-gradient(155deg,#362a1f,#252a1d)}
+.weekly-metrics svg{color:var(--shine)}
+.weekly-metrics span{font-size:.82rem;color:var(--light)}
+.weekly-metrics strong{font-size:clamp(18px,2.5vw,29px);color:var(--ivory)}
+.weekly-chart{margin:0;padding:clamp(12px,2vw,24px);display:grid;gap:12px;background:#171b14;border:1px solid #505e43;border-radius:14px}
+.weekly-chart figcaption p{margin-top:5px;font-size:13px}
+.weekly-chart-row{display:grid;grid-template-columns:75px 1fr 90px;align-items:center;gap:10px;color:var(--light);font-size:13px}
+.weekly-chart-row strong{text-align:right}
+.weekly-track{height:12px;border:1px solid #444e39;background:#252c20;border-radius:20px;overflow:hidden}
+.weekly-track i{display:block;height:100%;background:linear-gradient(90deg,#668148,#bbd18d);border-radius:20px}
+.weekly-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px}
+.weekly-card{background:#25251a;border:1px solid #615540;border-top:3px solid #b5805b;padding:12px;border-radius:11px;display:grid;align-content:start;gap:8px}
+.weekly-card-head{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--shine)}
+.weekly-card-head strong{padding:3px 7px;border-radius:6px;background:#33372a;color:#e2ddc6}
+.weekly-card-head strong[data-state="Completada"]{background:#344c2b;color:#d0ebaf}
+.weekly-card-head strong[data-state="En curso"]{background:#503a27;color:#f7d1a5}
+.weekly-card h5{font-size:15px;color:var(--ivory)}
+.weekly-card summary{cursor:pointer;font-size:13px;color:var(--light)}
+.weekly-card p{font-size:13px}
+.weekly-card button{justify-self:start;font-size:13px}
+.weekly-form{padding:15px;border:1px solid #7e614b;border-radius:12px;background:#251e17}
+.weekly-form-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
+.weekly-form-fields label{display:grid;gap:5px}
+@media(max-width:500px){.weekly-metrics{grid-template-columns:1fr}.weekly-chart-row{grid-template-columns:65px 1fr 72px;gap:6px}}
