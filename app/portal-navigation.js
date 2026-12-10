@@ -1,3 +1,4 @@
+import { Activity, BarChart3, ClipboardList, Ellipsis, Handshake, LayoutDashboard, Lightbulb } from 'lucide-react';
 import AchievementBadges from './achievement-badges';
 
 export const portalSections = [
@@ -9,12 +10,49 @@ export const portalSections = [
   ['Monitorear', 'Seguimiento'],
 ];
 
-export function PortalNavigation({ current, onSelect }) {
-  return <nav className="portal-navigation" aria-label="Módulos del portal">
+const portalMobile = [
+  ['Mi ecosistema',LayoutDashboard,'Resumen'],
+  ['Buscar',ClipboardList,'Necesidades'],
+  ['Generar',Lightbulb,'Plan'],
+  ['Conectar',Handshake,'Aliados'],
+  ['Simular',BarChart3,'Simular'],
+  ['Monitorear',Activity,'Seguimiento'],
+];
+
+export function BottomNavigation({items, more = [], current, onSelect, label}) {
+  function button([key,Icon,title = key], inMenu = false) {
+    return <button key={key} type="button" aria-current={current === key ? 'page' : undefined}
+      onClick={event=>{
+        if (inMenu) event.currentTarget.closest('details').open = false;
+        onSelect(key,event.currentTarget);
+      }}><Icon size={21} aria-hidden="true" /><span>{title}</span></button>;
+  }
+  return <nav className="nx-bottom-nav" aria-label={label}>
+    {items.map(item=>button(item))}
+    {more.length > 0 && <details className="nx-bottom-more" onKeyDown={event=>{
+      if (event.key === 'Escape' && event.currentTarget.open) {
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector('summary').focus();
+      }
+    }}>
+      <summary data-active={more.some(([key])=>key===current)}><Ellipsis size={21} aria-hidden="true" /><span>Más</span></summary>
+      <div className="nx-bottom-menu">{more.map(item=>button(item,true))}</div>
+    </details>}
+  </nav>;
+}
+
+export function PortalNavigation({ current, onSelect, mobile = false }) {
+  return <><nav className={"portal-navigation" + (mobile ? " has-mobile-nav" : "")} aria-label="Módulos del portal">
     {portalSections.map(([key, label]) => <button key={key} type="button"
       className={current === key ? 'active' : ''} aria-current={current === key ? 'page' : undefined}
       onClick={() => onSelect(key)}>{label}</button>)}
-  </nav>;
+  </nav>
+    {mobile && <BottomNavigation items={portalMobile} current={current} label="Módulos del ecosistema" onSelect={(key,button)=>{
+      const section = button.closest('.member-content');
+      onSelect(key);
+      requestAnimationFrame(()=>section?.scrollIntoView({block:'start'}));
+    }} />}
+  </>;
 }
 
 export function PortalProgress({ projects, onTrack }) {
