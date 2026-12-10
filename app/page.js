@@ -111,11 +111,16 @@ export default function Home() {
 
   const userId = session?.user?.id;
   const [legalAcceptedUser,setLegalAcceptedUser] = useState(null);
+  const [legalLookup,setLegalLookup] = useState(null);
   const legalAccepted = Boolean(userId && legalAcceptedUser === userId);
   useEffect(() => {
     if (!cloud || !userId) return;
     let current = true;
-    cloud.from('legal_acceptances').select('version').eq('user_id',userId).eq('version',legalVersion).maybeSingle().then(({data,error})=>{if(current && !error && data) setLegalAcceptedUser(userId);});
+    cloud.from('legal_acceptances').select('version').eq('user_id',userId).eq('version',legalVersion).maybeSingle().then(({data,error})=>{
+      if (!current) return;
+      if (!error && data) setLegalAcceptedUser(userId);
+      setLegalLookup({userId,error:Boolean(error)});
+    });
     return ()=>{current=false;};
   },[cloud,userId]);
   const ecosystems = useEcosystems(cloud, userId);
@@ -460,7 +465,17 @@ export default function Home() {
 
   if (!authReady) return <main className="access-page"><p role="status">Abriendo NEXORA…</p></main>;
 
-  if (session && !legalAccepted) return <main className="access-page"><LegalNotice key={userId} session={session} cloud={cloud} accepted={false} onAccepted={setLegalAcceptedUser}/></main>;
+  if (session && !legalAccepted) {
+    if (legalLookup?.userId !== userId) return <main className="access-page"><p role="status">Verificando tu acceso…</p></main>;
+    if (legalLookup.error) return <main className="access-page"><section className="panel">
+      <p role="alert">No pudimos verificar tu aceptación. Inténtalo de nuevo.</p>
+      <button className="secondary" type="button" onClick={()=>window.location.reload()}>Volver a verificar</button>
+    </section></main>;
+    return <main className="access-page"><section className="panel">
+      <p>Revisa y acepta las condiciones de uso para continuar.</p>
+      <LegalNotice key={userId} session={session} cloud={cloud} accepted={false} onAccepted={setLegalAcceptedUser} />
+    </section></main>;
+  }
   return <div className={view === 'Inicio' ? 'shell reference-shell' : 'shell'}>
     <aside className="sidebar nexora-sidebar">
       <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /><span>NEXORA</span></button>
