@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { CalendarDays, ChartNoAxesColumnIncreasing, ClipboardCheck } from 'lucide-react';
+import { useState } from 'react';
 import { getSupabase } from '../../lib/supabase';
 
 const format = new Intl.NumberFormat('es-CO', {maximumFractionDigits:2});
@@ -27,12 +26,9 @@ export function projectWeeks(project) {
 
 export default function WeeklyPlan({project, weeks, onSaved}) {
   const [selected,setSelected] = useState(null);
+  const [editing,setEditing] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
-  const editor = useRef(null);
-  useEffect(() => {
-    if (selected !== null) editor.current?.scrollIntoView({block:'nearest'});
-  }, [selected]);
   const relevant = new Set(weeks.map(week=>week.week));
   const progress = project.progress || [];
   const recorded = progress.filter(item=>relevant.has(item.week));
@@ -45,13 +41,13 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
   const total = [...latest.values()].reduce((sum,item)=>sum+Number(item.actual),0);
   const complete = [...latest.values()].filter(item=>item.weekStatus==='Completada').length;
   const ceiling = Math.max(1,...[...latest.values()].map(item=>Number(item.actual)));
-  const activeWeek = weeks.find(item=>item.week===selected);
-  const actualEntry = recorded.find(item=>item.week===selected);
-
-  function select(week) {
-    setError('');
-    setSelected(week);
-  }
+  const activeWeek = weeks.find(item=>item.week===selected)
+    || weeks.find(item=>latest.get(item.week)?.weekStatus==='En curso')
+    || weeks.find(item=>latest.get(item.week)?.weekStatus!=='Completada')
+    || weeks[0];
+  const actualEntry = recorded.find(item=>item.week===activeWeek.week);
+  const activeEntry = latest.get(activeWeek.week);
+  const percent = target > 0 ? total / target * 100 : 0;
 
   async function save(event) {
     event.preventDefault();
@@ -61,11 +57,11 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
     try {
       const {data,error:failure} = await getSupabase().rpc('save_nexora_portal_project',{
         p_action:'progress',p_project:project.initiativeId,
-        p_data:{...fields,title:'Material recuperado · Semana ' + selected,week:selected},
+        p_data:{...fields,title:'Material recuperado · Semana ' + activeWeek.week,week:activeWeek.week},
       });
       if (failure || !data) throw new Error('No se pudo guardar el avance. Revisa los valores e inténtalo otra vez.');
       await onSaved(data);
-      setSelected(null);
+      setEditing(false);
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -73,39 +69,64 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
     }
   }
 
-  return <section className="weekly-board" aria-label="Avance por semana">
-    <div className="weekly-metrics">
-      <div><ClipboardCheck size={20} aria-hidden="true"/><span>Semanas completadas</span><strong>{complete} de {weeks.length}</strong></div>
-      <div><ChartNoAxesColumnIncreasing size={20} aria-hidden="true"/><span>{sample ? 'Recuperado en el ejemplo' : 'Recuperado acumulado'}</span><strong>{format.format(total)} kg</strong></div>
-      <div><CalendarDays size={20} aria-hidden="true"/><span>Meta del plan</span><strong>{target > 0 ? format.format(target) + ' kg' : 'Por definir'}</strong></div>
+  return <section className="compact-plan" aria-label="Avance por semana">
+    <style>{`
+      .compact-plan {display:grid;gap:.75rem;margin-block:.75rem}
+      .compact-plan .plan-overview {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.25rem;padding:.65rem .85rem;border:1px solid #655744;border-radius:.75rem;background:#25251c}
+      .compact-plan .plan-goal {flex:1 1 14rem;display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .65rem}
+      .compact-plan progress {flex:1 1 5rem;max-width:14rem;min-width:4rem;accent-color:#bad187}
+      .compact-plan .plan-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:.75rem}
+      .compact-plan .plan-panel {margin:0;min-width:0;padding:.8rem;border:1px solid #655744;border-radius:.75rem;background:#1d1e18}
+      .compact-plan h4,.compact-plan h5,.compact-plan p {margin:0 0 .45rem}
+      .compact-plan .plan-bars {display:flex;gap:.4rem;overflow-x:auto;padding:.2rem .15rem}
+      .compact-plan .plan-bar {flex:1 0 4rem;display:grid;grid-template-rows:auto 4rem auto;gap:.3rem;text-align:center;align-items:end;font-size:.76rem}
+      .compact-plan .plan-column {height:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid #777661}
+      .compact-plan .plan-column i {display:block;width:45%;background:#bad187;border-radius:.3rem .3rem 0 0}
+      .compact-plan .plan-weeks {display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.7rem}
+      .compact-plan .plan-weeks button {padding:.38rem .62rem}
+      .compact-plan .plan-weeks button[aria-pressed=true] {border-color:#ecad7c;background:#543c2d;color:#fff2e3}
+      .compact-plan .plan-state {color:#e6b58c;font-size:.85rem}
+      .compact-plan .weekly-form {margin-top:.6rem}
+      .compact-plan .weekly-form-fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+      @media(max-width:760px) {.compact-plan .plan-layout {grid-template-columns:minmax(0,1fr)}}
+    `}</style>
+    <div className="plan-overview">
+      <div className="plan-goal">
+        <strong>{format.format(total)} {target > 0 ? 'de ' + format.format(target) + ' kg' : 'kg recuperados'}</strong>
+        {target > 0 && <><progress aria-label="Avance hacia la meta" max={target} value={Math.min(total,target)}/><span>{format.format(percent)} % de la meta</span></>}
+      </div>
+      <span>{complete} de {weeks.length} semanas completadas</span>
+      {sample && <small>Datos de ejemplo</small>}
     </div>
-    <figure className="weekly-chart">
-      <figcaption><h4>Material recuperado por semana</h4><p>{sample ? format.format(sample.actual) + ' kg de demostración. Al guardar un registro semanal, el gráfico usará las mediciones registradas.' : 'Cada barra muestra la última medición guardada de esa semana.'}</p></figcaption>
-      {weeks.map(({week}) => {
-        const item = latest.get(week);
-        return <div className="weekly-chart-row" key={week}>
-          <span>Semana {week}</span>
-          <div className="weekly-track" aria-hidden="true">{item && <i style={{width:(Number(item.actual)/ceiling*100)+'%'}}/>}</div>
-          <strong>{item ? format.format(item.actual) + ' kg' : 'Sin registro'}</strong>
-        </div>;
-      })}
-    </figure>
-    <h4>Ruta de trabajo</h4>
-    <div className="weekly-cards">
-      {weeks.map(({week,heading,body}) => {
-        const item = latest.get(week);
-        return <article className="weekly-card" key={week}>
-          <div className="weekly-card-head"><span>Semana {week}</span><strong data-state={item?.weekStatus || 'Pendiente'}>{item?.weekStatus || 'Pendiente'}</strong></div>
-          <h5>{heading.replace(/^Semana\s+\d+\s*[·:–-]?\s*/i,'') || 'Actividad de la semana'}</h5>
-          <details><summary>Ver actividades</summary><p>{body}</p></details>
-          {item?.notes && <p>{item.notes}</p>}
-          <button type="button" className="secondary" disabled={busy} aria-expanded={selected===week}
-            onClick={()=>select(selected===week ? null : week)}>{item && !sample ? 'Actualizar avance' : 'Registrar avance'}</button>
-        </article>;
-      })}
-    </div>
-    {activeWeek && <form ref={editor} key={selected} className="fields weekly-form" onSubmit={save}>
-      <h4>Registrar avance de la semana {selected}</h4>
+    <div className="plan-layout">
+      <figure className="plan-panel">
+        <figcaption><h4>Material recuperado por semana</h4></figcaption>
+        <div className="plan-bars">
+          {weeks.map(({week}) => {
+            const item = latest.get(week);
+            return <div className="plan-bar" key={week}>
+              <strong>{item ? format.format(item.actual) + ' kg' : 'Sin registro'}</strong>
+              <div className="plan-column" aria-hidden="true">{item && <i style={{height:(Number(item.actual)/ceiling*100)+'%'}}/>}</div>
+              <span>Semana {week}</span>
+            </div>;
+          })}
+        </div>
+      </figure>
+      <article className="plan-panel">
+        <h4>Ruta de trabajo</h4>
+        <div className="plan-weeks" role="group" aria-label="Seleccionar semana">
+          {weeks.map(({week}) => <button type="button" className="secondary" key={week} disabled={busy} aria-pressed={week===activeWeek.week}
+            onClick={()=>{if(week!==activeWeek.week){setSelected(week);setEditing(false);setError('');}}}>Semana {week}</button>)}
+        </div>
+        <p className="plan-state">{activeEntry?.weekStatus || 'Pendiente'}</p>
+        <h5>{activeWeek.heading.replace(/^Semana\s+\d+\s*[·:–-]?\s*/i,'') || 'Actividad de la semana'}</h5>
+        <p className="member-plan-steps">{activeWeek.body}</p>
+        {activeEntry?.notes && !sample && <p>{activeEntry.notes}</p>}
+        {!editing && <button type="button" className="secondary" onClick={()=>{setSelected(activeWeek.week);setEditing(true);}}>
+          {actualEntry ? 'Actualizar avance' : 'Registrar avance'}
+        </button>}
+    {editing && <form key={activeWeek.week} className="fields weekly-form" onSubmit={save}>
+      <h4>Registrar avance de la semana {activeWeek.week}</h4>
       <div className="weekly-form-fields">
         <label>Estado<select name="weekStatus" defaultValue={actualEntry?.weekStatus || 'En curso'}>{statuses.map(status=><option key={status}>{status}</option>)}</select></label>
         <label>Kilos recuperados esta semana<input name="actual" type="number" min="0" max="1000000" step="any" required defaultValue={actualEntry?.actual ?? ''}/></label>
@@ -114,7 +135,8 @@ export default function WeeklyPlan({project, weeks, onSaved}) {
       <label>Observaciones<textarea name="description" maxLength={1000} defaultValue={actualEntry?.notes || ''}/></label>
       {error && <p role="alert">{error}</p>}
       <div className="project-actions"><button className="primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar avance semanal'}</button>
-        <button type="button" className="secondary" onClick={()=>select(null)} disabled={busy}>Cancelar</button></div>
+        <button type="button" className="secondary" onClick={()=>{setEditing(false);setError('');}} disabled={busy}>Cancelar</button></div>
     </form>}
+    </article></div>
   </section>;
 }
