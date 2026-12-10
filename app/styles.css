@@ -577,7 +577,7 @@ main{position:relative;z-index:1}
 .organization-filters input,.organization-filters select {width:100%;min-width:0}
 .organization-filters small {color:#dfc9b6;flex-basis:100%}
 .organizations-index .organization-cards {grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));grid-auto-rows:auto}
-.organizations-index .space-card-compact {min-height:0}
+.organizations-index .space-card-compact {height:auto;min-height:0;grid-template-rows:auto auto auto}
 .space-card-compact .space-card-cover {min-height:0;height:auto}
 .space-card-compact .space-card-identity {position:relative;inset:auto;min-height:108px;padding:12px;gap:9px}
 .space-card-compact .space-card-identity > div {min-width:0}
