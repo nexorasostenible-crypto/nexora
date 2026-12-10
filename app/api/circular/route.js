@@ -1,4 +1,13 @@
-import {complete} from '../../../lib/ai-provider';
+async function complete(req, options){
+ const key=process.env.GEMINI_API_KEY;
+ if(!key)throw Error('missing_provider');
+ const model='gemini-2.5-flash';
+ const schema=options.response_format.json_schema.schema;
+ const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},signal:AbortSignal.timeout(25000),body:JSON.stringify({systemInstruction:{parts:[{text:options.messages[0].content}]},contents:[{role:'user',parts:[{text:options.messages[1].content}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:Object.fromEntries(Object.keys(schema.properties).map(k=>[k,{type:'STRING'}])),required:schema.required},maxOutputTokens:1024,thinkingConfig:{thinkingBudget:0}}})});
+ if(!response.ok){console.warn('Circular Gemini HTTP',response.status);throw Error('Provider unavailable')}
+ const data=await response.json();
+ return data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');
+}
 import {createClient} from '@supabase/supabase-js';
 export async function POST(req){
  const token=req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
@@ -16,6 +25,6 @@ export async function POST(req){
  const result=Object.fromEntries(fields.map(k=>[k,typeof o[k]==='string'?o[k].slice(0,500):'']));
  for(const k of ['kg','price','cost'])if(!/^\d+(\.\d+)?$/.test(result[k])||!Number.isFinite(Number(result[k])))result[k]='';
  if(!['PET','PEAD','PP','PEBD','Mixto'].includes(result.material))result.material='';
- return Response.json({...result,mode:'IA generativa'});
+ return Response.json({...result,mode:'Gemini 2.5 Flash'});
  }catch(e){console.warn('Circular provider:',e?.message==='missing_provider'?'not configured':e?.message==='Provider unavailable'?'provider rejected request':'invalid response or timeout');return Response.json({error:'IA no disponible. Revisa la configuración del proveedor.',code:'CIRCULAR_PROVIDER_UNAVAILABLE'},{status:503})}
 }
