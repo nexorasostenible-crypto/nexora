@@ -169,7 +169,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
   </form></dialog>;
 }
 
-export function OrganizationCard({ space, href, onOpen, projectCount = 0, demo = false }) {
+export function OrganizationCard({ space, href, onOpen, projectCount = 0, demo = false, compact = false }) {
   const parts = <>
     <div className={`space-card-cover${space.type === 'Escuela o colegio' ? ' school-cover' : ''}`}>
       {space.cover && <img src={space.cover} alt="" />}
@@ -184,18 +184,19 @@ export function OrganizationCard({ space, href, onOpen, projectCount = 0, demo =
         </div>
       </div>
     </div>
-    <div className="space-card-mini" aria-hidden="true">
+    {compact ? <div className="space-card-compact-count"><ClipboardList size={15} aria-hidden="true" /> {projectCount} {projectCount === 1 ? 'proyecto' : 'proyectos'}</div>
+      : <div className="space-card-mini" aria-hidden="true">
       <div className="space-card-mini-tabs"><span>Resumen</span><span>Necesidades</span><span>Seguimiento</span></div>
       <div className="space-card-mini-panels">
         <div><ClipboardList size={15} /><span>{demo ? 'Restos de comida' : 'Proyectos'}</span><strong>{demo ? '1 proyecto' : `${projectCount} ${projectCount === 1 ? 'proyecto' : 'proyectos'}`}</strong></div>
         {demo ? <div><Activity size={15} /><span>Avance de la meta</span><strong>70 %</strong><span className="space-card-progress" /></div>
           : <div><Leaf size={15} /><span>Meta ambiental</span><strong>{space.environmentalGoal || 'Por definir'}</strong></div>}
       </div>
-    </div>
+    </div>}
     <span className="space-card-action">{demo ? 'Abrir hotel de prueba' : 'Abrir espacio'} <ArrowRight size={17} aria-hidden="true" /></span>
   </>;
   return href ? <a className="space-card" aria-label={`Abrir hotel de prueba: ${space.name}`} href={href}>{parts}</a>
-    : <button type="button" className="space-card" aria-label={`Abrir espacio: ${space.name}`} onClick={onOpen}>{parts}</button>;
+    : <button type="button" className={compact ? "space-card space-card-compact" : "space-card"} aria-label={`Abrir espacio: ${space.name}`} onClick={onOpen}>{parts}</button>;
 }
 
 function SpaceCrest({ type }) {
