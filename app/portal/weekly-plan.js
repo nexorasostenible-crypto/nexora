@@ -128,10 +128,10 @@ export default function WeeklyPlan({project, weeks, onSaved, initialWeek, openEd
         <h5>{activeWeek.heading.replace(/^Semana\s+\d+\s*[·:–-]?\s*/i,'') || 'Actividad de la semana'}</h5>
         <p className="member-plan-steps">{activeWeek.body}</p>
         {activeEntry?.notes && !sample && <p>{activeEntry.notes}</p>}
-        {!editing && <button type="button" className="secondary" onClick={()=>{setSelected(activeWeek.week);setEditing(true);}}>
+        {onSaved && !editing && <button type="button" className="secondary" onClick={()=>{setSelected(activeWeek.week);setEditing(true);}}>
           {actualEntry ? 'Actualizar avance' : 'Registrar avance'}
         </button>}
-    {editing && <form key={activeWeek.week} className="fields weekly-form" onSubmit={save}>
+    {onSaved && editing && <form key={activeWeek.week} className="fields weekly-form" onSubmit={save}>
       <h4>Registrar avance de la semana {activeWeek.week}</h4>
       <div className="weekly-form-fields">
         <label>Estado<select name="weekStatus" defaultValue={actualEntry?.weekStatus || 'En curso'}>{statuses.map(status=><option key={status}>{status}</option>)}</select></label>
