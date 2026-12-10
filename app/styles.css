@@ -551,3 +551,20 @@ main{position:relative;z-index:1}
   .nx-bottom-more:not([open]) .nx-bottom-menu {display:none}
   .nx-bottom-menu button {flex-direction:row;justify-content:flex-start;padding:7px 10px;gap:9px;font-size:14px;min-height:44px}
 }
+
+/* Let the page scroll on short screens instead of creating a second scroll area in the menu. */
+.nexora-sidebar {
+  align-self:start;
+  height:auto;
+  min-height:100vh;
+  overflow-x:clip;
+  overflow-y:visible;
+}
+.nexora-sidebar > nav {min-width:0;overflow:visible}
+.nexora-sidebar > nav button span {min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media (max-height:850px) and (min-width:761px) {
+  .nexora-sidebar {position:relative;top:auto}
+}
+@media (max-width:760px) {
+  .nexora-sidebar {min-height:0}
+}
