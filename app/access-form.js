@@ -92,7 +92,7 @@ function PasswordInput({ value, onChange, label = 'Contraseña', newPassword = f
   </label>;
 }
 
-export default function AccessForm({ organizationId, organizationName } = {}) {
+export default function AccessForm() {
   const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
   const [notice, setNotice] = useState('');
@@ -100,11 +100,11 @@ export default function AccessForm({ organizationId, organizationName } = {}) {
   const [mode, setMode] = useState('login');
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (!organizationId && params.get('modo') === 'primer-acceso') setMode('first');
+    if (params.get('modo') === 'primer-acceso') setMode('first');
     if (params.get('cambio') === 'confirmado') {
       setNotice('Contraseña actualizada. Ya puedes iniciar sesión.');
     }
-  }, [organizationId]);
+  }, []);
 
   function switchMode(next) {
     setNotice('');
@@ -122,7 +122,7 @@ export default function AccessForm({ organizationId, organizationName } = {}) {
       const response = await fetch('/api/acceso', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'entrar', email, pin, organizationId }),
+        body: JSON.stringify({ action: 'entrar', email, pin }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -162,8 +162,8 @@ export default function AccessForm({ organizationId, organizationName } = {}) {
   }
 
   return <AccessLayout>
-    <h1>{mode === 'login' ? organizationName || 'Inicia sesión' : mode === 'recover' ? 'Recupera tu contraseña' : 'Primer acceso de administración'}</h1>
-    <p className="login-intro">{mode === 'login' ? organizationName ? 'Ingresa con el correo y la contraseña de tu organización.' : 'Usa tu correo y tu contraseña.'
+    <h1>{mode === 'login' ? 'Inicia sesión' : mode === 'recover' ? 'Recupera tu contraseña' : 'Primer acceso de administración'}</h1>
+    <p className="login-intro">{mode === 'login' ? 'Usa tu correo y tu contraseña.'
       : mode === 'recover' ? 'Escribe el correo con el que entras a NEXORA.' : 'Verifica el correo autorizado para configurar tu acceso.'}</p>
     <form className="login-form" onSubmit={mode === 'login' ? authenticate : sendLink}>
       <label>Correo de acceso<input type="email" required autoComplete={mode === 'login' ? 'username' : 'email'}
@@ -173,7 +173,7 @@ export default function AccessForm({ organizationId, organizationName } = {}) {
     </form>
     {mode === 'login' ? <div className="login-links">
       <button type="button" className="login-link" onClick={() => switchMode('recover')}>¿Olvidaste tu contraseña?</button>
-      {!organizationId && <button type="button" className="login-link" onClick={() => switchMode('first')}>Primer acceso de administración</button>}
+      <button type="button" className="login-link" onClick={() => switchMode('first')}>Primer acceso de administración</button>
     </div> : <>
       {mode === 'recover' && <p className="login-help">Si el enlace no llega y tu cuenta es de una organización, pide a quien administra tu portal que cambie tu contraseña.</p>}
       <button type="button" className="login-link" onClick={() => switchMode('login')}>Volver al acceso</button>
