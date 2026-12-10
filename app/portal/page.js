@@ -6,6 +6,7 @@ import { OrganizationPortal, resizeImage } from '../organizations';
 import { PortalNavigation } from '../portal-navigation';
 import AssistantChat from '../assistant-chat';
 import AchievementBadges from '../achievement-badges';
+import { ProjectAction, ProjectContent } from './projects';
 
 export default function MemberPortal() {
   const [state, setState] = useState({ loading: true });
@@ -13,6 +14,7 @@ export default function MemberPortal() {
   const [active, setActive] = useState('');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [projectNotice, setProjectNotice] = useState('');
   useEffect(() => {
     let current = true;
     async function load() {
@@ -46,31 +48,42 @@ export default function MemberPortal() {
     setSaved(true);
   }
 
+  function chooseTab(next) {
+    setProjectNotice('');
+    setTab(next);
+  }
+
+  async function refreshProject(projectId) {
+    const {data,error} = await getSupabase().rpc('read_nexora_portal');
+    if (error || !data) {
+      setProjectNotice('Guardamos el registro. Recarga la página para ver los cambios.');
+      return;
+    }
+    setState(current => ({...current,portal:data}));
+    setActive(projectId);
+    setProjectNotice('Registro guardado.');
+  }
+
   return <div className="member-portal-shell">
     <main className="workspace member-workspace">
     <header className="member-top">
       <div className="member-brand"><span className="mark small" aria-hidden="true"><i/><i/><i/></span><strong>NEXORA</strong></div>
       <button className="secondary" onClick={signOut}>Cerrar sesión</button>
     </header>
-    <OrganizationPortal item={portal} projects={portal.projects} standalone onEdit={() => {setEditing(value => !value);setSaved(false);}} />
+    <OrganizationPortal item={portal} projects={portal.projects} standalone onNew={() => chooseTab('Buscar')} onEdit={() => {setEditing(value => !value);setSaved(false);}} />
     {editing && <PortalImageEditor organization={portal.organization} onSaved={updateImages} onCancel={() => setEditing(false)} />}
     {saved && <p role="status" className="member-saved">El banner y el escudo o logo se actualizaron.</p>}
     <section className="panel member-content">
-    <PortalNavigation current={tab} onSelect={setTab} />
+    <PortalNavigation current={tab} onSelect={chooseTab} />
     {portal.projects.length > 0 && <label className="assign-project">Proyecto
       <select value={active} onChange={event => setActive(event.target.value)}>
         {portal.projects.map(item => <option value={item.initiativeId} key={item.initiativeId}>{item.challenge}</option>)}
       </select>
     </label>}
-    {tab === 'Mi ecosistema' && <><h2>Resumen del espacio</h2><p>Aquí puedes consultar las necesidades, ideas, aliados y avances de tu organización.</p></>}
-    {tab === 'Buscar' && <><h2>Necesidades</h2><p>{project?.challenge || 'Todavía no hay necesidades registradas.'}</p></>}
-    {tab === 'Generar' && <><h2>Ideas y plan</h2><h3>{project?.solution?.title}</h3><p>{project?.actionPlan || project?.solution?.detail || 'Todavía no hay un plan registrado.'}</p></>}
-    {tab === 'Conectar' && <><h2>Aliados</h2>{project?.connections?.length ? <ul>{project.connections.map(item => <li key={item.id}>{item.organization} · {item.status}</li>)}</ul> : <p>Todavía no hay aliados registrados.</p>}</>}
-    {tab === 'Simular' && <><h2>Simulaciones</h2>{project?.simulations?.length ? <ul>{project.simulations.map(item =>
-      <li key={item.id}>{item.estimate.recovered} kg al mes · {item.estimate.net.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })} al mes</li>)}</ul> : <p>Todavía no hay simulaciones.</p>}</>}
-    {tab === 'Monitorear' && <><h2>Seguimiento</h2>{project?.progress?.length ? <ul>{project.progress.map(item =>
-      <li key={item.id}>{item.actual} de {item.target} kg · {new Date(item.date).toLocaleDateString('es-CO')}</li>)}</ul> : <p>Todavía no hay avances registrados.</p>}
-      {project && <AchievementBadges records={project.progress} />}</>}
+    <ProjectContent tab={tab} project={project} onSelect={chooseTab} />
+    {projectNotice && <p className="member-saved" role="status">{projectNotice}</p>}
+    <ProjectAction key={tab + ':' + active} tab={tab} project={project} onSaved={refreshProject} />
+    {tab === 'Monitorear' && project && <AchievementBadges records={project.progress || []} />}
   </section>
     <AssistantChat key={JSON.stringify([portal.initiativeId, active])} organization={portal.organization} project={project} space="Portal de la organización" />
   </main></div>;
