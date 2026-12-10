@@ -27,19 +27,27 @@ export async function POST(request) {
     }
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
     if (!text || text.length > 800) return Response.json({error:'Describe tu caso en hasta 800 caracteres.'},{status:400});
-    const answer = await complete(request,{
-      max_tokens:450,
-      response_format:{type:'json_object'},
-      messages:[{role:'system',content:instructions},{role:'user',content:text}],
-    });
-    if (!answer) throw new Error('Missing provider');
-    const result = JSON.parse(answer);
-    if (typeof result?.explanation !== 'string' || !result.explanation.trim()) throw new Error('Invalid suggestion');
-    const values = Object.fromEntries(Object.entries(limits).map(([name,[min,max]])=>{
-      const value = result[name];
-      return [name,Number.isFinite(value) && value>=min && value<=max ? value : null];
-    }));
-    return Response.json({values,explanation:result.explanation.trim().slice(0,900)});
+    try {
+      const answer = await complete(request,{
+        max_tokens:450,
+        messages:[{role:'system',content:instructions},{role:'user',content:text}],
+      });
+      if (!answer) throw new Error('Missing provider');
+      const result = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/gi,''));
+      if (typeof result?.explanation !== 'string' || !result.explanation.trim()) throw new Error('Invalid suggestion');
+      const values = Object.fromEntries(Object.entries(limits).map(([name,[min,max]])=>{
+        const value = result[name];
+        return [name,Number.isFinite(value) && value>=min && value<=max ? value : null];
+      }));
+      return Response.json({values,explanation:result.explanation.trim().slice(0,900)});
+    } catch {
+      console.warn('NEXORA simulation suggestion provider unavailable or unusable');
+      return Response.json({
+        values:{volume:null,rate:null,price:null,cost:null},
+        explanation:'Puedes preparar el escenario con una medición de la cocina. Pesa los restos aprovechables durante una semana, estima qué parte se puede separar y confirma con el aliado el valor por kilo y el costo de recogerlos. Para ensayar la simulación, puedes cargar un ejemplo.',
+        source:'guide',
+      });
+    }
   } catch {
     return Response.json({error:'La IA no está disponible en este momento. Puedes calcular con los campos del formulario.'},{status:503});
   }
