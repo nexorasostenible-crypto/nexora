@@ -18,7 +18,7 @@ import ReceiptSavings from './receipt-savings';
 import { CredentialFields } from './access-form';
 import { OrganizationCard, OrganizationForm, OrganizationPortal } from './organizations';
 import HotelDemo, { hotelDemoId } from './hotel-demo';
-import { PortalNavigation, PortalProgress } from './portal-navigation';
+import { BottomNavigation, PortalNavigation, PortalProgress } from './portal-navigation';
 import AchievementBadges from './achievement-badges';
 import { ImpactDemo, ModuleHeader, ProgressOverview, ScenarioHistory, SearchTopics, StartGenerating } from './module-tools';
 
@@ -450,6 +450,10 @@ export default function Home() {
       )}</nav>
       <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
     </aside>
+    {!(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de NEXORA" current={view} onSelect={go}
+      items={destinations.filter(([key])=>['Inicio','Buscar','Escanea y ahorra','Mi ecosistema'].includes(key)).map(([key,Icon])=>
+        [key,Icon,key==='Escanea y ahorra'?'Escanear':key==='Mi ecosistema'?'Ecosistemas':key])}
+      more={destinations.filter(([key])=>!['Inicio','Buscar','Escanea y ahorra','Mi ecosistema'].includes(key))} />}
     {view === 'Inicio' && <ReferenceHome go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
       setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={error || localError} />}
 
