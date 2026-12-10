@@ -72,6 +72,8 @@ export default function Home() {
   const [cloud, setCloud] = useState(null);
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
   const [cloudRecords, setCloudRecords] = useState([]);
   const [authNotice, setAuthNotice] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -309,6 +311,24 @@ export default function Home() {
     }
   }
 
+  async function signOut() {
+    if (!cloud || signingOut) return;
+    setSigningOut(true);
+    setSignOutError('');
+    try {
+      const {error:failure} = await cloud.auth.signOut();
+      if (failure) throw failure;
+      window.location.assign('/acceso');
+    } catch {
+      setSignOutError('No se pudo cerrar la sesión. Inténtalo de nuevo.');
+      setSigningOut(false);
+    }
+  }
+
+  const accessAction = session
+    ? <button type="button" className="secondary" disabled={signingOut} onClick={signOut}>{signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
+    : <a className="secondary" href="/acceso">Acceso a NEXORA</a>;
+
   function go(destination) {
     if (destination === 'Mi ecosistema') setHotelSection('Mi ecosistema');
     setView(destination);
@@ -454,13 +474,14 @@ export default function Home() {
       items={destinations.filter(([key])=>['Inicio','Buscar','Escanea y ahorra','Mi ecosistema'].includes(key)).map(([key,Icon])=>
         [key,Icon,key==='Escanea y ahorra'?'Escanear':key==='Mi ecosistema'?'Ecosistemas':key])}
       more={destinations.filter(([key])=>!['Inicio','Buscar','Escanea y ahorra','Mi ecosistema'].includes(key))} />}
-    {view === 'Inicio' && <ReferenceHome go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
-      setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={error || localError} />}
+    {view === 'Inicio' && <ReferenceHome accessAction={accessAction} go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
+      setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={signOutError || error || localError} />}
 
     <main>
       <header className="top"><span>Economía circular paso a paso</span><div className="header-actions">
-        <a className="secondary" href="/acceso">Acceso a NEXORA</a><button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Cómo funciona</button></div></header>
+        {accessAction}<button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Cómo funciona</button></div></header>
       {localError && <p className="error" role="alert">{localError}</p>}
+      {signOutError && <p className="error" role="alert">{signOutError}</p>}
       {view === 'Inicio' ? <>
         <section className="hero">
           <div className="city" aria-hidden="true" />
