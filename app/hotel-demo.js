@@ -63,7 +63,7 @@ export default function HotelDemo({section,setSection}) {
       <OrganizationPortal item={hotel} projects={[project]} standalone onMetricSelect={choose} />
       <section className="panel member-content">
         <PortalNavigation current={section} onSelect={choose} />
-        <div className="project-actions"><p className="member-example">Demostración de consulta · cifras de ejemplo</p><a className="primary" href="/hotel-bahia-circular">Entrar al portal privado del hotel</a></div>
+        <div className="project-actions"><p className="member-example">Demostración de consulta · cifras de ejemplo</p><a className="primary" href="/acceso">Iniciar sesión en NEXORA</a></div>
         {section === 'Buscar'
           ? <NeedsPanel projects={[project]} onOpenPlan={()=>choose('Generar')} />
           : <ProjectContent tab={section} project={project} onSelect={choose} weekRoute={weekRoute} />}
