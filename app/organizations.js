@@ -26,6 +26,8 @@ export async function resizeImage(file, emblem) {
   }
 }
 
+import CommercialConfig, {defaultCommercial} from './commercial-config';
+
 export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, allowDocument }) {
   const dialogRef = useRef(null);
   useEffect(() => {
@@ -34,6 +36,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
     return () => { if (dialog?.open) dialog.close(); };
   }, []);
   const fields = { ...initial, ...current?.organization, ...draft };
+  const [commercial,setCommercial]=useState(()=>defaultCommercial(current?.organization));
   const [documentNumber, setDocumentNumber] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,7 +95,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
     setBusy(true);
     setError('');
     try {
-      await onSave(data, documentNumber.trim());
+      await onSave({...data,commercial}, documentNumber.trim());
     } catch (failure) {
       setError(failure.message || 'No se pudo guardar la ficha.');
     } finally {
@@ -123,6 +126,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
       <label>Municipio, departamento y ubicación<input name="location" value={fields.location} onChange={change} maxLength={150} /></label>
       <label>Enlace de su sitio web (opcional)<input name="website" type="url" value={fields.website} onChange={change} maxLength={300} placeholder="https://…" /></label>
     </div>
+    <CommercialConfig value={commercial} onChange={setCommercial} type={fields.type}/>
     <details><summary>Registro empresarial (opcional, solo si aplica)</summary>
     <div className="fields">
       <label>Situación declarada<select name="registrationStatus" value={fields.registrationStatus} onChange={change}><option value="">Sin declarar</option><option value="registrada">Registrada, pendiente de consulta</option><option value="no formalizada">No formalizada</option><option value="no aplica">No aplica</option></select></label>
