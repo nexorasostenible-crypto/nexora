@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { BarChart3, Calculator, CheckCircle2, Globe, Handshake, Mail, MessageCircle, Phone, Plus, Send } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { BarChart3, Calculator, CheckCircle2, Globe, Handshake, Mail, MessageCircle, Phone, Plus, Send, Sparkles } from 'lucide-react';
 import { needDetails } from './needs';
 import WeeklyPlan, { planSections, projectWeeks, weeklyProgress } from './weekly-plan';
 import { getSupabase } from '../../lib/supabase';
@@ -218,6 +218,11 @@ function SimulationPanel({project,onSelect}) {
       .simulation-editor>summary::-webkit-details-marker {display:none}
       .simulation-editor .fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;align-items:start}
       .simulation-editor label {display:grid;gap:.35rem}
+      .simulation-assistant {display:grid;gap:.6rem;margin-top:.85rem;padding:.85rem;border:1px solid #655744;border-radius:.7rem;background:#25251c}
+      .simulation-assistant textarea {min-height:4.75rem}
+      .simulation-assistant button {justify-self:start;display:inline-flex;align-items:center;gap:.45rem}
+      .simulation-suggestion dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.55rem}
+      .simulation-suggestion dd {margin:0;font-weight:700;color:#d3e6a8}
       .simulation-editor label small {color:#dfcdbb}
       .simulation-editor .fields>p {grid-column:1/-1}
       .simulation-editor .fields button {justify-self:start}
@@ -267,10 +272,68 @@ export function ProjectContent({tab, project, onSelect, onSaved, weekRoute}) {
   </>;
 }
 
+function SimulationAssistant({formRef}) {
+  const [text,setText] = useState('');
+  const [suggestion,setSuggestion] = useState(null);
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+
+  async function suggest() {
+    setBusy(true);
+    setSuggestion(null);
+    setMessage('');
+    try {
+      const {data} = await getSupabase().auth.getSession();
+      if (!data.session) throw new Error('Inicia sesión para usar la IA.');
+      const response = await fetch('/api/simulacion',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},
+        body:JSON.stringify({text}),
+        signal:AbortSignal.timeout(30000),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setSuggestion(result);
+    } catch (error) {
+      setMessage(error.name === 'TimeoutError' ? 'La IA tardó demasiado. Inténtalo de nuevo.' : error.message || 'No pudimos generar una sugerencia.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function apply() {
+    for (const [name,value] of Object.entries(suggestion.values)) {
+      const input = formRef.current?.elements.namedItem(name);
+      if (input && Number.isFinite(value)) input.value = String(value);
+    }
+    setMessage('Cifras copiadas. Revísalas y completa lo que falte antes de guardar.');
+    setSuggestion(null);
+  }
+
+  const hasValues = suggestion && Object.values(suggestion.values).some(Number.isFinite);
+  return <div className="simulation-assistant">
+    <label>Cuéntale a la IA qué sabes del proyecto
+      <textarea maxLength={800} value={text} disabled={busy} onChange={event=>{setText(event.target.value);setSuggestion(null);setMessage('');}}
+        placeholder="Ej. Tenemos 20 kg de papel por semana. Creemos recuperar la mitad. Nos ofrecen $500 por kilo y gastamos $10.000 al mes en transporte." />
+    </label>
+    <button type="button" className="secondary" onClick={suggest} disabled={busy || !text.trim()}><Sparkles size={17} aria-hidden="true" /> {busy ? 'Preparando sugerencia…' : 'Sugerir con IA'}</button>
+    {suggestion && <div className="simulation-suggestion" role="status">
+      <p>{suggestion.explanation}</p>
+      {hasValues && <>
+        <dl>{[['volume','Material al mes','kg'],['rate','Recuperación','%'],['price','Valor por kg','COP'],['cost','Gastos al mes','COP']].map(([key,label,unit])=>
+          <div key={key}><dt>{label}</dt><dd>{Number.isFinite(suggestion.values[key]) ? number.format(suggestion.values[key])+' '+unit : 'Por completar'}</dd></div>)}</dl>
+        <button type="button" className="secondary" onClick={apply}>Usar estas cifras</button>
+      </>}
+    </div>}
+    {message && <p role="status">{message}</p>}
+  </div>;
+}
+
 export function ProjectAction({tab, project, onSaved}) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const form = forms[tab];
+  const formRef = useRef(null);
   if (!form || !project) return null;
 
   async function save(event) {
@@ -311,7 +374,8 @@ export function ProjectAction({tab, project, onSaved}) {
   }
   return <details className={tab === 'Conectar' ? 'member-project-action ally-editor' : tab === 'Simular' ? 'member-project-action simulation-editor' : 'member-project-action'}>
     <summary className={['Conectar','Simular'].includes(tab) ? 'primary' : undefined}>{tab === 'Conectar' ? <><Plus size={17} aria-hidden="true" />Añadir aliado</> : tab === 'Simular' ? <><Calculator size={17} aria-hidden="true" />Nueva simulación</> : tab === 'Generar' && project?.actionPlan ? 'Editar plan' : tab === 'Monitorear' && projectWeeks(project).length ? 'Registrar medición general' : form.label}</summary>
-    <form className="fields" onSubmit={save}>
+    {tab === 'Simular' && <SimulationAssistant formRef={formRef} />}
+    <form ref={formRef} className="fields" onSubmit={save}>
       {form.fields.map(([name,label,kind,min,max]) => <label key={name}>{label}
         {kind === 'textarea' ? <textarea placeholder={tab === 'Conectar' ? 'Ej. Coordinar la recolección y confirmar los horarios de entrega' : undefined} name={name} maxLength={tab==='Generar'?2000:1000} required={tab==='Generar'} defaultValue={tab==='Generar' ? project.actionPlan || project.solution?.detail || '' : ''} />
           : kind === 'select' ? <select name={name}><option>Por contactar</option><option>En conversación</option><option>Confirmado</option></select>
