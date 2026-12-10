@@ -50,6 +50,7 @@ export default function Home() {
   const [hotelSection, setHotelSection] = useState('Mi ecosistema');
   const [organizationQuery, setOrganizationQuery] = useState('');
   const [organizationType, setOrganizationType] = useState('');
+  const [pendingChallenge, setPendingChallenge] = useState('');
   const [organizationForm, setOrganizationForm] = useState(null);
   const [ecosystemSource,setEcosystemSource]=useState(null);
   useEffect(() => {
@@ -215,8 +216,12 @@ export default function Home() {
   function openOrganization(id, showCredentials = false) {
     setCredentialTarget(showCredentials ? id : null);
     setShowEcosystemIndex(false);
-    update(previous => ({ ...previous, organizationId: id, activeId: null }));
-    go('Mi ecosistema');
+    const challengeToMove = id && !showCredentials ? pendingChallenge : '';
+    update(previous => ({ ...previous, organizationId: id, activeId: null,
+      ...(challengeToMove ? {organizationDrafts:{...previous.organizationDrafts,[id]:challengeToMove}} : {}),
+    }));
+    if (challengeToMove) setPendingChallenge('');
+    go(challengeToMove ? 'Buscar' : 'Mi ecosistema');
   }
 
   async function saveOrganization(fields, documentNumber) {
@@ -252,9 +257,10 @@ export default function Home() {
   }
 
   function assignOrganization(item, organizationId) {
+    if (!organizationId) return;
     const { id, savedAt, syncedTo, synced, inTrash, ...snapshot } = item;
-    save({ ...snapshot, organizationId: organizationId || null }, { activate: false });
-    setTrashNotice(organizationId ? 'Proyecto movido al espacio de la organización.' : 'Proyecto movido a proyectos sin organización.');
+    save({ ...snapshot, organizationId }, { activate: false });
+    setTrashNotice('Proyecto movido al espacio de la organización.');
   }
 
   function openInitiative(item) {
@@ -356,6 +362,14 @@ export default function Home() {
       setError('Describe tu desafío con al menos 12 caracteres.');
       return;
     }
+    if (!organization) {
+      if (text === example) { window.location.assign('/?portal=' + hotelDemoId); return; }
+      setPendingChallenge(text);
+      setShowEcosystemIndex(true);
+      setError('');
+      go('Mi ecosistema');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -371,7 +385,7 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      save({ initiativeId: crypto.randomUUID(), challenge: text, result: data, organizationId: scopedId });
+      save({ initiativeId: crypto.randomUUID(), challenge: text, result: data, organizationId: organization.initiativeId });
       go(destination);
     } catch (failure) {
       setError(failure.message || 'No se pudo analizar el desafío. Intenta de nuevo.');
@@ -605,6 +619,16 @@ export default function Home() {
               {!session ? <a className="primary" href="/acceso">Crear ecosistema</a> : <button className="primary" disabled={!loaded} onClick={() => {setEcosystemSource(null);setOrganizationForm('new');}}>{loaded ? "Crear ecosistema" : "Cargando ecosistemas…"}</button>}
             </div>
             {!session && <p>Inicia sesión para registrar y guardar tu organización de forma privada.</p>}
+            {pendingChallenge && <p role="status">Abre un ecosistema o crea uno para continuar con tu desafío.</p>}
+            {initiatives.length > 0 && <details className="project-trash"><summary>Vincular proyectos anteriores ({initiatives.length})</summary>
+              {initiatives.map(item=><label className="assign-project" key={item.initiativeId}>{item.challenge}
+                <select value="" onChange={event=>assignOrganization(item,event.target.value)}>
+                  <option value="" disabled>Elige el ecosistema</option>
+                  {organizations.map(space=><option key={space.initiativeId} value={space.initiativeId}>{space.organization.name}</option>)}
+                </select>
+              </label>)}
+            </details>}
+            {trashNotice && <p role="status">{trashNotice}</p>}
             {organizations.length > 0 && <div className="organization-filters">
               <label><span><Search size={16} aria-hidden="true" /> Buscar ecosistema</span>
                 <input type="search" value={organizationQuery} onChange={event=>setOrganizationQuery(event.target.value)} placeholder="Nombre o ciudad" />
@@ -659,8 +683,8 @@ export default function Home() {
               go('Monitorear');
             }} />
           </>}
-          {(!portalId || organization) && <>
-          <div className="section-heading"><h2>{organization ? 'Necesidades y proyectos' : 'Proyectos sin organización'}</h2>{!portalId && <button className="secondary" onClick={downloadBackup}>Descargar copia</button>}</div>
+          {organization && <>
+          <div className="section-heading"><h2>Necesidades y proyectos</h2>{!portalId && <button className="secondary" onClick={downloadBackup}>Descargar copia</button>}</div>
           <p>{cloud && !userId ? 'Tus proyectos están guardados en este navegador. Inicia sesión en Monitorear para abrirlos también desde otro equipo.' : cloud ? 'Inicia sesión desde cualquier navegador para abrir tus proyectos guardados.' : 'Tus proyectos están guardados en este navegador.'}</p>
           {(cloudError || localError) && <div><p role="alert">{cloudError || localError}</p><button className="primary" onClick={retrySync}>Reintentar guardado</button></div>}
           {ecosystems.syncing && <p role="status">Guardando una copia de tus proyectos en línea…</p>}
@@ -679,7 +703,7 @@ export default function Home() {
             </div>
             {!portalId && organizations.length > 0 && <label className="assign-project">Mover a un espacio
               <select value={item.organizationId || ''} onChange={event => assignOrganization(item, event.target.value)}>
-                <option value="">Sin organización</option>{organizations.map(space => <option key={space.initiativeId} value={space.initiativeId}>{space.organization.name}</option>)}
+                {organizations.map(space => <option key={space.initiativeId} value={space.initiativeId}>{space.organization.name}</option>)}
               </select>
             </label>}
             {pendingTrash === item.initiativeId && <div className="trash-confirmation">
