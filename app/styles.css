@@ -447,3 +447,15 @@ main{position:relative;z-index:1}
 .member-image-editor .project-actions{margin-top:16px}
 .member-saved{color:#c9dfa7}
 @media(max-width:600px){.member-image-grid{grid-template-columns:1fr}.member-portal-shell .organization-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.member-top{padding-block:12px}}
+
+.member-example{width:fit-content;padding:6px 10px;border:1px solid #8a6848;border-radius:8px;color:#f2c79f;font-size:13px;background:#36281c}
+.member-project-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
+.member-project-card{border:1px solid var(--line);border-radius:14px;padding:clamp(13px,2vw,23px);background:linear-gradient(120deg,#272319,#1d2217)}
+.member-project-card h3{margin:0 0 10px;color:var(--ivory)}
+.member-project-card p{margin:0 0 8px;line-height:1.5}
+.member-project-card .project-actions{margin-top:12px}
+.member-plan-steps{white-space:pre-wrap}
+.member-project-card progress{width:100%;max-width:420px;accent-color:#a9bd7c;margin-bottom:8px}
+.member-project-action{margin-top:16px;padding:12px 15px;border:1px solid var(--line);border-radius:12px}
+.member-project-action summary{cursor:pointer;color:var(--shine);font-weight:650}
+.member-project-action form{margin-top:14px}
