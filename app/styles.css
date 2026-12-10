@@ -494,3 +494,23 @@ main{position:relative;z-index:1}
 .weekly-form-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
 .weekly-form-fields label{display:grid;gap:5px}
 @media(max-width:500px){.weekly-metrics{grid-template-columns:1fr}.weekly-chart-row{grid-template-columns:65px 1fr 72px;gap:6px}}
+
+.member-portal-shell .organization-metric-link {
+  display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;min-width:0;
+  padding:9px 12px;background:#211c17;text-align:left;overflow-wrap:anywhere
+}
+.member-portal-shell .organization-metric-link:hover {border-color:var(--shine)}
+.member-portal-shell .organization-metric-link strong {font-size:1.16rem}
+.project-summary {display:grid;gap:.75rem;min-width:0}
+.project-summary h2,.project-summary .member-example {margin:0}
+.summary-grid {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:.75rem}
+.summary-grid article {min-width:0;overflow-wrap:anywhere}
+.summary-grid .summary-next {background:linear-gradient(135deg,#2c2219,#211e1a)}
+.summary-next h4 {margin:.35rem 0;color:var(--shine)}
+.summary-goal {margin:.75rem 0}
+.summary-goal>div,.summary-activity {display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .8rem}
+.summary-goal>div strong {font-size:1.25rem;color:#d1e4a7}
+.summary-goal progress {display:block;max-width:none;margin:.35rem 0}
+.summary-activity {border:1px solid var(--line);border-radius:.65rem;padding:.65rem .85rem}
+.summary-activity time {margin-inline-start:auto}
+@media(max-width:740px) {.summary-grid {grid-template-columns:minmax(0,1fr)}}
