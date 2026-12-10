@@ -1,0 +1,1 @@
+export default function manifest(){return {id:'/',name:'NEXORA',short_name:'NEXORA',start_url:'/',scope:'/',display:'standalone',background_color:'#302119',theme_color:'#302119',icons:[{src:'/nexora-icon',sizes:'512x512',type:'image/png',purpose:'any'}]};}
