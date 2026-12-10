@@ -24,6 +24,10 @@ export async function POST(request) {
 
     const { data, error } = await auth.auth.signInWithPassword({ email, password: password(email, pin) });
     if (error || !data.session) return invalid();
+    if (body.organizationId && (email === adminEmail || data.user?.app_metadata?.nexora_role !== 'organization' ||
+      data.user?.app_metadata?.nexora_organization !== body.organizationId)) {
+      return accessResponse({error:'Usa las credenciales asignadas a este portal.'}, 403);
+    }
     const role = email === adminEmail ? 'admin' : 'organization';
     return accessResponse({ role, session: {
       access_token: data.session.access_token, refresh_token: data.session.refresh_token,
