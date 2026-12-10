@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
-  Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronLeft, ChevronRight, CircleHelp,
+  LogOut, Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronLeft, ChevronRight, CircleHelp,
   Globe2, House, Layers3, Leaf, Network, Search, Users, Trash2, ScanLine,
 } from 'lucide-react';
 import { project } from '../lib/motor.mjs';
@@ -345,9 +345,9 @@ export default function Home() {
     }
   }
 
-  const accessAction = session
-    ? <button type="button" className="secondary" disabled={signingOut} onClick={signOut}>{signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
-    : <a className="secondary" href="/acceso">Acceso a NEXORA</a>;
+  const accessAction = !authReady ? null : session
+    ? <button type="button" className="secondary" disabled={signingOut} onClick={signOut}><LogOut size={17} aria-hidden="true" /> {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
+    : <a className="secondary" href="/acceso">Iniciar sesión</a>;
 
   function go(destination) {
     if (destination === 'Mi ecosistema') setHotelSection('Mi ecosistema');
