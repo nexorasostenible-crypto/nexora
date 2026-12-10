@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search, Recycle, ArrowRight } from 'lucide-react';
 import { topics } from './module-tools';
 
 const topicBounds = [[305, 231], [548, 230], [790, 216], [1018, 232], [1262, 227], [1501, 221]];
@@ -19,6 +19,7 @@ function PanelButton({ label, onClick, bounds }) {
 
 export default function ReferenceHome({ accessAction, go, chooseTopic, challenge, setChallenge, onSearch, functions, loaded, busy, error }) {
   return <main className="reference-home">
+    <section aria-label="Reto de economía circular" style={{margin:'12px 16px',padding:'16px',border:'1px solid #a77b58',borderRadius:16,background:'linear-gradient(120deg,#34271d,#23321c)',color:'#f5eee6',display:'flex',flexWrap:'wrap',alignItems:'center',gap:14}}><Recycle size={32} color="#b9d89a"/><div style={{flex:'1 1 200px'}}><small style={{color:'#e7b38d'}}>ECONOVA · RETO 2</small><h2 style={{margin:'4px 0',fontSize:22}}>NEXORA Circular</h2><p style={{margin:0}}>Recupera plástico, conecta con la industria y genera oportunidades.</p></div><button type="button" onClick={()=>go('NEXORA Circular')} style={{background:'#d5a17c',color:'#21170e',border:0,borderRadius:12,padding:'12px 18px',fontWeight:700,display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}>Abrir Circular <ArrowRight size={18}/></button></section>
     <div className="reference-art">
       <img src="/nexora-panel-referencia.webp" alt="" width={1752} height={898} fetchPriority="high" />
       <h1 className="reference-label">NEXORA · Motor inteligente de oportunidades sostenibles</h1>
