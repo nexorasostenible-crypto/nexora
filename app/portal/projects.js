@@ -301,12 +301,12 @@ function SimulationAssistant({formRef}) {
     }
   }
 
-  function apply() {
-    for (const [name,value] of Object.entries(suggestion.values)) {
+  function apply(values, example = false) {
+    for (const [name,value] of Object.entries(values)) {
       const input = formRef.current?.elements.namedItem(name);
       if (input && Number.isFinite(value)) input.value = String(value);
     }
-    setMessage('Cifras copiadas. Revísalas y completa lo que falte antes de guardar.');
+    setMessage(example ? 'Cifras de ejemplo cargadas. Con estos supuestos se recuperarían 60 kg y quedarían $40.000 COP al mes. Puedes editarlas antes de guardar.' : 'Cifras copiadas. Revísalas y completa lo que falte antes de guardar.');
     setSuggestion(null);
   }
 
@@ -317,12 +317,14 @@ function SimulationAssistant({formRef}) {
         placeholder="Ej. Tenemos 20 kg de papel por semana. Creemos recuperar la mitad. Nos ofrecen $500 por kilo y gastamos $10.000 al mes en transporte." />
     </label>
     <button type="button" className="secondary" onClick={suggest} disabled={busy || !text.trim()}><Sparkles size={17} aria-hidden="true" /> {busy ? 'Preparando sugerencia…' : 'Sugerir con IA'}</button>
+    <button type="button" className="secondary" disabled={busy} onClick={()=>apply({volume:100,rate:60,price:1000,cost:20000},true)}>Cargar cifras de ejemplo</button>
     {suggestion && <div className="simulation-suggestion" role="status">
+      {suggestion.source === 'guide' && <strong>Guía de NEXORA mientras la IA está fuera de servicio</strong>}
       <p>{suggestion.explanation}</p>
       {hasValues && <>
         <dl>{[['volume','Material al mes','kg'],['rate','Recuperación','%'],['price','Valor por kg','COP'],['cost','Gastos al mes','COP']].map(([key,label,unit])=>
           <div key={key}><dt>{label}</dt><dd>{Number.isFinite(suggestion.values[key]) ? number.format(suggestion.values[key])+' '+unit : 'Por completar'}</dd></div>)}</dl>
-        <button type="button" className="secondary" onClick={apply}>Usar estas cifras</button>
+        <button type="button" className="secondary" onClick={()=>apply(suggestion.values)}>Usar estas cifras</button>
       </>}
     </div>}
     {message && <p role="status">{message}</p>}
