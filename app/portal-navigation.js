@@ -1,4 +1,5 @@
-import { Activity, BarChart3, ClipboardList, Ellipsis, Handshake, LayoutDashboard, Lightbulb } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { X, Activity, BarChart3, ClipboardList, Ellipsis, Handshake, LayoutDashboard, Lightbulb } from 'lucide-react';
 import AchievementBadges from './achievement-badges';
 
 export const portalSections = [
@@ -20,6 +21,12 @@ const portalMobile = [
 ];
 
 export function BottomNavigation({items, more = [], current, onSelect, label}) {
+  const moreRef = useRef(null);
+  useEffect(() => {
+    function dismiss(event) { const menu = moreRef.current; if (menu?.open && !menu.contains(event.target)) menu.open = false; }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, []);
   function button([key,Icon,title = key], inMenu = false) {
     return <button key={key} type="button" aria-current={current === key ? 'page' : undefined}
       onClick={event=>{
@@ -29,14 +36,14 @@ export function BottomNavigation({items, more = [], current, onSelect, label}) {
   }
   return <nav className="nx-bottom-nav" aria-label={label}>
     {items.map(item=>button(item))}
-    {more.length > 0 && <details className="nx-bottom-more" onKeyDown={event=>{
+    {more.length > 0 && <details ref={moreRef} className="nx-bottom-more" onKeyDown={event=>{
       if (event.key === 'Escape' && event.currentTarget.open) {
         event.currentTarget.open = false;
         event.currentTarget.querySelector('summary').focus();
       }
     }}>
       <summary data-active={more.some(([key])=>key===current)}><Ellipsis size={21} aria-hidden="true" /><span>Más</span></summary>
-      <div className="nx-bottom-menu">{more.map(item=>button(item,true))}</div>
+      <div className="nx-bottom-menu"><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 8px"}}><span>Más opciones</span><button type="button" aria-label="Cerrar menú" onClick={()=>{moreRef.current.open=false;moreRef.current.querySelector("summary").focus();}} style={{width:"36px",minHeight:"36px",padding:0,display:"grid",placeItems:"center"}}><X size={20}/></button></div>{more.map(item=>button(item,true))}</div>
     </details>}
   </nav>;
 }
