@@ -46,6 +46,7 @@ export default function Home() {
   const [view, setView] = useState('Inicio');
   const [portalId, setPortalId] = useState(null);
   const [showEcosystemIndex, setShowEcosystemIndex] = useState(false);
+  const [credentialTarget, setCredentialTarget] = useState(null);
   const [hotelSection, setHotelSection] = useState('Mi ecosistema');
   const [organizationForm, setOrganizationForm] = useState(null);
   const [ecosystemSource,setEcosystemSource]=useState(null);
@@ -127,6 +128,15 @@ export default function Home() {
   const isHotelDemo = portalId === hotelDemoId;
   const scopedId = portalId || (showEcosystemIndex ? null : workspace.organizationId) || null;
   const organization = organizations.find(item => item.initiativeId === scopedId);
+  useEffect(() => {
+    if (!credentialTarget || organization?.initiativeId !== credentialTarget || view !== 'Mi ecosistema') return;
+    const details = document.getElementById('ecosystem-credentials');
+    if (!details) return;
+    details.open = true;
+    details.scrollIntoView({block:'start'});
+    details.querySelector('summary')?.focus({preventScroll:true});
+    setCredentialTarget(null);
+  }, [credentialTarget, organization?.initiativeId, view]);
   const projects = allSaved.filter(item => item.kind !== 'organization' && (item.organizationId || null) === scopedId);
   const initiatives = projects.filter(item => !item.inTrash);
   const trashed = projects.filter(item => item.inTrash);
@@ -186,7 +196,8 @@ export default function Home() {
     setTrashNotice(item.kind === 'organization' ? (visibility === 'trashed' ? 'Ecosistema movido a la papelera.' : 'Ecosistema restaurado.') : (visibility === 'trashed' ? 'Proyecto movido a la papelera.' : 'Proyecto restaurado.'));
   }
 
-  function openOrganization(id) {
+  function openOrganization(id, showCredentials = false) {
+    setCredentialTarget(showCredentials ? id : null);
     setShowEcosystemIndex(false);
     update(previous => ({ ...previous, organizationId: id, activeId: null }));
     go('Mi ecosistema');
@@ -546,14 +557,15 @@ export default function Home() {
             </div>
             {!session && <p>Inicia sesión para registrar y guardar tu organización de forma privada.</p>}
             <div className="organization-cards">
-              <OrganizationCard demo href={`/?portal=${hotelDemoId}`}
-                space={{ name: 'Hotel Bahía Circular', location: 'Cartagena, Bolívar', cover: '/cartagena.webp' }} />
               {organizations.map(item =>
                 <div key={item.initiativeId} style={{minWidth:0,position:'relative'}}>
                 <OrganizationCard space={item.organization}
                   projectCount={allSaved.filter(record => record.organizationId === item.initiativeId && !record.inTrash).length}
                   onOpen={() => openOrganization(item.initiativeId)} />
+                <div className="project-actions">
+                {session && <button type="button" className="secondary" onClick={() => openOrganization(item.initiativeId, true)}>Credenciales del portal</button>}
                 <button className="secondary" style={{marginTop:8,display:'inline-flex',alignItems:'center',gap:6}} aria-label={'Eliminar '+item.organization.name} onClick={()=>setPendingTrash(item.initiativeId)}><Trash2 size={15}/> Eliminar</button>
+                </div>
                 {pendingTrash===item.initiativeId && <div className="trash-confirmation"><p>¿Mover {item.organization.name} a la papelera? Sus proyectos se conservarán.</p><button className="secondary" onClick={()=>setProjectVisibility(item,'trashed')}>Mover a la papelera</button><button className="secondary" onClick={()=>setPendingTrash(null)}>Cancelar</button></div>}
                 </div>)}
             </div>
@@ -575,7 +587,7 @@ export default function Home() {
               portalLink={typeof window === 'undefined' ? '' : `${window.location.origin}/?portal=${organization.initiativeId}`}
               onNew={() => { update(previous => ({ ...previous, activeId: null })); go('Buscar'); }}
               onEdit={() => setOrganizationForm(organization)} />
-            {!portalId && <details className="organization-access">
+            {!portalId && <details className="organization-access" id="ecosystem-credentials">
               <summary>Credenciales del portal</summary>
               {session ? <CredentialFields key={organization.initiativeId} organization={organization} session={session} />
                 : <p><a href="/acceso">Verifica tu acceso de administración</a> para crear el correo y el PIN de este portal.</p>}
