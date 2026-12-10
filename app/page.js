@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
-  LogOut, Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronLeft, ChevronRight, CircleHelp,
+  BriefcaseBusiness, LogOut, Activity, ArrowDownRight, ArrowRight, BarChart3, ChevronLeft, ChevronRight, CircleHelp,
   Globe2, House, Layers3, Leaf, Network, Search, Users, Trash2, ScanLine,
 } from 'lucide-react';
 import { project } from '../lib/motor.mjs';
@@ -13,6 +13,7 @@ import { useEcosystems } from '../lib/use-ecosystems';
 import Connections from './connections';
 import PoolingTool from './pooling-tool';
 import AssistantChat from './assistant-chat';
+import Business from './business';
 import ReferenceHome from './reference-home';
 import ReceiptSavings from './receipt-savings';
 import { CredentialFields } from './access-form';
@@ -463,7 +464,7 @@ export default function Home() {
     ? initiatives.flatMap(project => project.progress || []).sort((left, right) => right.date.localeCompare(left.date))
     : [...initiatives.flatMap(item => item.progress || []), ...cloudRecords, ...records].sort((left, right) => right.date.localeCompare(left.date));
   const savingsDestination = ['Escanea y ahorra', ScanLine];
-  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : []), savingsDestination] : [['Inicio', House], ...functions, savingsDestination, ['Mi ecosistema', Leaf]];
+  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : []), savingsDestination] : [['Inicio', House], ...functions, savingsDestination, ['Mi ecosistema', Leaf], ['NEXORA Business', BriefcaseBusiness]];
   const searchForm = <form className="search-form" onSubmit={event => {
     event.preventDefault();
     void search(challenge);
@@ -854,6 +855,7 @@ export default function Home() {
             <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} ${record.unit || 'kg'}. Revisa las causas de la brecha y ajusta la estrategia del siguiente periodo.`}</p>
           </article>)}
         </div>}
+        {view === 'NEXORA Business' && !portalId && <Business organizations={organizations} session={session} />}
         {view === 'Acerca de' && <article className="panel">
           <h2>¿Qué es la economía circular?</h2>
           <p>Es una forma de evitar desperdicios y aprovechar durante más tiempo lo que ya tenemos. Por ejemplo, un hotel puede separar restos de comida para que un aliado los convierta en abono.</p>
