@@ -8,7 +8,7 @@ const categories = ['Residuos y materiales','Agua','Energía','Compras y proveed
 const priorities = ['Alta','Media','Baja'];
 const normalize = value => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
-function needDetails(text = '') {
+export function needDetails(text = '') {
   const parsed = (text || '').match(/^(.*?)\n\nFicha de la necesidad\nTema: ([^\n]+)\nPrioridad: ([^\n]+)\nResultado esperado: ([\s\S]+)$/s);
   if (!parsed || !categories.includes(parsed[2]) || !priorities.includes(parsed[3])) return {description:text};
   return {description:parsed[1],category:parsed[2],priority:parsed[3],goal:parsed[4] === 'Por definir' ? '' : parsed[4]};
