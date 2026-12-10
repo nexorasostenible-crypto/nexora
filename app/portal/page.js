@@ -11,6 +11,7 @@ import { ProjectAction, ProjectContent } from './projects';
 export default function MemberPortal() {
   const [state, setState] = useState({ loading: true });
   const [tab, setTab] = useState('Mi ecosistema');
+  const [weekRoute, setWeekRoute] = useState(null);
   const [active, setActive] = useState('');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -48,7 +49,8 @@ export default function MemberPortal() {
     setSaved(true);
   }
 
-  function chooseTab(next) {
+  function chooseTab(next, route = null) {
+    setWeekRoute(route);
     setProjectNotice('');
     setTab(next);
   }
@@ -70,17 +72,20 @@ export default function MemberPortal() {
       <div className="member-brand"><span className="mark small" aria-hidden="true"><i/><i/><i/></span><strong>NEXORA</strong></div>
       <button className="secondary" onClick={signOut}>Cerrar sesión</button>
     </header>
-    <OrganizationPortal item={portal} projects={portal.projects} standalone onNew={() => chooseTab('Buscar')} onEdit={() => {setEditing(value => !value);setSaved(false);}} />
+    <OrganizationPortal item={portal} projects={portal.projects} standalone onMetricSelect={next => {
+      chooseTab(next);
+      document.getElementById('member-project-content')?.scrollIntoView({block:'start'});
+    }} onNew={() => chooseTab('Buscar')} onEdit={() => {setEditing(value => !value);setSaved(false);}} />
     {editing && <PortalImageEditor organization={portal.organization} onSaved={updateImages} onCancel={() => setEditing(false)} />}
     {saved && <p role="status" className="member-saved">El banner y el escudo o logo se actualizaron.</p>}
-    <section className="panel member-content">
+    <section className="panel member-content" id="member-project-content">
     <PortalNavigation current={tab} onSelect={chooseTab} />
-    {portal.projects.length > 0 && <label className="assign-project">Proyecto
-      <select value={active} onChange={event => setActive(event.target.value)}>
+    {portal.projects.length > 1 && <label className="assign-project">Proyecto
+      <select value={active} onChange={event => {setWeekRoute(null);setActive(event.target.value);}}>
         {portal.projects.map(item => <option value={item.initiativeId} key={item.initiativeId}>{item.challenge}</option>)}
       </select>
     </label>}
-    <ProjectContent tab={tab} project={project} onSelect={chooseTab} onSaved={refreshProject} />
+    <ProjectContent tab={tab} project={project} onSelect={chooseTab} onSaved={refreshProject} weekRoute={weekRoute} />
     {projectNotice && <p className="member-saved" role="status">{projectNotice}</p>}
     <ProjectAction key={tab + ':' + active} tab={tab} project={project} onSaved={refreshProject} />
     {tab === 'Monitorear' && project && <AchievementBadges records={project.progress || []} />}
