@@ -514,3 +514,40 @@ main{position:relative;z-index:1}
 .summary-activity {border:1px solid var(--line);border-radius:.65rem;padding:.65rem .85rem}
 .summary-activity time {margin-inline-start:auto}
 @media(max-width:740px) {.summary-grid {grid-template-columns:minmax(0,1fr)}}
+
+.nx-bottom-nav {display:none}
+@media (max-width:760px) {
+  .shell:has(.nx-bottom-nav),.member-portal-shell:has(.nx-bottom-nav) {
+    padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));
+  }
+  .shell:has(.nx-bottom-nav) .nexora-sidebar > nav,.portal-navigation.has-mobile-nav {display:none}
+  .shell:has(.nx-bottom-nav) .nexora-chat,.member-portal-shell:has(.nx-bottom-nav) .nexora-chat {
+    bottom:calc(76px + env(safe-area-inset-bottom,0px));
+  }
+  .nx-bottom-nav {
+    position:fixed;inset:auto 0 0;z-index:35;display:flex;align-items:stretch;gap:2px;
+    margin:0;padding:7px max(6px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+    overflow:visible;border-top:1px solid #8b654b;background:#191812;
+    box-shadow:0 -5px 22px #0007;color:#e9ddce;
+  }
+  .nx-bottom-nav > button,.nx-bottom-more {flex:1 1 0;min-width:0}
+  .nx-bottom-nav button,.nx-bottom-more > summary {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    min-height:50px;margin:0;padding:4px 0;border:1px solid transparent;border-radius:12px;
+    background:transparent;color:inherit;font-size:clamp(9px,2.55vw,12px);line-height:1.2;
+    text-align:center;white-space:normal;cursor:pointer;
+  }
+  .nx-bottom-more > summary {list-style:none}
+  .nx-bottom-more > summary::-webkit-details-marker {display:none}
+  .nx-bottom-nav svg {color:#e9ad83;flex:none}
+  .nx-bottom-nav [aria-current="page"],.nx-bottom-more[open] > summary,.nx-bottom-more > summary[data-active="true"] {
+    color:#fff3e5;background:#453021;border-color:#a37150;
+  }
+  .nx-bottom-menu {
+    position:absolute;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(100% + 7px);
+    display:grid;gap:3px;width:min(18rem,calc(100vw - 16px));max-height:55dvh;overflow:auto;
+    padding:8px;border:1px solid #8b654b;border-radius:15px;background:#211b15;box-shadow:0 10px 25px #0009;
+  }
+  .nx-bottom-more:not([open]) .nx-bottom-menu {display:none}
+  .nx-bottom-menu button {flex-direction:row;justify-content:flex-start;padding:7px 10px;gap:9px;font-size:14px;min-height:44px}
+}
