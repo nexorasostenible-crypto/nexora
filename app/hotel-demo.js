@@ -1,8 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { PortalNavigation } from './portal-navigation';
 import AchievementBadges from './achievement-badges';
 import { OrganizationPortal } from './organizations';
+import NeedsPanel from './portal/needs';
+import { ProjectContent } from './portal/projects';
 
 export const hotelDemoId = 'dfac6f9b-6d5e-47e2-90c3-0dc6861fd2cd';
 
@@ -17,55 +20,55 @@ const hotel = {
   },
 };
 
-const demoProgress = [{ target: 60, actual: 42 }];
-const project = { connections: [{}], simulations: [{}], progress: demoProgress };
+const project = {
+  initiativeId:hotelDemoId,
+  challenge:'Ejemplo · Aprovechar los restos de comida de la cocina',
+  summary:'En la cocina sobran cáscaras y restos de comida. El hotel quiere separarlos y buscar quién pueda convertirlos en abono.',
+  solution:{title:'Restos de comida para compostaje',detail:'Separar, pesar y entregar los restos aprovechables a un aliado.'},
+  actionPlan:`## Propósito
+Aprovechar los restos de comida de la cocina y explorar una entrega para compostaje.
 
-const sections = {
-  Buscar: <article>
-    <h2>Necesidad del hotel</h2>
-    <p>En la cocina sobran cáscaras y restos de comida. El hotel quiere separarlos y buscar quién pueda convertirlos en abono.</p>
-  </article>,
-  Generar: <article>
-    <h2>Ideas y plan</h2>
-    <p>La solución elegida es convertir los restos de comida en abono.</p>
-    <ol className="walkthrough">
-      <li>Separar los restos aprovechables en la cocina.</li>
-      <li>Pesarlos al final de cada jornada.</li>
-      <li>Consultar quién puede recogerlos y convertirlos en abono.</li>
-    </ol>
-  </article>,
-  Conectar: <article>
-    <h2>Aliados</h2>
-    <p><strong>Ecoplanet Soluciones Integrales</strong> · Por contactar.</p>
-    <p>El hotel podría preguntar qué restos aceptan y si ofrecen recogida en su zona.</p>
-    <a className="demo-source" href="https://ecoplanetsi.com/servicios/" target="_blank" rel="noreferrer">Ver servicios de Ecoplanet</a>
-  </article>,
-  Simular: <article>
-    <h2>Simulaciones</h2>
-    <p>Con 100 kg de restos al mes y un aprovechamiento del 60 %, el hotel podría recuperar <strong>60 kg al mes</strong>.</p>
-    <p>Si recibe o ahorra $1.000 por kilo y el proceso cuesta $20.000, quedarían <strong>$40.000 al mes</strong>.</p>
-  </article>,
-  Monitorear: <article>
-    <h2>Seguimiento del proyecto</h2>
-    <p>Meta del primer mes: aprovechar <strong>60 kg de restos de comida</strong>.</p>
-    <p>Registro de ejemplo: <strong>42 kg aprovechados</strong> · 70 % de la meta.</p>
-    <progress aria-label="Avance de ejemplo" max={60} value={42} />
-    <p>Faltan 18 kg para llegar a la meta. El próximo paso es verificar cuánto material queda sin separar al final de cada jornada.</p>
-    <AchievementBadges records={demoProgress} />
-  </article>,
+## Semana 1 · Separar y pesar
+Ubica un recipiente señalizado y pesa los restos aprovechables al final de cada jornada.
+
+## Semana 2 · Revisar qué se está separando
+Comprueba qué materiales pueden aprovecharse y ajusta las instrucciones para el equipo de cocina.
+
+## Semana 3 · Consultar a un aliado
+Pregunta qué restos recibe, en qué condiciones y si puede recogerlos en la zona del hotel.
+
+## Semana 4 · Evaluar la prueba
+Suma los kilos aprovechados y compara el resultado con la meta de 60 kg. Revisa qué parte del proceso necesita ajustes.`,
+  connections:[{
+    id:'ecoplanet',
+    organization:'Ecoplanet Soluciones Integrales',
+    status:'Por contactar',
+    notes:'Consultar qué restos aceptan y si ofrecen recogida en la zona del hotel.\n\nCanales del aliado\n'+JSON.stringify({website:'https://ecoplanetsi.com/servicios/'}),
+  }],
+  simulations:[{id:'piloto',scenario:{volume:100,rate:60,price:1000,cost:20000,unit:'kg'},estimate:{recovered:60,net:40000}}],
+  progress:[{id:'avance-piloto',indicator:'Restos de comida aprovechados',target:60,actual:42,unit:'kg',verification:'dato de demostración',
+    notes:'Faltan 18 kg para alcanzar la meta de este ejemplo.'}],
 };
 
-export default function HotelDemo({ section, setSection }) {
-  return <section className="panel">
-    <OrganizationPortal item={hotel} projects={[project]} standalone />
-    <PortalNavigation current={section} onSelect={setSection} />
-    <p>Este es un hotel ficticio. Las cifras son de ejemplo.</p>
-    {section === 'Mi ecosistema' ? <div className="result-grid">
-      <article><h2>Restos de comida en la cocina</h2><p>Separarlos para convertirlos en abono.</p>
-        <button className="secondary" onClick={() => setSection('Buscar')}>Ver la necesidad</button></article>
-      <article><h2>Avance de la meta</h2><p><strong>42 kg de 60 kg</strong> · 70 %</p>
-        <progress aria-label="Avance de ejemplo" max={60} value={42} />
-        <button className="secondary" onClick={() => setSection('Monitorear')}>Abrir seguimiento</button></article>
-    </div> : <div className="portal-overview">{sections[section]}</div>}
-  </section>;
+export default function HotelDemo({section,setSection}) {
+  const [weekRoute,setWeekRoute] = useState(null);
+
+  function choose(next,route = null) {
+    setWeekRoute(route);
+    setSection(next);
+  }
+
+  return <div className="member-portal-shell">
+    <div className="member-workspace">
+      <OrganizationPortal item={hotel} projects={[project]} standalone onMetricSelect={choose} />
+      <section className="panel member-content">
+        <PortalNavigation current={section} onSelect={choose} />
+        <p className="member-example">Demostración de consulta · cifras de ejemplo</p>
+        {section === 'Buscar'
+          ? <NeedsPanel projects={[project]} onOpenPlan={()=>choose('Generar')} />
+          : <ProjectContent tab={section} project={project} onSelect={choose} weekRoute={weekRoute} />}
+        {section === 'Monitorear' && <AchievementBadges records={project.progress} />}
+      </section>
+    </div>
+  </div>;
 }
