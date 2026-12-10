@@ -511,9 +511,9 @@ export default function Home() {
       <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
     </aside>
     {!(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de NEXORA" current={view} onSelect={go}
-      items={destinations.filter(([key])=>['Inicio','Buscar','Escanea y ahorra','Mi ecosistema'].includes(key)).map(([key,Icon])=>
-        [key,Icon,key==='Escanea y ahorra'?'Escanear':key==='Mi ecosistema'?'Ecosistemas':key])}
-      more={destinations.filter(([key])=>!['Inicio','Buscar','Escanea y ahorra','Mi ecosistema'].includes(key))} />}
+      items={destinations.filter(([key])=>['Inicio','NEXORA Circular','Buscar','Mi ecosistema'].includes(key)).map(([key,Icon])=>
+        [key,Icon,key==='NEXORA Circular'?'Circular':key==='Escanea y ahorra'?'Escanear':key==='Mi ecosistema'?'Ecosistemas':key])}
+      more={destinations.filter(([key])=>!['Inicio','NEXORA Circular','Buscar','Mi ecosistema'].includes(key))} />}
     {view === 'Inicio' && <ReferenceHome accessAction={accessAction} go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
       setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={signOutError || error || localError} />}
 
