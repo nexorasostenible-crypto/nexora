@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { needDetails } from './needs';
 import WeeklyPlan, { planSections, projectWeeks, weeklyProgress } from './weekly-plan';
 import { getSupabase } from '../../lib/supabase';
 
 const forms = {
-  Buscar: {action:'need', label:'Registrar necesidad', fields:[['title','¿Qué quieres resolver?'],['description','Describe la situación','textarea']]},
   Generar: {action:'plan', label:'Guardar plan', fields:[['title','Nombre de la idea'],['description','Pasos del plan','textarea']]},
   Conectar: {action:'ally', label:'Registrar aliado', fields:[['title','Nombre del aliado'],['status','Estado','select'],['description','Cómo puede ayudarte','textarea']]},
   Simular: {action:'simulation', label:'Calcular y guardar simulación', fields:[['volume','Material disponible al mes (kg)','number',.01,1000000],['rate','Porcentaje que se puede recuperar','number',0,100],['price','Beneficio por kg (COP)','number',0,10000000],['cost','Costos mensuales (COP)','number',0,1000000000]]},
@@ -39,6 +39,7 @@ function ProjectSummary({project,weeks,onSelect}) {
   const goal = weeks.length ? target : Number(measurement?.target ?? 0);
   const amount = weeks.length ? total : Number(measurement?.actual ?? 0);
   const unit = measurement?.unit || 'kg';
+  const {description} = needDetails(project.summary);
   const plan = Boolean(project.actionPlan || project.solution?.detail);
   const purpose = planSections(project.actionPlan || project.solution?.detail || '').find(section=>/^Propósito/i.test(section.heading || ''));
   const date = activity?.date ? new Date(activity.date.length===10 ? activity.date+'T12:00:00Z' : activity.date) : null;
@@ -48,7 +49,7 @@ function ProjectSummary({project,weeks,onSelect}) {
     <div className="summary-grid">
       <article className="member-project-card summary-progress">
         <h3>{project.solution?.title || title(project)}</h3>
-        {(purpose?.body || project.summary) && <p>{purpose?.body || project.summary}</p>}
+        {(purpose?.body || description) && <p>{purpose?.body || description}</p>}
         {goal > 0 && <div className="summary-goal">
           <div><strong>{number.format(amount)} de {number.format(goal)} {unit}</strong><span>{number.format(amount/goal*100)} % de la meta</span></div>
           <progress max={goal} value={Math.min(amount,goal)} aria-label="Avance hacia la meta" />
@@ -92,7 +93,6 @@ export function ProjectContent({tab, project, onSelect, onSaved, weekRoute}) {
   return <>
     <h2>{{Buscar:'Necesidades',Generar:'Ideas y plan',Conectar:'Aliados',Simular:'Simulaciones',Monitorear:'Seguimiento'}[tab]}</h2>
     {status}
-    {tab === 'Buscar' && (project ? <article className="member-project-card"><h3>{title(project)}</h3>{project.summary && <p>{project.summary}</p>}</article> : <p>Registra la primera necesidad en el formulario de abajo.</p>)}
     {tab === 'Generar' && (project?.actionPlan || project?.solution?.detail ? <article className="member-project-card"><h3>{project.solution?.title || 'Plan de acción'}</h3>{weeks.length > 0 && <WeeklyPlan key={project.initiativeId} project={project} weeks={weeks} onSaved={onSaved} initialWeek={weekRoute?.week} openEditor={weekRoute?.edit} />}{weeks.length > 0 ? <details className="member-project-action"><summary>Ver detalles del plan</summary><PlanContent text={project.actionPlan || project.solution.detail} /></details> : <PlanContent text={project.actionPlan || project.solution.detail} />}</article> : <p>Escribe los pasos que seguirá tu organización.</p>)}
     {tab === 'Conectar' && (project?.connections?.length ? <div className="member-project-list">{project.connections.map(item => <article className="member-project-card" key={item.id}>
       <h3>{item.organization}</h3><p><strong>{item.status}</strong></p>{item.notes && <p>{item.notes}</p>}
@@ -116,7 +116,7 @@ export function ProjectAction({tab, project, onSaved}) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const form = forms[tab];
-  if (!form || (tab !== 'Buscar' && !project)) return null;
+  if (!form || !project) return null;
 
   async function save(event) {
     event.preventDefault();
@@ -125,7 +125,7 @@ export function ProjectAction({tab, project, onSaved}) {
     setBusy(true);
     try {
       const {data,error:failure} = await getSupabase().rpc('save_nexora_portal_project',{
-        p_action:form.action,p_data:Object.fromEntries(new FormData(element)),p_project:tab === 'Buscar' ? null : project.initiativeId,
+        p_action:form.action,p_data:Object.fromEntries(new FormData(element)),p_project:project.initiativeId,
       });
       if (failure || !data) throw new Error('No pudimos guardar. Revisa los datos y vuelve a intentar.');
       if (tab !== 'Generar') element.reset();
@@ -142,7 +142,7 @@ export function ProjectAction({tab, project, onSaved}) {
       {form.fields.map(([name,label,kind,min,max]) => <label key={name}>{label}
         {kind === 'textarea' ? <textarea name={name} maxLength={tab==='Generar'?2000:1000} required={tab==='Generar'} defaultValue={tab==='Generar' ? project.actionPlan || project.solution?.detail || '' : ''} />
           : kind === 'select' ? <select name={name}><option>Por contactar</option><option>En conversación</option><option>Confirmado</option></select>
-          : <input name={name} type={kind || 'text'} required min={min} max={max} step={kind==='number'?'any':undefined} maxLength={tab==='Buscar'?200:180} defaultValue={tab==='Generar' ? project.solution?.title || '' : ''} />}
+          : <input name={name} type={kind || 'text'} required min={min} max={max} step={kind==='number'?'any':undefined} maxLength={180} defaultValue={tab==='Generar' ? project.solution?.title || '' : ''} />}
       </label>)}
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Guardando…' : form.label}</button>
