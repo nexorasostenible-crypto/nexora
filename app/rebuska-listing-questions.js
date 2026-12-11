@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 export default function ListingQuestions({ questions, own = false, open = false, send, busy = false }) {
   const [question, setQuestion] = useState('');
+  const pending = questions.some(item => item.mine && !item.answer);
   return <section className="rb-listing-questions">
     <h3>Preguntas y respuestas</h3>
     {questions.length === 0 && <p>Aún no hay preguntas.</p>}
@@ -18,13 +19,14 @@ export default function ListingQuestions({ questions, own = false, open = false,
         <button className="rb-secondary" disabled={busy}>Responder</button>
       </form>}
     </div>)}
-    {open && !own && !questions.some(item => item.mine && !item.answer) && <form className="rb-form" onSubmit={async event => {
+    {open && !own && pending && <p role="status">Tu pregunta está publicada y espera respuesta.</p>}
+    {open && !own && !pending && <form className="rb-form" onSubmit={async event => {
       event.preventDefault();
       if (await send('communityAsk', { text: question })) setQuestion('');
     }}>
-      <label>Tu pregunta<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={300} required placeholder="Ej. ¿En qué horario se puede entregar?" /></label>
-      <small>Evita escribir direcciones privadas o datos de contacto.</small>
-      <button className="rb-secondary" disabled={busy}>Enviar pregunta</button>
+      <label>Escribe tu pregunta<textarea rows={2} value={question} onChange={event => setQuestion(event.target.value)} maxLength={300} required /></label>
+      <small>Tu pregunta será visible en la ficha. Evita incluir direcciones privadas o datos de contacto.</small>
+      <button className="rb-secondary" disabled={busy || !question.trim()}>Publicar pregunta</button>
     </form>}
   </section>;
 }

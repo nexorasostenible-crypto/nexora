@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import ListingQuestions from './rebuska-listing-questions';
 import ListingDetail, { listingTerms } from './rebuska-listing-detail';
 
 // Resumen sin datos privados de la ejecución ciudadania-20261211-01.
@@ -36,6 +37,7 @@ const views = {
 
 export default function CommunityExampleCards({ view = 'open', taken = false, onAccept, saved = [], onSave }) {
   const [proposing, setProposing] = useState(false);
+  const [exampleQuestions, setExampleQuestions] = useState([]);
   const request = cases[1];
   const selected = view === 'joined' && taken
     ? [...views.joined, { ...request, status: 'En coordinación', next: 'Aporte propuesto: ' + taken + ' kg. Entrega de prueba: entrada del Parque de Manga. Horario por confirmar.' }]
@@ -49,12 +51,11 @@ export default function CommunityExampleCards({ view = 'open', taken = false, on
         <strong>{listingTerms(kind, budgetCop)}</strong>
         <span className="rb-tag" data-complete={Boolean(complete)}>{complete && <CheckCircle2 size={15} aria-hidden="true" />}{canTry ? 'Disponible' : status}</span>
         <ListingDetail title={title} photo={photo} alt={alt} kind={kind} details={detail} budgetCop={budgetCop} status={canTry ? 'Disponible' : status} saved={saved.includes(id)} onSave={onSave ? () => onSave(id) : undefined}
-          description={next && <p>{next}</p>} questions={kind === 'need' && <section className="rb-listing-questions">
-            <h3>Preguntas y respuestas</h3>
-            <details><summary>¿Se aceptan cantidades menores?</summary><p>Sí. Puedes ofrecer una parte de los 8 kg.</p></details>
-            <details><summary>¿Cómo deben entregarse las botellas?</summary><p>Limpias, secas y sin tapa.</p></details>
-            <details><summary>¿Dónde se entrega?</summary><p>En el sector de Manga. El punto exacto se comparte en Mis coordinaciones.</p></details>
-          </section>} onClose={() => setProposing(false)}>
+          description={next && <p>{next}</p>} questions={kind === 'need' && <ListingQuestions questions={exampleQuestions} open={view === 'open' && !taken} send={(_, { text }) => {
+            if (!text.trim()) return false;
+            setExampleQuestions(current => [...current, { id: crypto.randomUUID(), text: text.trim(), mine: true }]);
+            return true;
+          }} />} onClose={() => setProposing(false)}>
           {canTry && (proposing ? <form className="rb-form" onSubmit={event => {
             event.preventDefault();
             const amount = new FormData(event.currentTarget).get('kg');
