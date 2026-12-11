@@ -115,3 +115,20 @@
   .rb-banner-editorial { grid-template-columns: minmax(0, 1fr); }
   .rb-banner-photo { height: 160px; }
 }
+
+.rb-carousel { min-width: 0; overflow: hidden; border: 1px solid var(--rb-border); border-radius: 12px; background: #fff; }
+.rb-carousel-images { position: relative; height: clamp(165px, 23vw, 270px); overflow: hidden; background: #e8f1ec; }
+.rb-carousel-images figure { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .55s ease; }
+.rb-carousel-images .rb-slide-current { opacity: 1; z-index: 1; }
+.rb-carousel-images img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rb-carousel-images figcaption { position: absolute; inset: auto 0 0; padding: 19px 12px 9px; background: linear-gradient(transparent,#0c221cdd); color: #fff; font-size: .85rem; font-weight: 800; }
+.rb-carousel-controls, .rb-carousel-dots { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.rb-carousel-controls { padding: 2px 6px; }
+.rb-carousel-controls button { display: grid; place-items: center; min-width: 38px; min-height: 38px; border: 0; border-radius: 8px; background: none; color: #075d49; }
+.rb-carousel-controls button:hover { background: var(--rb-pale); }
+.rb-carousel-dots button { min-width: 30px; }
+.rb-carousel-dots span { width: 8px; height: 8px; border-radius: 50%; background: #819d91; }
+.rb-carousel-dots button[aria-current=true] span { background: #075d49; box-shadow: 0 0 0 3px #d6e9df; }
+@media (prefers-reduced-motion: reduce) {
+  .rb-carousel-images figure { transition: none; }
+}

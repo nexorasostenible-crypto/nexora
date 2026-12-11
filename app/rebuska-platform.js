@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Bell, LocateFixed, Search } from 'lucide-react';
 import AccountAdmin from './rebuska-account-admin';
+import RebuskaCarousel from './rebuska-carousel';
 import LegalNotice from './legal-notice';
 import RebuskaPoints, { printPointDocument } from './rebuska-points';
 import { memberByCode } from '../lib/rebuska-points.mjs';
@@ -401,7 +402,7 @@ export default function RebuskaPlatform() {
             }}>Reportar plástico <ArrowRight size={18} /></button>
             <button className="rb-secondary" onClick={() => go('Mercado del plástico')}>Ver oportunidades</button>
           </div>
-          </div><img className="rb-banner-photo" src="/rebuska/plastico-recuperado.webp" width="720" height="480" alt="Botellas de plástico recuperadas y separadas para su aprovechamiento" />
+          </div><RebuskaCarousel />
         </section>
         <section className="rb-section"><div className="rb-between"><h2>Puntos de recuperación recientes</h2><button className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Ver mapa</button></div>
           {!state.reports.length && <p>Aún no hay puntos reportados registrados.</p>}
