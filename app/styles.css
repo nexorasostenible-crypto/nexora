@@ -821,3 +821,43 @@ main{position:relative;z-index:1}
   .rebuska-header-more { position: static; }
   .rebuska-header-menu { right: 0; }
 }
+
+
+.rebuska-light-workspace {
+  color-scheme: light;
+  background: #f7f8f6;
+  color: #17342a;
+  --ivory: #17342a;
+  --light: #254438;
+  --muted: #43594f;
+  --line: #b8c8bd;
+}
+.rebuska-light-workspace .workspace > h1,
+.rebuska-light-workspace .workspace-back,
+.rebuska-light-workspace .section-heading h2 { color: #17342a; }
+.rebuska-light-workspace .workspace .panel,
+.rebuska-light-workspace .workspace .admin-access-card,
+.rebuska-light-workspace .workspace .space-card,
+.rebuska-light-workspace .workspace .organization-dialog,
+.rebuska-light-workspace .workspace .organization-dialog-header,
+.rebuska-light-workspace .workspace .organization-dialog-footer,
+.rebuska-light-workspace .workspace .organization-optional {
+  background: #fff !important;
+  border-color: #dbe5df;
+  color: #17342a;
+}
+.rebuska-light-workspace .workspace :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
+  color: #17342a;
+  background: #fff;
+  border-color: #96aa9e;
+}
+.rebuska-light-workspace .workspace .secondary,
+.rebuska-light-workspace .rebuska-market-footer > button {
+  color: #305649;
+  background: #fff;
+  border: 1px solid #b7c9be;
+}
+.rebuska-light-workspace .workspace .primary,
+.rebuska-challenge-actions .primary { background: #00684e; color: #fff; border-color: #00684e; }
+.rebuska-challenge-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.rebuska-challenge-actions .secondary { color: #305649; background: #fff; border-color: #a7bcaf; }

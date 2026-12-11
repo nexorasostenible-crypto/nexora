@@ -28,6 +28,8 @@ const moduleLabels = {
   'NEXORA Circular': 'Mercado circular',
   'NEXORA Scan': 'REBUSKA Scan',
   'NEXORA Business': 'REBUSKA Business',
+  'Circular IA': 'Registrar material',
+  Trazabilidad: 'Mis lotes',
 };
 
 const moduleIcons = {
@@ -518,7 +520,7 @@ export default function Home() {
       <LegalNotice key={userId} session={session} cloud={cloud} accepted={false} onAccepted={setLegalAcceptedUser} />
     </section></main>;
   }
-  return <div className={portalId ? 'shell' : view === 'Inicio' ? 'shell rebuska-market-shell rebuska-market-home' : 'shell rebuska-market-shell'}>
+  return <div className={portalId ? 'shell' : view === 'Inicio' ? 'shell rebuska-market-shell rebuska-market-home' : 'shell rebuska-market-shell rebuska-light-workspace'}>
     {!portalId && <header className="rebuska-header">
       <div className="rebuska-header-inner">
         <div className="rebuska-header-top">
@@ -529,24 +531,10 @@ export default function Home() {
         </div>
         <nav className="rebuska-header-nav" aria-label="Navegación principal">
           {[
-            ['NEXORA Circular', 'Mercado'], ['NEXORA Scan', 'Escanear'],
-            ['Circular IA', 'Registrar material'], ['Mi ecosistema', 'Mis ecosistemas'],
+            ['NEXORA Circular', 'Mercado'], ['Circular IA', 'Registrar material'],
+            ['Trazabilidad', 'Mis lotes'], ['Mi ecosistema', 'Mis ecosistemas'],
           ].map(([key, label]) => <button key={key} type="button" onClick={() => go(key)} aria-current={view === key ? 'page' : undefined}>{label}</button>)}
-          <details className="rebuska-header-more">
-            <summary>Más <ChevronRight size={15} aria-hidden="true" /></summary>
-            <div className="rebuska-header-menu">
-              {[
-                ['Trazabilidad', 'Trazabilidad'], ['Escanea y ahorra', 'Agua y energía'],
-                ['Buscar', 'Buscar oportunidades'], ['Generar', 'Generar ideas'],
-                ['Conectar', 'Aliados'], ['Simular', 'Simular'],
-                ['Monitorear', 'Seguimiento'], ['NEXORA Business', 'Planes y membresías'],
-                ['Acerca de', 'Cómo funciona'],
-              ].map(([key, label]) => <button key={key} type="button" aria-current={view === key ? 'page' : undefined} onClick={event => {
-                event.currentTarget.closest('details').open = false;
-                go(key);
-              }}>{label}</button>)}
-            </div>
-          </details>
+
         </nav>
       </div>
     </header>}
@@ -563,8 +551,7 @@ export default function Home() {
       items={destinations.filter(([key])=>['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key)).map(([key,Icon])=>
         [key,Icon,key==='NEXORA Circular'?'Mercado':key==='NEXORA Scan'?'Scan':key==='Mi ecosistema'?'Ecosistemas':key])}
       more={destinations.filter(([key])=>!['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key)).map(([key, Icon])=>[key, Icon, moduleLabels[key] || key])} />}
-    {view === 'Inicio' && <ReferenceHome go={go} challenge={challenge}
-      setChallenge={setChallenge} onSearch={() => search(challenge)} loaded={loaded} busy={busy} error={signOutError || error || localError} />}
+    {view === 'Inicio' && <ReferenceHome go={go} error={signOutError || localError} />}
 
     <main>
       {portalId && <header className="top"><span>Economía circular paso a paso</span><div className="header-actions">
@@ -944,7 +931,7 @@ export default function Home() {
     {!portalId && <footer className="rebuska-market-footer">
       <LegalNotice key={userId || 'guest'} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser} />
     </footer>}
-    {(!portalId || organization || isHotelDemo) && <AssistantChat
+    {(organization || isHotelDemo) && <AssistantChat
       key={JSON.stringify([userId, portalId, organization?.initiativeId, active?.initiativeId])}
       organization={isHotelDemo ? { name: 'Hotel Bahía Circular', type: 'Hotel', environmentalGoal: 'Aprovechar los restos de comida' } : organization?.organization}
       project={isHotelDemo ? undefined : active} space="Administración de REBUSKA" />}
