@@ -73,3 +73,8 @@
   .rb-app .rb-nav { gap: 3px; }
   .rb-app .rb-nav button { font-size: .83rem; padding: 5px 6px; }
 }
+
+.rb-point-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; max-width: 460px; padding: 16px; border: 1px solid #a8bdb0; border-radius: 12px; background: var(--rb-pale); }
+.rb-point-card code { overflow-wrap: anywhere; }
+.rb-app .rb-consent { display: flex; align-items: start; gap: 8px; }
+.rb-app .rb-consent input { width: 18px; min-height: 18px; flex: none; margin-top: 2px; }
