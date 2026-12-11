@@ -107,7 +107,7 @@
 .rb-app .rb-access { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border: 1px solid #d5e4dc; padding: 12px 15px; border-radius: 10px; background: #fff; }
 .rb-app .rb-access > p { color: #425d51; }
 
-.rb-banner-editorial { grid-template-columns: minmax(0, 1.1fr) minmax(240px, .9fr); align-items: center; gap: clamp(18px, 4vw, 42px); }
+.rb-banner-editorial { grid-template-columns: minmax(0, .76fr) minmax(300px, 1.24fr); align-items: center; gap: clamp(18px, 4vw, 42px); }
 .rb-banner-copy { display: grid; gap: 12px; }
 .rb-banner-photo { display: block; width: 100%; height: clamp(155px, 25vw, 290px); object-fit: cover; border-radius: 12px; }
 .rb-app .rb-account { max-width: 690px; }
@@ -117,7 +117,7 @@
 }
 
 .rb-carousel { min-width: 0; overflow: hidden; border: 1px solid var(--rb-border); border-radius: 12px; background: #fff; }
-.rb-carousel-images { position: relative; height: clamp(165px, 23vw, 270px); overflow: hidden; background: #e8f1ec; }
+.rb-carousel-images { position: relative; height: clamp(245px, 32vw, 405px); overflow: hidden; background: #e8f1ec; }
 .rb-carousel-images figure { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .55s ease; }
 .rb-carousel-images .rb-slide-current { opacity: 1; z-index: 1; }
 .rb-carousel-images img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -131,4 +131,8 @@
 .rb-carousel-dots button[aria-current=true] span { background: #075d49; box-shadow: 0 0 0 3px #d6e9df; }
 @media (prefers-reduced-motion: reduce) {
   .rb-carousel-images figure { transition: none; }
+}
+
+@media (max-width: 650px) {
+  .rb-carousel-images { height: clamp(220px, 67vw, 320px); }
 }
