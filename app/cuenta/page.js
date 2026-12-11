@@ -81,7 +81,9 @@ export default function AccountPage() {
     } finally { setBusy(false); }
   }
 
-  return <div className="rb-app"><main className="rb-main rb-account">
+  return <div className="rb-app rb-account-scene"><main className="rb-main rb-account">
+    <div className="rb-account-art" aria-hidden="true" />
+    <div className="rb-account-content">
     <div className="rb-account-brand">
       <a href="/" aria-label="Volver a REBUSKA"><img src="/rebuska/logo_claro.png" alt="REBUSKA" width="180" /></a>
       <a href="/" className="rb-account-back"><ArrowLeft size={16} aria-hidden="true" /> Volver al inicio</a>
@@ -114,5 +116,6 @@ export default function AccountPage() {
       </details>}
     </section>
     <p className="rb-account-in-person">Si eres reciclador y no tienes correo o celular, puedes inscribirte presencialmente en un <a href="/#rebuska-puntos">punto REBUSKA</a>.</p>
+    </div>
   </main></div>;
 }

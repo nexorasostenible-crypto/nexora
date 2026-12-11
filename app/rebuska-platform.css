@@ -304,3 +304,45 @@
 .rb-account-help summary { cursor: pointer; color: #075d49; }
 .rb-account-help a { display: block; margin-top: 7px; }
 .rb-account-in-person { color: var(--rb-muted); font-size: .88rem; }
+
+.rb-app.rb-account-scene {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 18% 18%, #1a6350 0%, #0a382e 46%, #062b23 100%);
+}
+.rb-app.rb-account-scene .rb-main.rb-account {
+  width: min(100% - 48px, 1130px);
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  align-items: stretch;
+  gap: 0;
+  margin: clamp(20px, 5vh, 54px) auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #608174;
+  border-radius: 22px;
+  background: #f8fbf8;
+  box-shadow: 0 24px 64px #041b15a0;
+}
+.rb-account-art {
+  min-height: 100%;
+  background: #07513e url('/rebuska/tarjeta-cartagena.webp') 84% center / cover no-repeat;
+  border-right: 3px solid #b67b52;
+}
+.rb-account-content {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  gap: 15px;
+  padding: clamp(22px, 3.5vw, 47px);
+}
+.rb-account-scene .rb-account-card { border-color: #d4e3d9; border-radius: 14px; background: #fff; }
+.rb-account-scene .rb-account-brand > a:first-child { padding: 2px 5px; background: #fff; border-radius: 8px; }
+.rb-account-scene .rb-account-in-person { font-size: .8rem; }
+@media (max-width: 760px) {
+  .rb-app.rb-account-scene { align-items: start; }
+  .rb-app.rb-account-scene .rb-main.rb-account { width: min(100% - 24px, 580px); grid-template-columns: minmax(0, 1fr); margin: 12px auto; border-radius: 16px; }
+  .rb-account-art { min-height: clamp(90px, 23vw, 145px); background-position: right 57%; border-right: 0; border-bottom: 3px solid #b67b52; }
+  .rb-account-content { padding: clamp(12px, 4vw, 25px); }
+}
