@@ -13,7 +13,7 @@ const actions = {
 };
 
 export const workspaces = {
-  admin: { title: 'Administración general', intro: 'Autoriza cuentas, gestiona el programa de puntos y supervisa las operaciones.', Icon: ShieldCheck, tabs: [['accounts','Accesos y perfiles'],['cards','Tarjetas REBUSKA'],['points','Catálogo de puntos'],['records','Operaciones']], actions: ['map','market'] },
+  admin: { title: 'Administración general', intro: 'Autoriza cuentas, gestiona el programa de puntos y supervisa las operaciones.', Icon: ShieldCheck, tabs: [['accounts','Accesos y perfiles'],['cards','Tarjetas REBUSKA'],['audit','Auditoría de sesiones'],['points','Catálogo de puntos'],['records','Operaciones']], actions: ['map','market'] },
   operator: { title: 'Punto de atención', intro: 'Inscribe recicladores, consulta sus tarjetas y registra operaciones en su nombre.', Icon: CreditCard, tabs: [['points','Atención y tarjetas'],['records','Operaciones de la tarjeta'],['community','Solicitudes y aliados']], actions: ['map','market'] },
   citizen: { title: 'Mis reportes', intro: 'Ubica y reporta plástico para que un equipo pueda organizar su recuperación.', Icon: MapPin, tabs: [['records','Mis reportes'],['updates','Novedades'],['community','Solicitudes y aliados']], actions: ['report','map'] },
   recycler: { title: 'Espacio del reciclador', intro: 'Encuentra lugares de recuperación, registra material y aporta a solicitudes industriales.', Icon: Package, tabs: [['records','Mi actividad'],['community','Solicitudes y aliados']], actions: ['map','report','publish','market'] },
@@ -92,7 +92,7 @@ export function ProfileGuide() {
       </div>
       <div className="rb-profile-detail-body">
         {layout.tabs.length > 1 && <nav className="rb-workspace-tabs" aria-label="Secciones del perfil seleccionado">
-          {layout.tabs.map(([key,label]) => <button type="button" key={key} onClick={() => setTab(key)} aria-current={area === key ? 'page' : undefined}>{label}</button>)}
+          {layout.tabs.filter(([key]) => key !== 'audit').map(([key,label]) => <button type="button" key={key} onClick={() => setTab(key)} aria-current={area === key ? 'page' : undefined}>{label}</button>)}
         </nav>}
         <ul>{(roleTasks[role][area] ?? ['Consultar publicaciones de ciudadanos', 'Coordinar aportes, retiros o apoyo según el perfil']).map(task => <li key={task}><Check size={17} aria-hidden="true" /><span>{task}</span></li>)}</ul>
         {role === 'recycler' && <p className="rb-profile-note">También puedes participar presencialmente con tu tarjeta. <a href="/#rebuska-puntos">Cómo funciona</a></p>}

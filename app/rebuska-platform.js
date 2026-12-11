@@ -454,14 +454,14 @@ export default function RebuskaPlatform() {
   const citizen = Boolean(session && ready && profile === 'citizen');
   const currentView = citizen && view !== 'Mapa de recuperación' ? 'Mis operaciones' : view;
   const publicHome = authResolved && (!session || ready) && currentView === 'Inicio';
-  function openCitizenArea(next) {
+  function openOperationsArea(next) {
     go('Mis operaciones');
     setSelectedArea(next);
   }
   return <div className={'rb-app' + (citizen ? ' rb-citizen-app' : '')}>
     <header className="rb-header">
       <div className="rb-header-inner">
-        <button className="rb-brand" aria-label="REBUSKA, inicio" onClick={() => citizen ? openCitizenArea('records') : go('Inicio')}><img src="/rebuska/logo_claro.png" width="312" height="133" alt="REBUSKA" /></button>
+        <button className="rb-brand" aria-label="REBUSKA, inicio" onClick={() => citizen ? openOperationsArea('records') : go('Inicio')}><img src="/rebuska/logo_claro.png" width="312" height="133" alt="REBUSKA" /></button>
         {authResolved && (!session || ready) && (!citizen || currentView === 'Mapa de recuperación') && <form className="rb-search" onSubmit={(event) => { event.preventDefault(); setView(currentView === 'Mapa de recuperación' ? currentView : 'Mercado del plástico'); setPublishing(false); setReporting(false); setQuery(draftQuery.trim().toLowerCase()); }}>
           <Search size={19} aria-hidden="true" /><input aria-label="Buscar plástico o lugar" placeholder={currentView === 'Mapa de recuperación' ? 'Buscar playa, canal o material' : 'Buscar plástico o destino'} value={draftQuery} onChange={(event) => setDraftQuery(event.target.value)} /><button type="submit">Buscar</button>
         </form>}
@@ -491,10 +491,15 @@ export default function RebuskaPlatform() {
         </div>
       </div>
       {authResolved && (!session || ready) && <nav className="rb-nav" aria-label="Navegación principal">{citizen ? <>
-        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'records' ? 'page' : undefined} onClick={() => openCitizenArea('records')}>Inicio ciudadano</button>
+        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'records' ? 'page' : undefined} onClick={() => openOperationsArea('records')}>Inicio ciudadano</button>
         <button type="button" aria-current={currentView === 'Mapa de recuperación' ? 'page' : undefined} onClick={() => go('Mapa de recuperación')}>Mapa de recuperación</button>
-        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'community' ? 'page' : undefined} onClick={() => openCitizenArea('community')}>Solicitudes y aliados</button>
-        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'updates' ? 'page' : undefined} onClick={() => openCitizenArea('updates')}>Novedades</button>
+        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'community' ? 'page' : undefined} onClick={() => openOperationsArea('community')}>Solicitudes y aliados</button>
+        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'updates' ? 'page' : undefined} onClick={() => openOperationsArea('updates')}>Novedades</button>
+      </> : profile === 'admin' ? <>
+        {pages.filter(destination => destination !== 'Mis operaciones').map(destination => <button type="button" key={destination} aria-current={currentView === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}
+        {layout.tabs.map(([key, label]) => <button type="button" key={key}
+          aria-current={currentView === 'Mis operaciones' && area === key ? 'page' : undefined}
+          onClick={() => openOperationsArea(key)}>{label}</button>)}
       </> : pages.map((destination) => <button type="button" key={destination} aria-current={currentView === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>}
 
     </header>
@@ -588,13 +593,15 @@ export default function RebuskaPlatform() {
       {session && ready && layout && currentView === 'Mis operaciones' && <>
         {citizen && area === 'records' && <Community actor={identity.actor} posts={state.community ?? []} profile={profile} mutate={mutate} token={session.access_token} onReport={() => openWorkspaceAction('report')} />}
         {citizen ? (area === 'records' && <CitizenHeader onReport={() => openWorkspaceAction('report')} onMap={() => go('Mapa de recuperación')} />) :
+          profile === 'admin' ? <h1>{layout.tabs.find(([key]) => key === area)?.[1]}</h1> :
           <WorkspaceHeader layout={layout} area={area} onArea={setSelectedArea} onAction={openWorkspaceAction} />}
         {area === 'community' && <Community actor={identity.actor} sharedId={sharedId} initialPublishing={openPublication && citizen} posts={state.community ?? []} profile={profile} mutate={mutate} token={session.access_token} />}
         {profile === 'citizen' && area !== 'community' && <CitizenReports reports={myReports} notices={notices} area={area}
           onReport={() => openWorkspaceAction('report')} onRead={() => mutate('read')}
           onFocus={report => { go('Mapa de recuperación'); setMapReport(report); }} />}
 
-        {profile === 'admin' && area === 'accounts' && <><AccountAdmin token={session.access_token} /><AccessAudit token={session.access_token} /></>}
+        {profile === 'admin' && area === 'accounts' && <><AccessAudit key="accounts" mode="accounts" token={session.access_token} /><AccountAdmin token={session.access_token} /></>}
+        {profile === 'admin' && area === 'audit' && <AccessAudit key="audit" mode="audit" token={session.access_token} />}
         {profile === 'admin' && area === 'accounts' && <details className="rb-details"><summary>Cambiar el perfil de una cuenta activa</summary>
           <p>Usa esta opción cuando la persona ya haya activado y confirmado su cuenta. Para un acceso nuevo, revisa primero <strong>Solicitudes de cuenta</strong>.</p>
           <Form action="assignRole" mutate={mutate} label="Guardar perfil">

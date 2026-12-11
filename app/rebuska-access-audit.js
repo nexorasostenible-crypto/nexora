@@ -5,7 +5,7 @@ import { roles } from '../lib/rebuska-operations.mjs';
 
 const time = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' });
 
-export default function AccessAudit({ token }) {
+export default function AccessAudit({ token, mode }) {
   const [email, setEmail] = useState('');
   const [account, setAccount] = useState(null);
   const [events, setEvents] = useState(null);
@@ -35,8 +35,8 @@ export default function AccessAudit({ token }) {
     }
   }
 
-  return <section className="rb-section" aria-label="Control de accesos">
-    <section className="rb-card">
+  return <section className="rb-section" aria-label={mode === 'audit' ? 'Consulta de auditoría' : 'Control de accesos'}>
+    {mode === 'accounts' && <section className="rb-card">
       <h2>Gestionar acceso</h2>
       <form className="rb-form" onSubmit={event => { event.preventDefault(); setAccount(null); run('accessLookup', { email }); }}>
         <label>Correo registrado<input type="email" required maxLength={254} value={email} onChange={event => { setEmail(event.target.value); setAccount(null); setConfirm(null); }} /></label>
@@ -58,9 +58,8 @@ export default function AccessAudit({ token }) {
           </div>
         </div>}
       </>}
-    </section>
-    <section className="rb-card">
-      <h2>Auditoría de sesiones</h2>
+    </section>}
+    {mode === 'audit' && <section className="rb-card">
       <form className="rb-form" onSubmit={event => { event.preventDefault(); run('accessAudit', { profile }); }}>
         <label>Filtrar por perfil<select value={profile} onChange={event => setProfile(event.target.value)}>
           <option value="">Todos los perfiles</option>
@@ -76,7 +75,7 @@ export default function AccessAudit({ token }) {
           <td>{event.signed_out_at ? time.format(new Date(event.signed_out_at)) : 'Sin cierre registrado'}</td>
         </tr>)}</tbody>
       </table></div> : <p>Aún no hay sesiones registradas para este filtro.</p>)}
-    </section>
+    </section>}
     {message && <p className={message.error ? 'rb-warning' : 'rb-success'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
   </section>;
 }
