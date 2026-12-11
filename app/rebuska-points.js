@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import CardQRReader from './rebuska-qr-reader';
 import { BenefitsCard, cardArtwork } from './rebuska-benefits-card';
 import { canRedeem, memberByCode, pointsBalance, pointsData } from '../lib/rebuska-points.mjs';
 import { statuses } from '../lib/rebuska-operations.mjs';
@@ -137,6 +138,19 @@ export default function RebuskaPoints({ area, state, actor, operatorId, activeCo
   const balance = member ? pointsBalance(state, member.code) : 0;
   const entries = data.ledger.filter(entry => entry.code === member?.code);
   const [receipt, setReceipt] = useState(null);
+  function consult(code) {
+    const found = memberByCode(state, code);
+    if (!found || (!adminCards && found.operator !== operatorId)) {
+      setError('Tarjeta inexistente o fuera de este punto de atención.');
+      setActiveCode('');
+      return;
+    }
+    setLookup(found.code);
+    setError('');
+    setActiveCode(found.code);
+    setReceipt(null);
+  }
+
   return <section className="rb-section" aria-label="REBUSKA Puntos">
     <div><h2>{adminCards ? 'Emisión y consulta de tarjetas' : 'REBUSKA Puntos'}</h2><p>{adminCards ? 'Emite una tarjeta con QR y asígnala al punto que atenderá al reciclador. Puedes consultar y reimprimir tarjetas existentes.' : 'Atención presencial y recompensas patrocinadas. Los puntos son adicionales al pago por el plástico.'}</p></div>
     {actor === 'admin' && !adminCards && <>
@@ -150,8 +164,8 @@ export default function RebuskaPoints({ area, state, actor, operatorId, activeCo
           daily.length ? daily.map(report => report.location + ' · ' + (report.material || 'Tipo sin identificar') + ' · ≈ ' + report.kg + ' kg · ' + statuses[report.status] + ' · ' + report.access) : ['Sin reportes de recuperación de hoy.']
         )}>Imprimir reportes del día</button>
       </div>}
-      <details className="rb-details"><summary>Inscribir reciclador presencialmente</summary>
-        <PointForm label="Registrar tarjeta" onSubmit={async fields => {
+      <details className="rb-details"><summary>Generar tarjeta con QR</summary>
+        <PointForm label="Guardar y generar QR" onSubmit={async fields => {
           const result = await mutate('pointEnroll', fields);
           if (result) { setActiveCode(pointsData(result).members.at(-1).code); setReceipt(null); }
           return result;
@@ -162,17 +176,17 @@ export default function RebuskaPoints({ area, state, actor, operatorId, activeCo
           <label className="rb-consent"><input type="checkbox" name="consent" required /> La persona autorizó el registro presencial para gestionar su tarjeta, los puntos y los canjes.</label>
         </PointForm>
       </details>
-      <form className="rb-form rb-card" onSubmit={event => {
-        event.preventDefault();
-        const found = memberByCode(state, lookup);
-        if (!found || (!adminCards && found.operator !== operatorId)) { setError('Tarjeta inexistente o fuera de este punto de atención.'); setActiveCode(''); return; }
-        setError(''); setActiveCode(found.code); setReceipt(null);
-      }}>
-        <label>Escanear QR con lector o digitar código<input value={lookup} onChange={event => setLookup(event.target.value)} placeholder="RB-XXXXXXXXXXXX" required autoComplete="off" /></label>
-        <button className="rb-secondary">Consultar tarjeta</button>
+      <div className="rb-card">
+        <h3>Consultar identificación del reciclador</h3>
+        <CardQRReader onRead={consult} />
+        <form className="rb-form" onSubmit={event => { event.preventDefault(); consult(lookup); }}>
+          <label>Código de la tarjeta<input value={lookup} onChange={event => setLookup(event.target.value)} placeholder="RB-XXXXXXXXXXXX" required autoComplete="off" /></label>
+          <button className="rb-secondary">Consultar por código</button>
+        </form>
         {error && <p role="alert">{error}</p>}
-      </form>
+      </div>
       {member && <div className="rb-card" key={member.code}>
+        <h3>Perfil del reciclador</h3>
         <PrintCard member={member} />
         <h3>Saldo disponible: {balance} puntos</h3>
         {operator && <>
