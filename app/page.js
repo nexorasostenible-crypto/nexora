@@ -465,7 +465,7 @@ export default function Home() {
     ? initiatives.flatMap(project => project.progress || []).sort((left, right) => right.date.localeCompare(left.date))
     : [...initiatives.flatMap(item => item.progress || []), ...cloudRecords, ...records].sort((left, right) => right.date.localeCompare(left.date));
   const savingsDestination = ['Escanea y ahorra', ScanLine];
-  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : []), savingsDestination] : [['Inicio', House], ['NEXORA Circular', Leaf], ...functions, savingsDestination, ['Mi ecosistema', Leaf], ['NEXORA Business', BriefcaseBusiness]];
+  const destinations = portalId ? [['Mi ecosistema', Leaf], ...(organization && !isHotelDemo ? functions : []), savingsDestination] : [['Inicio', House], ['NEXORA Circular', Leaf], ['NEXORA Scan', ScanLine], ['Circular IA', Layers3], ['Trazabilidad', Network], ...functions, savingsDestination, ['Mi ecosistema', Leaf], ['NEXORA Business', BriefcaseBusiness]];
   const searchForm = <form className="search-form" onSubmit={event => {
     event.preventDefault();
     void search(challenge);
@@ -511,9 +511,9 @@ export default function Home() {
       <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
     </aside>
     {!(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de NEXORA" current={view} onSelect={go}
-      items={destinations.filter(([key])=>['Inicio','NEXORA Circular','Buscar','Mi ecosistema'].includes(key)).map(([key,Icon])=>
-        [key,Icon,key==='NEXORA Circular'?'Circular':key==='Escanea y ahorra'?'Escanear':key==='Mi ecosistema'?'Ecosistemas':key])}
-      more={destinations.filter(([key])=>!['Inicio','NEXORA Circular','Buscar','Mi ecosistema'].includes(key))} />}
+      items={destinations.filter(([key])=>['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key)).map(([key,Icon])=>
+        [key,Icon,key==='NEXORA Circular'?'Circular':key==='NEXORA Scan'?'Scan':key==='Escanea y ahorra'?'Escanear':key==='Mi ecosistema'?'Ecosistemas':key])}
+      more={destinations.filter(([key])=>!['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key))} />}
     {view === 'Inicio' && <ReferenceHome accessAction={accessAction} go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
       setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={signOutError || error || localError} />}
 
@@ -856,7 +856,7 @@ export default function Home() {
             <p>{record.actual >= record.target ? 'Meta alcanzada. Documenta el resultado y verifica si puedes sostenerlo en el siguiente periodo.' : `Faltan ${number.format(record.target - record.actual)} ${record.unit || 'kg'}. Revisa las causas de la brecha y ajusta la estrategia del siguiente periodo.`}</p>
           </article>)}
         </div>}
-        {view === 'NEXORA Circular' && !portalId && <Circular session={session} />}
+        {['NEXORA Circular','NEXORA Scan','Circular IA','Trazabilidad'].includes(view) && !portalId && <Circular session={session} section={({'NEXORA Circular':'overview','NEXORA Scan':'scan','Circular IA':'register','Trazabilidad':'trace'})[view]} onNavigate={go} />}
         {view === 'NEXORA Business' && !portalId && <Business organizations={organizations} session={session} />}
         {view === 'Acerca de' && <article className="panel">
           <h2>¿Qué es la economía circular?</h2>
