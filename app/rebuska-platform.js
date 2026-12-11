@@ -394,8 +394,8 @@ export default function RebuskaPlatform() {
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
       {view === 'Inicio' && <>
         <section className="rb-banner rb-banner-editorial">
-          <div className="rb-banner-copy"><h1>El plástico tiene una segunda oportunidad</h1>
-          <p>Conectamos el plástico recuperado en Cartagena con recicladores, centros de acopio y empresas transformadoras.</p>
+          <div className="rb-banner-copy"><span className="rb-banner-location"><MapPin size={16} aria-hidden="true" /> Cartagena de Indias</span><h1>El plástico tiene una <span>segunda oportunidad</span></h1>
+          <p>Conectamos a quienes recuperan el plástico en playas y canales con los centros de acopio y las empresas que lo transforman.</p>
           <div className="rb-actions">
             <button className="rb-primary" onClick={() => {
               if (!ready) { window.location.assign('/cuenta'); return; }

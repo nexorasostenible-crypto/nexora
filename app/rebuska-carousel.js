@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, MapPin, Recycle, Factory } from 'lucide-react';
 
 const slides = [
-  { image: 'plastico-playa.webp', alt: 'Recolección de botellas de plástico en una playa', caption: 'Recuperar el plástico antes de que llegue al mar' },
-  { image: 'plastico-recuperado.webp', alt: 'Botellas y tapas separadas en cajas de acopio', caption: 'Separar el material para facilitar su aprovechamiento' },
-  { image: 'plastico-industria.webp', alt: 'Fardos de plástico clasificado listos para su entrega', caption: 'Conectar el plástico recuperado con la industria' },
+  { title: 'Recuperar', Icon: MapPin, image: 'plastico-playa.webp', alt: 'Recolección de botellas de plástico en una playa', caption: 'Recuperar el plástico antes de que llegue al mar' },
+  { title: 'Clasificar', Icon: Recycle, image: 'plastico-recuperado.webp', alt: 'Botellas y tapas separadas en cajas de acopio', caption: 'Separar el material para facilitar su aprovechamiento' },
+  { title: 'Transformar', Icon: Factory, image: 'plastico-industria.webp', alt: 'Fardos de plástico clasificado listos para su entrega', caption: 'Conectar el plástico recuperado con la industria' },
 ];
 
 export default function RebuskaCarousel() {
@@ -48,9 +48,9 @@ export default function RebuskaCarousel() {
     </div>
     <div className="rb-carousel-controls">
       <button type="button" onClick={() => select(active - 1)} aria-label="Imagen anterior"><ChevronLeft size={19} aria-hidden="true" /></button>
-      <div className="rb-carousel-dots" aria-label="Elegir imagen">
-        {slides.map((slide, index) => <button type="button" key={slide.image} onClick={() => select(index)}
-          aria-label={slide.caption} aria-current={index === active ? 'true' : undefined}><span /></button>)}
+      <div className="rb-carousel-stages" aria-label="Etapas del recorrido">
+        {slides.map(({ image, title, Icon }, index) => <button type="button" key={image} onClick={() => select(index)}
+          aria-current={index === active ? 'step' : undefined}><Icon size={17} aria-hidden="true" /><span>{title}</span></button>)}
       </div>
       <button type="button" onClick={() => select(active + 1)} aria-label="Siguiente imagen"><ChevronRight size={19} aria-hidden="true" /></button>
       <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pausar carrusel' : 'Reproducir carrusel'}>

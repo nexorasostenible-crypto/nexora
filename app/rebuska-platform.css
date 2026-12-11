@@ -178,3 +178,31 @@
   .rb-paths, .rb-activity-grid { grid-template-columns: minmax(0,1fr); }
   .rb-impact-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.rb-banner-editorial {
+  background: linear-gradient(115deg, #edf6ef 0%, #f7faf7 48%, #fff 72%);
+  border-color: #d4e4d8;
+  border-left-color: #a8623b;
+  box-shadow: 0 12px 34px #173c2910;
+}
+.rb-banner-editorial .rb-banner-copy { gap: 15px; align-content: center; }
+.rb-banner-location { display: inline-flex; align-items: center; gap: 7px; width: fit-content; color: #075d49; font-size: .82rem; font-weight: 800; }
+.rb-banner-editorial h1 { font-size: clamp(2rem, 4.3vw, 3.3rem); }
+.rb-banner-editorial h1 span { display: block; color: #087052; }
+.rb-banner-editorial .rb-carousel { box-shadow: 0 9px 26px #1639281c; border-color: #d4e4d8; }
+.rb-carousel-images figcaption { padding: 32px 16px 13px; font-size: .94rem; background: linear-gradient(transparent, #071c15e8); }
+.rb-carousel-controls { justify-content: space-between; padding: 6px; gap: 3px; }
+.rb-carousel-controls > button { flex: 0 0 32px; min-width: 32px; }
+.rb-carousel-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; gap: 4px; }
+.rb-carousel-stages button { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 6px 4px; white-space: nowrap; font-size: .82rem; font-weight: 800; }
+.rb-carousel-stages button[aria-current=step] { background: #e2f1e8; box-shadow: inset 0 -2px #b77d57; color: #064e3b; }
+.rb-home-section .rb-path { border-top: 3px solid #13805f; }
+.rb-home-section .rb-path:nth-child(2) { border-top-color: #ab6b47; }
+.rb-home-section .rb-path:nth-child(2) .rb-path-icon { background: #f8ede4; color: #884929; }
+.rb-home-section .rb-path:nth-child(3) { background: #f3f9f5; border-top-color: #517c66; }
+@media (max-width: 480px) {
+  .rb-carousel-controls { padding: 4px; }
+  .rb-carousel-controls > button { flex-basis: 23px; min-width: 23px; padding: 0; }
+  .rb-carousel-stages button { font-size: .69rem; padding-inline: 2px; }
+  .rb-carousel-stages svg { display: none; }
+}
