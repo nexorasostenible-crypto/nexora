@@ -1,7 +1,9 @@
 import { accessClients, accessResponse } from '../../../../lib/access-server';
 
+import { registrationRoles } from '../../../../lib/rebuska-registration.mjs';
+
 export const runtime = 'nodejs';
-const profiles = ['citizen','recycler','entrepreneur','operator','buyer','collection','logistics'];
+
 
 async function administrator(clients, request) {
   const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
@@ -33,7 +35,7 @@ export async function POST(request) {
     if (result.error || !result.data.length) return accessResponse({ error: 'La solicitud ya se revisó o no está disponible.' }, 409);
     return accessResponse({ ok: true });
   }
-  if (body.action !== 'request' || !profiles.includes(body.role) || body.consent !== true || typeof body.name !== 'string' ||
+  if (body.action !== 'request' || !registrationRoles.includes(body.role) || body.consent !== true || typeof body.name !== 'string' ||
       body.name.trim().length < 2 || body.name.trim().length > 100) {
     return accessResponse({ error: 'Completa los datos y confirma el consentimiento.' }, 400);
   }

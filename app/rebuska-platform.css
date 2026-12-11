@@ -667,3 +667,9 @@
   .rb-app .rb-listing-dialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); border-radius: 13px; }
   .rb-listing-brand img { width: 84px; }
 }
+
+.rb-registration-type { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 0; min-width: 0; }
+.rb-registration-type legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.rb-app .rb-registration-type label { display: flex; align-items: center; gap: 8px; background: white; border: 1px solid var(--rb-border); border-radius: 8px; padding: 9px; }
+.rb-app .rb-registration-type label:has(:checked) { border-color: var(--rb-green); background: var(--rb-pale); }
+.rb-app .rb-registration-type input { width: auto; accent-color: var(--rb-green); }

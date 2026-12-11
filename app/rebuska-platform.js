@@ -309,6 +309,8 @@ const pages = ['Inicio','Mapa de recuperación','Mercado del plástico','Mis ope
 export default function RebuskaPlatform() {
   const [state, setState] = useState(initialOperations);
   const [identity, setIdentity] = useState(null);
+  const [pointWorkspace, setPointWorkspace] = useState(false);
+  const operationsUrl = '/api/rebuska?espacio=' + (pointWorkspace ? 'punto' : 'cuenta');
   const profile = identity?.role;
   const [activeCode, setActiveCode] = useState('');
   const operator = profile === 'operator';
@@ -346,7 +348,7 @@ export default function RebuskaPlatform() {
   useEffect(() => {
     const auth = getSupabase()?.auth;
     if (!auth) { setAuthResolved(true); return; }
-    const { data } = auth.onAuthStateChange((_, current) => { setSession(current); setAuthResolved(true); });
+    const { data } = auth.onAuthStateChange((_, current) => { setSession(current); if (!current) setPointWorkspace(false); setAuthResolved(true); });
     return () => data?.subscription.unsubscribe();
   }, []);
 
@@ -358,23 +360,23 @@ export default function RebuskaPlatform() {
     if (!session?.access_token) return;
     setFeedback(null);
     const controller = new AbortController();
-    fetch('/api/rebuska', { headers: { Authorization: 'Bearer ' + session.access_token }, signal: controller.signal })
+    fetch(operationsUrl, { headers: { Authorization: 'Bearer ' + session.access_token }, signal: controller.signal })
       .then(async response => {
         const result = await response.json();
         if (!response.ok) throw Error(result.error);
-        setIdentity({ actor: result.actor, role: result.role });
+        setIdentity({ actor: result.actor, role: result.role, canOperate: result.canOperate });
         setState(result.state);
         setReady(true);
       }).catch(error => {
         if (!controller.signal.aborted) setFeedback({ error: true, text: error.message });
       });
     return () => controller.abort();
-  }, [session?.access_token]);
+  }, [session?.access_token, operationsUrl]);
 
   async function mutate(action, fields, { localFeedback = false } = {}) {
     if (!ready) return localFeedback ? { ok: false, error: 'Vuelve a iniciar sesión para continuar.' } : false;
     try {
-      const response = await fetch('/api/rebuska', {
+      const response = await fetch(operationsUrl, {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, fields: operator ? { ...fields, asCard: activeCode } : fields }),
@@ -454,6 +456,13 @@ export default function RebuskaPlatform() {
             </summary>
             <div className="rb-card">
             <p>{profile ? roles[profile] : 'Acceso a REBUSKA'}</p>
+            {(identity?.canOperate || pointWorkspace) && <button type="button" className="rb-secondary" onClick={event => {
+              event.currentTarget.closest('details').open = false;
+              setReady(false);
+              go('Mis operaciones');
+              setSelectedArea(pointWorkspace ? null : 'points');
+              setPointWorkspace(!pointWorkspace);
+            }}>{pointWorkspace ? 'Volver a mi cuenta' : 'Atender en el punto REBUSKA'}</button>}
             {session ? <button className="rb-secondary" onClick={() => getSupabase()?.auth.signOut()}>Cerrar sesión de REBUSKA</button> : <a href="/cuenta">Iniciar sesión o solicitar cuenta</a>}
           </div></details>
         </div>
@@ -567,7 +576,7 @@ export default function RebuskaPlatform() {
           <p>Usa esta opción cuando la persona ya haya activado y confirmado su cuenta. Para un acceso nuevo, revisa primero <strong>Solicitudes de cuenta</strong>.</p>
           <Form action="assignRole" mutate={mutate} label="Guardar perfil">
             <label>Correo de una cuenta confirmada<input name="email" type="email" autoComplete="off" required maxLength={254} /></label>
-            <label>Perfil autorizado<select name="role">{['citizen','recycler','entrepreneur','collection','buyer','logistics','operator'].map(key => <option value={key} key={key}>{roles[key]}</option>)}</select></label>
+            <label>Perfil o permiso autorizado<select name="role">{['citizen','recycler','entrepreneur','collection','buyer','logistics','operator'].map(key => <option value={key} key={key}>{key === 'operator' ? 'Permitir atención en punto REBUSKA' : roles[key]}</option>)}<option value="operator_revoke">Retirar permiso de atención</option></select></label>
           </Form>
         </details>}
         {((area === 'points' && (operator || profile === 'admin')) || (area === 'cards' && profile === 'admin')) && <RebuskaPoints area={area} state={state} actor={profile} operatorId={identity.actor} activeCode={activeCode} setActiveCode={setActiveCode} mutate={mutate} go={go} />}

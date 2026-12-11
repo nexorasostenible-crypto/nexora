@@ -88,7 +88,7 @@ export function ProfileGuide() {
       <div className="rb-profile-detail-head">
         <span className="rb-profile-detail-icon"><Icon size={24} aria-hidden="true" /></span>
         <div><h3 id="rb-profile-detail-title">{layout.title}</h3><p>{layout.intro}</p></div>
-        {role !== 'admin' && <a className="rb-primary" href={'/cuenta?modo=solicitud&destino=operaciones&perfil=' + role}>Solicitar este perfil <ArrowRight size={16} aria-hidden="true" /></a>}
+        {!['admin','operator'].includes(role) && <a className="rb-primary" href={'/cuenta?modo=solicitud&destino=operaciones&perfil=' + role}>Solicitar este perfil <ArrowRight size={16} aria-hidden="true" /></a>}
       </div>
       <div className="rb-profile-detail-body">
         {layout.tabs.length > 1 && <nav className="rb-workspace-tabs" aria-label="Secciones del perfil seleccionado">

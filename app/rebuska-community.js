@@ -160,7 +160,7 @@ export default function Community({ posts, profile, mutate, onReport, token, act
       <h2><Handshake size={23} aria-hidden="true" /> {onReport ? 'Publicaciones de la comunidad' : 'Solicitudes y aliados'}</h2>
       <div className="rb-actions">
       {onReport && <button className="rb-secondary" onClick={onReport}><MapPin size={17} aria-hidden="true" /> Reportar plástico</button>}
-      {profile === 'citizen' && <button className="rb-primary" onClick={() => { if (publishing) setPhotos({}); setPublishing(!publishing); }} disabled={processingPhoto} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
+      {['citizen', 'recycler'].includes(profile) && <button className="rb-primary" onClick={() => { if (publishing) setPhotos({}); setPublishing(!publishing); }} disabled={processingPhoto} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
       </div>
     </div>
     {publishing && <form className="rb-form rb-card" onSubmit={publish}>
@@ -198,7 +198,7 @@ export default function Community({ posts, profile, mutate, onReport, token, act
       <button className="rb-primary" disabled={busy || drafting || processingPhoto}>Publicar</button>
     </form>}
     <div className="rb-actions rb-community-tabs" role="group" aria-label="Filtrar solicitudes comunitarias">
-      {filters.filter(([key]) => key !== 'own' || profile === 'citizen').map(([key, label]) => <button type="button" className="rb-secondary" aria-pressed={filter === key} key={key} onClick={() => setFilter(key)}>{label}</button>)}
+      {filters.filter(([key]) => key !== 'own' || ['citizen', 'recycler'].includes(profile)).map(([key, label]) => <button type="button" className="rb-secondary" aria-pressed={filter === key} key={key} onClick={() => setFilter(key)}>{label}</button>)}
     </div>
     {filter === 'joined' && coordinationNotice && <p className="rb-success" role="status">{coordinationNotice}</p>}
     {filter === 'allies' ? <div className="rb-grid">

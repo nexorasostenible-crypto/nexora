@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { getSupabase } from '../../lib/supabase';
+import { personRoles, organizationRoles, registrationRoles } from '../../lib/rebuska-registration.mjs';
 import { roles } from '../../lib/rebuska-operations.mjs';
 import '../rebuska-platform.css';
 
-const options = ['citizen', 'recycler', 'entrepreneur', 'buyer', 'collection', 'logistics', 'operator'];
+
 const copy = {
   login: ['Entrar a REBUSKA', 'Usa tu correo y la contraseña de tu cuenta. Si ya tienes un PIN de REBUSKA, escríbelo en el mismo campo.'],
   request: ['Solicitar una cuenta', 'Indica cómo quieres participar. Cuando administración apruebe tu solicitud, podrás crear tu contraseña.'],
@@ -21,7 +22,8 @@ export default function AccountPage() {
   const [shown, setShown] = useState(false);
   const [sharedId, setSharedId] = useState('');
   const [destination, setDestination] = useState('operaciones');
-  const [requestedProfile, setRequestedProfile] = useState(options[0]);
+  const [accountType, setAccountType] = useState('person');
+  const [requestedProfile, setRequestedProfile] = useState('citizen');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -30,7 +32,10 @@ export default function AccountPage() {
     if (listing && /^[a-f0-9-]{36}$/i.test(listing)) setSharedId(listing);
     if (['mapa','operaciones','publicar'].includes(target)) setDestination(target);
     const role = params.get('perfil');
-    if (options.includes(role)) setRequestedProfile(role);
+    if (registrationRoles.includes(role)) {
+      setAccountType(organizationRoles.includes(role) ? 'organization' : 'person');
+      setRequestedProfile(role);
+    }
     if (params.get('modo') === 'solicitud') setMode('request');
     if (params.get('modo') === 'activar') setMode('activate');
     if (params.get('cambio') === 'confirmado') setFeedback({ text: 'Contraseña actualizada. Ya puedes entrar.' });
@@ -54,7 +59,7 @@ export default function AccountPage() {
       if (mode === 'request') {
         const result = await fetch('/api/rebuska/solicitudes', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'request', email: account, name: fields.name, role: fields.role, consent: fields.consent === 'on' }),
+          body: JSON.stringify({ action: 'request', email: account, name: fields.name, role: requestedProfile, consent: fields.consent === 'on' }),
         });
         const data = await result.json();
         if (!result.ok) throw Error(data.error);
@@ -109,10 +114,22 @@ export default function AccountPage() {
       <h1>{copy[mode][0]}</h1>
       <p>{copy[mode][1]}</p>
       {!feedback?.complete && <form className="rb-form" key={mode} onSubmit={submit}>
-        {mode === 'request' && <label>Nombre de la persona u organización<input name="name" minLength={2} maxLength={100} required /></label>}
+        {mode === 'request' && <>
+          <fieldset className="rb-registration-type">
+            <legend>Tipo de cuenta</legend>
+            <label><input type="radio" name="accountType" value="person" checked={accountType === 'person'} onChange={() => { setAccountType('person'); setRequestedProfile('citizen'); }} /> Persona</label>
+            <label><input type="radio" name="accountType" value="organization" checked={accountType === 'organization'} onChange={() => { setAccountType('organization'); setRequestedProfile(''); }} /> Organización</label>
+          </fieldset>
+          <label>{accountType === 'organization' ? 'Nombre de la organización' : 'Tu nombre'}<input name="name" minLength={2} maxLength={100} required /></label>
+        </>}
         <label>Correo electrónico<input name="email" type="email" autoComplete="username" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} required /></label>
         {mode === 'request' ? <>
-          <label>¿Cómo quieres participar?<select name="role" value={requestedProfile} onChange={event => setRequestedProfile(event.target.value)}>{options.map(role => <option key={role} value={role}>{roles[role]}</option>)}</select></label>
+          {accountType === 'organization' ? <label>¿Qué hace tu organización?
+            <select name="role" value={requestedProfile} onChange={event => setRequestedProfile(event.target.value)} required>
+              <option value="">Selecciona la actividad principal</option>
+              {organizationRoles.map(role => <option key={role} value={role}>{roles[role]}</option>)}
+            </select>
+          </label> : <label className="rb-consent"><input name="recycler" type="checkbox" checked={requestedProfile === personRoles[1]} onChange={event => setRequestedProfile(event.target.checked ? 'recycler' : 'citizen')} /> También recupero plástico como reciclador</label>}
           <label className="rb-consent"><input name="consent" type="checkbox" required /> Autorizo a REBUSKA a usar estos datos para gestionar mi solicitud de acceso.</label>
         </> : <label>{mode === 'activate' ? 'Nueva contraseña' : 'Contraseña o PIN'}
           <span className="rb-account-password"><input name="password" type={shown ? 'text' : 'password'} autoComplete={mode === 'activate' ? 'new-password' : 'current-password'} minLength={mode === 'activate' ? 10 : undefined} maxLength={72} required />
