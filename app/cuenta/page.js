@@ -19,12 +19,15 @@ export default function AccountPage() {
   const [feedback, setFeedback] = useState(null);
   const [email, setEmail] = useState('');
   const [shown, setShown] = useState(false);
-  const [destination, setDestination] = useState('');
+  const [destination, setDestination] = useState('operaciones');
+  const [requestedProfile, setRequestedProfile] = useState(options[0]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const target = params.get('destino');
     if (['mapa','operaciones'].includes(target)) setDestination(target);
+    const role = params.get('perfil');
+    if (options.includes(role)) setRequestedProfile(role);
     if (params.get('modo') === 'solicitud') setMode('request');
     if (params.get('modo') === 'activar') setMode('activate');
     if (params.get('cambio') === 'confirmado') setFeedback({ text: 'Contraseña actualizada. Ya puedes entrar.' });
@@ -106,7 +109,7 @@ export default function AccountPage() {
         {mode === 'request' && <label>Nombre de la persona u organización<input name="name" minLength={2} maxLength={100} required /></label>}
         <label>Correo electrónico<input name="email" type="email" autoComplete="username" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} required /></label>
         {mode === 'request' ? <>
-          <label>¿Cómo quieres participar?<select name="role">{options.map(role => <option key={role} value={role}>{roles[role]}</option>)}</select></label>
+          <label>¿Cómo quieres participar?<select name="role" value={requestedProfile} onChange={event => setRequestedProfile(event.target.value)}>{options.map(role => <option key={role} value={role}>{roles[role]}</option>)}</select></label>
           <label className="rb-consent"><input name="consent" type="checkbox" required /> Autorizo a REBUSKA a usar estos datos para gestionar mi solicitud de acceso.</label>
         </> : <label>{mode === 'activate' ? 'Nueva contraseña' : 'Contraseña o PIN'}
           <span className="rb-account-password"><input name="password" type={shown ? 'text' : 'password'} autoComplete={mode === 'activate' ? 'new-password' : 'current-password'} minLength={mode === 'activate' ? 10 : undefined} maxLength={72} required />

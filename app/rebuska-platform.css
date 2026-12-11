@@ -399,3 +399,19 @@
   .rb-market-hero, .rb-market-card-grid { grid-template-columns: minmax(0,1fr); }
   .rb-market-hero > img { height: clamp(180px,49vw,270px); }
 }
+
+.rb-profile-guide { scroll-margin-top: 20px; }
+.rb-profile-guide > p { max-width: 75ch; color: var(--rb-muted); }
+.rb-profile-guide-grid { display: grid; grid-template-columns: minmax(245px,.7fr) minmax(0,1.3fr); gap: 16px; align-items: start; }
+.rb-profile-options { display: grid; gap: 7px; }
+.rb-app .rb-profile-options button { justify-content: space-between; width: 100%; text-align: left; }
+.rb-app .rb-profile-options button[aria-pressed=true] { color: #fff; background: #075d49; border-color: #075d49; }
+.rb-profile-demo { border-left: 4px solid var(--rb-copper); padding: clamp(17px,3vw,30px); }
+.rb-profile-demo ul { margin: 0; padding: 0 0 0 20px; display: grid; gap: 7px; }
+.rb-profile-demo li::marker { color: var(--rb-green); }
+@media (max-width: 680px) {
+  .rb-profile-guide-grid { grid-template-columns: minmax(0,1fr); }
+  .rb-profile-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .rb-app .rb-profile-options button { font-size: .8rem; padding-inline: 7px; }
+  .rb-profile-options svg { display: none; }
+}

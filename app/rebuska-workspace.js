@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+import { roles } from '../lib/rebuska-operations.mjs';
 import { ArrowRight, BriefcaseBusiness, ClipboardList, CreditCard, Factory, MapPin, Package, ShieldCheck, Truck } from 'lucide-react';
 
 const actions = {
@@ -18,6 +22,55 @@ export const workspaces = {
   collection: { title: 'Centro de acopio', intro: 'Registra material, organiza recuperaciones y aporta kilos a los pedidos industriales.', Icon: Package, tabs: [['records','Material y acopios']], actions: ['map','publish','market'] },
   logistics: { title: 'Coordinación logística', intro: 'Consulta los acopios que completaron su meta y programa las entregas.', Icon: Truck, tabs: [['records','Acopios y entregas']], actions: ['market','map'] },
 };
+
+const roleTasks = {
+  citizen: { records: ['Consultar el mapa de recuperación', 'Reportar plástico con foto y ubicación', 'Seguir el estado de mis reportes'] },
+  recycler: { records: ['Consultar y programar puntos de recuperación', 'Registrar plástico recuperado o material disponible', 'Aportar a un pedido y consultar el peso verificado y el pago registrado'] },
+  entrepreneur: { records: ['Publicar excedentes de plástico para venta o donación', 'Indicar tipo, cantidad y lugar de recogida', 'Consultar solicitudes industriales y revisar mis aportes'] },
+  buyer: { records: ['Publicar solicitudes de compra con cantidad y requisitos', 'Revisar los aportes que completan el pedido', 'Confirmar peso y calidad y anotar el pago realizado'] },
+  collection: { records: ['Registrar lotes recibidos o recuperados', 'Consultar puntos de recuperación y programar una recolección', 'Reunir aportes para solicitudes industriales'] },
+  logistics: { records: ['Consultar acopios que alcanzaron el peso solicitado', 'Programar fecha y condiciones de transporte', 'Consultar el estado de las entregas'] },
+  operator: {
+    points: ['Inscribir presencialmente a un reciclador con su consentimiento', 'Emitir o imprimir su tarjeta QR y buscarla por código', 'Consultar el saldo, registrar canjes e imprimir comprobantes'],
+    records: ['Seleccionar una tarjeta para identificar a la persona atendida', 'Registrar material y aportes en su nombre', 'Consultar sus operaciones y anotar pagos cuando corresponda'],
+  },
+  admin: {
+    accounts: ['Revisar solicitudes de cuenta', 'Aprobar o rechazar accesos', 'Asignar perfiles a cuentas confirmadas'],
+    points: ['Registrar recompensas y patrocinadores', 'Actualizar el presupuesto y el inventario disponible', 'Consultar indicadores del programa de puntos'],
+    records: ['Consultar reportes, lotes y solicitudes registradas', 'Revisar el avance del acopio y los resultados de las entregas'],
+  },
+};
+
+export function ProfileGuide() {
+  const [role, setRole] = useState('citizen');
+  const [tab, setTab] = useState('records');
+  const layout = workspaces[role];
+  const area = roleTasks[role][tab] ? tab : layout.tabs[0][0];
+  const { Icon } = layout;
+  return <section className="rb-section rb-profile-guide" id="perfiles" aria-labelledby="rb-profiles-title">
+    <h2 id="rb-profiles-title">Explora los perfiles de REBUSKA</h2>
+    <p>Elige un perfil para ver las secciones y acciones que tendrá al entrar. Esta vista previa usa ejemplos de navegación y los datos de las operaciones permanecen privados.</p>
+    <div className="rb-profile-guide-grid">
+      <div className="rb-profile-options" aria-label="Perfiles de REBUSKA">
+        {['citizen','recycler','entrepreneur','buyer','collection','logistics','operator','admin'].map(key => <button type="button"
+          className="rb-secondary" key={key} aria-pressed={role === key}
+          onClick={() => { setRole(key); setTab(workspaces[key].tabs[0][0]); }}>
+          {roles[key]}<ArrowRight size={16} aria-hidden="true" />
+        </button>)}
+      </div>
+      <article className="rb-card rb-profile-demo">
+        <span className="rb-path-icon"><Icon size={23} aria-hidden="true" /></span>
+        <h3>{layout.title}</h3><p>{layout.intro}</p>
+        {layout.tabs.length > 1 && <nav className="rb-workspace-tabs" aria-label="Secciones de ejemplo">
+          {layout.tabs.map(([key,label]) => <button type="button" key={key} onClick={() => setTab(key)} aria-current={area === key ? 'page' : undefined}>{label}</button>)}
+        </nav>}
+        <ul>{roleTasks[role][area].map(task => <li key={task}>{task}</li>)}</ul>
+        {role === 'recycler' && <small>Si no tienes correo o celular, el operador puede atenderte con tu tarjeta física. <a href="/#rebuska-puntos">Cómo funciona la tarjeta</a></small>}
+        {role !== 'admin' && <a className="rb-primary" href={'/cuenta?modo=solicitud&destino=operaciones&perfil=' + role}>Solicitar este perfil <ArrowRight size={16} aria-hidden="true" /></a>}
+      </article>
+    </div>
+  </section>;
+}
 
 export function WorkspaceHeader({ layout, area, onArea, onAction }) {
   const { title, intro, Icon, tabs } = layout;
@@ -43,11 +96,6 @@ export function AccessGate({ heading }) {
   const map = heading === 'Mapa de recuperación';
   const destination = map ? 'mapa' : 'operaciones';
   const Icon = map ? MapPin : ClipboardList;
-  const features = [
-    { Icon: MapPin, title: 'Recupera plástico', description: 'Consulta los reportes de tu zona y sigue el estado de la recuperación.' },
-    { Icon: Package, title: 'Gestiona tus lotes', description: 'Registra material, consulta tus aportes y revisa las entregas asociadas a tu perfil.' },
-    { Icon: CreditCard, title: 'Atiende con REBUSKA Puntos', description: 'Los operadores autorizados pueden emitir tarjetas y consultar puntos o canjes.' },
-  ];
   return <>
     <section className="rb-market-hero rb-access-hero">
       <div className="rb-market-hero-copy">
@@ -63,14 +111,6 @@ export function AccessGate({ heading }) {
         alt={map ? 'Recolección de botellas de plástico en una playa' : 'Botellas y tapas separadas en un centro de acopio'}
         width="960" height="600" />
     </section>
-    {!map && <section className="rb-section" aria-labelledby="rb-access-features">
-      <h2 id="rb-access-features">¿Qué puedes hacer con tu cuenta?</h2>
-      <div className="rb-paths">
-        {features.map(({ Icon: FeatureIcon, title, description }) => <article className="rb-path" key={title}>
-          <span className="rb-path-icon"><FeatureIcon size={23} aria-hidden="true" /></span>
-          <h3>{title}</h3><p>{description}</p>
-        </article>)}
-      </div>
-    </section>}
+    {!map && <ProfileGuide />}
   </>;
 }
