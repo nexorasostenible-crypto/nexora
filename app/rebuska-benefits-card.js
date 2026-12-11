@@ -2,8 +2,8 @@ import { QrCode } from 'lucide-react';
 
 export const cardArtwork = '/rebuska/tarjeta-cartagena.webp';
 
-export function BenefitsCard({ name, code, qr, sample = false }) {
-  return <div className="rb-benefits-card" aria-label={sample ? 'Ejemplo de la tarjeta REBUSKA Puntos' : 'Tarjeta REBUSKA Puntos'}>
+export function BenefitsCard({ name, code, qr, sample = false, draft = false }) {
+  return <div className="rb-benefits-card" aria-label={draft ? 'Vista previa REBUSKA Puntos' : sample ? 'Ejemplo de la tarjeta REBUSKA Puntos' : 'Tarjeta REBUSKA Puntos'}>
     <div className="rb-benefits-art">
       <img src={cardArtwork} alt="" width="1000" height="410" />
       <div><strong>REBUSKA <span>Puntos</span></strong><small>Tarjeta de beneficios</small></div>
@@ -11,7 +11,7 @@ export function BenefitsCard({ name, code, qr, sample = false }) {
     <div className="rb-benefits-holder">
       <div><span>Reciclador</span><strong>{name}</strong><code>{code}</code></div>
       {qr ? <img src={qr} width="82" height="82" alt={'QR de la tarjeta ' + code} /> :
-        <div className="rb-benefits-qr-example"><QrCode size={37} aria-hidden="true" /><small>{sample ? 'QR de ejemplo' : 'Preparando QR'}</small></div>}
+        <div className="rb-benefits-qr-example"><QrCode size={37} aria-hidden="true" /><small>{draft ? 'QR pendiente' : sample ? 'QR de ejemplo' : 'Preparando QR'}</small></div>}
     </div>
     <div className="rb-benefits-footer"><span>Lo que tienes vale.</span><span>Cartagena de Indias</span></div>
   </div>;

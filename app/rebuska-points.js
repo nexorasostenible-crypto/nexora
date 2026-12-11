@@ -101,7 +101,10 @@ function PrintCard({ member }) {
   }, [member.code]);
   return <div className="rb-point-card">
     <BenefitsCard name={member.name} code={member.code} qr={qr} />
-    <button className="rb-secondary" type="button" disabled={!qr} onClick={() => printBenefitsCard(member, qr)}>Imprimir tarjeta</button>
+    <div className="rb-actions">
+      <button className="rb-primary" type="button" disabled={!qr} onClick={() => printBenefitsCard(member, qr)}>Imprimir tarjeta</button>
+      {qr && <a className="rb-secondary" href={qr} download={member.code + '.png'}>Descargar QR</a>}
+    </div>
   </div>;
 }
 
@@ -130,6 +133,7 @@ export default function RebuskaPoints({ area, state, actor, operatorId, activeCo
   const data = pointsData(state);
   const member = memberByCode(state, activeCode);
   const [lookup, setLookup] = useState('');
+  const [draftName, setDraftName] = useState('');
   const [error, setError] = useState('');
   const operator = actor === 'operator';
   const adminCards = actor === 'admin' && area === 'cards';
@@ -164,18 +168,30 @@ export default function RebuskaPoints({ area, state, actor, operatorId, activeCo
           daily.length ? daily.map(report => report.location + ' · ' + (report.material || 'Tipo sin identificar') + ' · ' + (report.kg == null ? 'Peso por estimar' : '≈ ' + report.kg + ' kg') + ' · ' + statuses[report.status] + ' · ' + report.access) : ['Sin reportes de recuperación de hoy.']
         )}>Imprimir reportes del día</button>
       </div>}
-      <details className="rb-details"><summary>Generar tarjeta con QR</summary>
-        <PointForm label="Guardar y generar QR" onSubmit={async fields => {
-          const result = await mutate('pointEnroll', fields);
-          if (result) { setActiveCode(pointsData(result).members.at(-1).code); setReceipt(null); }
-          return result;
-        }}>
-          <p>Registra el nombre con autorización del reciclador. El QR contiene únicamente el identificador de su tarjeta.</p>
-          {adminCards && <label>Correo del operador a cargo<input name="operatorEmail" type="email" required maxLength={254} /></label>}
-          <label>Nombre para la tarjeta<input name="name" required minLength={2} maxLength={120} /></label>
-          <label className="rb-consent"><input type="checkbox" name="consent" required /> La persona autorizó el registro presencial para gestionar su tarjeta, los puntos y los canjes.</label>
-        </PointForm>
-      </details>
+      <section className="rb-card rb-card-issuer" aria-labelledby="rb-issue-title">
+        <div className="rb-card-issuer-entry">
+          <h3 id="rb-issue-title">Generar tarjeta con QR</h3>
+          <PointForm label="Emitir tarjeta" onSubmit={async fields => {
+            const result = await mutate('pointEnroll', fields);
+            if (result) {
+              const issued = pointsData(result).members.at(-1);
+              setActiveCode(issued.code);
+              setReceipt(null);
+              setDraftName('');
+            }
+            return result;
+          }}>
+            {adminCards && <label>Correo del operador a cargo<input name="operatorEmail" type="email" required maxLength={254} /></label>}
+            <label>Nombre del reciclador<input name="name" value={draftName} onChange={event => setDraftName(event.target.value)} required minLength={2} maxLength={120} /></label>
+            <label className="rb-consent"><input type="checkbox" name="consent" required /> La persona autorizó el registro de su tarjeta, puntos y canjes.</label>
+          </PointForm>
+        </div>
+        <div className="rb-card-issuer-preview">
+          <h3>Vista previa de la tarjeta</h3>
+          <BenefitsCard name={draftName.trim() || 'Nombre del reciclador'} code="Pendiente de emisión" draft />
+          <small>El QR único se genera al emitir la tarjeta.</small>
+        </div>
+      </section>
       <div className="rb-card">
         <h3>Consultar identificación del reciclador</h3>
         <CardQRReader onRead={consult} />
