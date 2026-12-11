@@ -271,3 +271,10 @@
   .rb-points-guide-copy { max-width: 68ch; }
   .rb-path p { max-width: 52ch; }
 }
+
+@media (min-width: 1240px) {
+  .rb-app:has(.rb-banner-editorial) :is(.rb-header-inner, .rb-nav, .rb-footer) {
+    max-width: none;
+    padding-inline: clamp(30px, 3.1vw, 68px);
+  }
+}
