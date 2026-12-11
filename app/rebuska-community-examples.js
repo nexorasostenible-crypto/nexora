@@ -19,13 +19,25 @@ const cases = [
   },
 ];
 
-export default function CommunityExampleCards() {
+const views = {
+  open: cases,
+  own: [cases[0], cases[2]],
+  joined: [{
+    type: 'Retiro de material', title: 'Envases PET para recoger',
+    detail: '6 kg de PET · Cartagena',
+    status: 'En coordinación',
+    next: 'Acordar el horario de recogida en el punto comunitario.',
+  }],
+};
+
+export default function CommunityExampleCards({ view = 'open' }) {
   return <div className="rb-grid rb-example-cases">
-        {cases.map(({ type, title, detail, status, complete, photo, alt }) => <article key={title} className="rb-card rb-community-post">
-          <figure className="rb-example-photo"><img className="rb-community-image" src={photo} alt={alt} /></figure>
+        {views[view].map(({ type, title, detail, status, complete, photo, alt, next }) => <article key={title} className="rb-card rb-community-post">
+          {photo && <figure className="rb-example-photo"><img className="rb-community-image" src={photo} alt={alt} /></figure>}
           <small>{type}</small>
           <h2>{title}</h2>
           <p>{detail}</p>
+          {next && <p>{next}</p>}
           <span className="rb-tag" data-complete={Boolean(complete)}>{complete && <CheckCircle2 size={15} aria-hidden="true" />}{status}</span>
         </article>)}
       </div>;

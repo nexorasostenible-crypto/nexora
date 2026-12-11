@@ -146,13 +146,25 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
       {filters.filter(([key]) => key !== 'own' || profile === 'citizen').map(([key, label]) => <button type="button" className="rb-secondary" aria-pressed={filter === key} key={key} onClick={() => setFilter(key)}>{label}</button>)}
     </div>
     {filter === 'allies' ? <div className="rb-grid">
-      <article className="rb-card"><h3>Centros de acopio</h3><p>Pueden aportar material, coordinar un retiro o responder solicitudes de apoyo.</p></article>
-      <article className="rb-card"><h3>Aliados logísticos y puntos REBUSKA</h3><p>Pueden responder solicitudes de apoyo para coordinar traslados y jornadas.</p></article>
-      <article className="rb-card"><h3>Recicladores y empresas</h3><p>Los recicladores pueden aportar o retirar material. Las empresas participan según su perfil de generador o transformador.</p></article>
+      <article className="rb-card">
+        <small>Posible aliado · Reciclaje</small><h3>Asociación de Recicladores JIMSAR</h3>
+        <p>Recepción y clasificación de plástico recuperado.</p>
+        <a href="https://www.cartagena.gov.co/sites/default/files/transparencia/documentos/2026-11/ACTA_DE_ASIGNACION_DE_RECURSOS_IAT_2026.pdf#page=11" target="_blank" rel="noreferrer">Consultar referencia distrital</a>
+      </article>
+      <article className="rb-card">
+        <small>Posible aliado · Gestión ambiental</small><h3>EPA Cartagena</h3>
+        <p>Educación ambiental y articulación de jornadas con las comunidades.</p>
+        <a href="https://www.cartagena.gov.co/noticias/epa-cartagena-apoya-comunidades-recuperacion-zonas-convertidas-basureros" target="_blank" rel="noreferrer">Consultar trabajo comunitario</a>
+      </article>
+      <article className="rb-card">
+        <small>Posible aliado · Logística</small><h3>Pacaribe</h3>
+        <p>Apoyo en jornadas de limpieza y atención de puntos críticos.</p>
+        <a href="https://www.pacaribe.com/gestion-social/" target="_blank" rel="noreferrer">Consultar gestión social</a>
+      </article>
     </div> : shown.length
       ? <div className="rb-grid">{shown.map(post => <CommunityPost key={post.id} post={post} profile={profile} mutate={mutate} />)}</div>
-      : (filter === 'open' && profile === 'citizen' && !publishing)
-        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards /></div>
+      : (profile === 'citizen' && !publishing)
+        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards view={filter} /></div>
         : <p className="rb-empty">{empty[filter]}</p>}
   </section>;
 }
