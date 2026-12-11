@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Bell, LocateFixed, Search, MapPin, Package, CreditCard, ChartNoAxesColumnIncreasing } from 'lucide-react';
 import AccountAdmin from './rebuska-account-admin';
 import RebuskaCarousel from './rebuska-carousel';
+import PointsGuide from './rebuska-benefits-card';
 import LegalNotice from './legal-notice';
 import RebuskaPoints, { printPointDocument } from './rebuska-points';
 import { memberByCode } from '../lib/rebuska-points.mjs';
@@ -376,11 +377,12 @@ export default function RebuskaPlatform() {
           <Search size={19} aria-hidden="true" /><input aria-label="Buscar plástico o lugar" placeholder={view === 'Mapa de recuperación' ? 'Buscar playa, canal o material' : 'Buscar plástico o destino'} value={draftQuery} onChange={(event) => setDraftQuery(event.target.value)} /><button type="submit">Buscar</button>
         </form>
         <div className="rb-tools">
-          <details className="rb-popover"><summary aria-label={'Notificaciones: ' + notices.filter((notice) => !notice.read).length + ' sin leer'}><Bell size={20} aria-hidden="true" /> {notices.filter((notice) => !notice.read).length}</summary>
+          {!session && <a className="rb-primary rb-header-signup" href="/cuenta?modo=solicitud">Solicitar cuenta</a>}
+          {session && <details className="rb-popover"><summary aria-label={'Notificaciones: ' + notices.filter((notice) => !notice.read).length + ' sin leer'}><Bell size={20} aria-hidden="true" /> {notices.filter((notice) => !notice.read).length}</summary>
             <div className="rb-card">{notices.length ? notices.slice(0, 10).map((notice) => <p key={notice.id}>{notice.message}</p>) : <p>Sin notificaciones.</p>}
               {notices.some((notice) => !notice.read) && <button className="rb-secondary" onClick={() => mutate('read')}>Marcar como leídas</button>}
             </div>
-          </details>
+          </details>}
           <details className="rb-popover"><summary>Perfil</summary><div className="rb-card">
             <p>{profile ? roles[profile] : 'Acceso a REBUSKA'}</p>
             {session ? <button className="rb-secondary" onClick={() => getSupabase()?.auth.signOut()}>Cerrar sesión de REBUSKA</button> : <a href="/cuenta">Iniciar sesión o solicitar cuenta</a>}
@@ -425,10 +427,11 @@ export default function RebuskaPlatform() {
               <h3>REBUSKA Puntos</h3>
               <p>La tarjeta física permite consultar puntos y canjear recompensas en un centro autorizado.</p>
               {operator || profile === 'admin' ? <button type="button" onClick={() => go('Mis operaciones')}>Abrir atención presencial <ArrowRight size={16} aria-hidden="true" /></button> :
-                <details><summary>Cómo funciona la tarjeta</summary><p>El operador registra al reciclador presencialmente. Basta presentar la tarjeta para consultar el saldo o solicitar un canje.</p></details>}
+                <a className="rb-path-link" href="#rebuska-puntos">Ver la tarjeta y cómo funciona <ArrowRight size={16} aria-hidden="true" /></a>}
             </article>
           </div>
         </section>
+        <PointsGuide />
         {ready && <section className="rb-section rb-home-section" aria-labelledby="rb-activity-title">
           <h2 id="rb-activity-title">Actividad reciente</h2>
           <div className="rb-activity-grid">

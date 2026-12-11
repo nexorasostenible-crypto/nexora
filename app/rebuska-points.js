@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { BenefitsCard, cardArtwork } from './rebuska-benefits-card';
 import { canRedeem, memberByCode, pointsBalance, pointsData } from '../lib/rebuska-points.mjs';
 import { statuses } from '../lib/rebuska-operations.mjs';
 
@@ -53,6 +54,41 @@ function PointForm({ children, label, onSubmit }) {
   }}>{children}<button className="rb-primary" disabled={busy}>{busy ? 'Guardando…' : label}</button></form>;
 }
 
+function printBenefitsCard(member, qr) {
+  const paper = window.open('', '_blank', 'popup,width=640,height=550');
+  if (!paper) { window.alert('Habilita las ventanas emergentes para imprimir la tarjeta.'); return; }
+  paper.opener = null;
+  const doc = paper.document;
+  doc.title = 'Tarjeta REBUSKA Puntos';
+  const node = (tag, text, className) => {
+    const element = doc.createElement(tag);
+    if (text) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  };
+  const style = node('style', 'body{font:16px system-ui;margin:20px;color:#12362c}article{width:420px;max-width:100%;border:1px solid #72917d;border-radius:12px;overflow:hidden;break-inside:avoid}header{position:relative;background:#063a2c;color:white;overflow:hidden;height:96px}header img{width:100%;height:100%;object-fit:cover}header div{position:absolute;inset:0;display:grid;align-content:center;gap:4px;padding:10px 14px;background:linear-gradient(90deg,#063a2cee,transparent 80%)}section{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px}section div{display:grid;gap:4px;overflow-wrap:anywhere}section img{width:70px;height:70px;flex:none}footer{padding:5px 14px;background:#deeee3;font-size:11px;font-weight:700}button{margin-top:14px}@media print{body{margin:0}article{width:85.6mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}header{height:65px}section{padding:6px 10px}section img{width:54px;height:54px}section div,header span{font-size:11px}button{display:none}}');
+  doc.head.append(style);
+  const article = node('article');
+  const header = node('header');
+  const artwork = node('img');
+  artwork.src = new URL(cardArtwork, window.location.origin).href;
+  artwork.alt = '';
+  const brand = node('div');
+  brand.append(node('strong', 'REBUSKA Puntos'), node('span', 'Tarjeta de beneficios'));
+  header.append(artwork, brand);
+  const holder = node('section');
+  const name = node('div');
+  name.append(node('span', 'Reciclador'), node('strong', member.name), node('code', member.code));
+  const qrImage = node('img');
+  qrImage.src = qr;
+  qrImage.alt = 'QR identificador de la tarjeta';
+  holder.append(name, qrImage);
+  article.append(header, holder, node('footer', 'Lo que tienes vale. · Cartagena de Indias'));
+  const button = node('button', 'Imprimir tarjeta');
+  button.onclick = () => paper.print();
+  doc.body.append(article, button);
+}
+
 function PrintCard({ member }) {
   const [qr, setQr] = useState('');
   useEffect(() => {
@@ -63,11 +99,8 @@ function PrintCard({ member }) {
     return () => { active = false; };
   }, [member.code]);
   return <div className="rb-point-card">
-    <div><strong>Tarjeta de beneficios</strong><p>{member.name}</p><code>{member.code}</code></div>
-    {qr && <img src={qr} alt={'QR de la tarjeta ' + member.code} width="104" height="104" />}
-    <button className="rb-secondary" type="button" disabled={!qr} onClick={() => printPointDocument(
-      'Tarjeta de beneficios', [member.name, member.code, 'Preséntala en el punto de atención. Recupera. Gana. Transforma.'], qr
-    )}>Imprimir tarjeta</button>
+    <BenefitsCard name={member.name} code={member.code} qr={qr} />
+    <button className="rb-secondary" type="button" disabled={!qr} onClick={() => printBenefitsCard(member, qr)}>Imprimir tarjeta</button>
   </div>;
 }
 
