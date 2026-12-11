@@ -14,13 +14,13 @@ const actions = {
 
 export const workspaces = {
   admin: { title: 'Administración general', intro: 'Autoriza cuentas, gestiona el programa de puntos y supervisa las operaciones.', Icon: ShieldCheck, tabs: [['accounts','Accesos y perfiles'],['cards','Tarjetas REBUSKA'],['points','Catálogo de puntos'],['records','Operaciones']], actions: ['map','market'] },
-  operator: { title: 'Punto de atención', intro: 'Inscribe recicladores, consulta sus tarjetas y registra operaciones en su nombre.', Icon: CreditCard, tabs: [['points','Atención y tarjetas'],['records','Operaciones de la tarjeta']], actions: ['map','market'] },
-  citizen: { title: 'Mis reportes', intro: 'Ubica y reporta plástico para que un equipo pueda organizar su recuperación.', Icon: MapPin, tabs: [['records','Mis reportes'],['updates','Novedades']], actions: ['report','map'] },
-  recycler: { title: 'Espacio del reciclador', intro: 'Encuentra lugares de recuperación, registra material y aporta a solicitudes industriales.', Icon: Package, tabs: [['records','Mi actividad']], actions: ['map','report','publish','market'] },
-  entrepreneur: { title: 'Excedentes de mi actividad', intro: 'Publica el plástico que genera tu actividad y consulta la demanda de las empresas transformadoras.', Icon: BriefcaseBusiness, tabs: [['records','Mis lotes y aportes']], actions: ['publish','market'] },
-  buyer: { title: 'Compras industriales', intro: 'Solicita plástico, revisa los aportes de cada lote y verifica la recepción.', Icon: Factory, tabs: [['records','Solicitudes y recepciones']], actions: ['request','market'] },
-  collection: { title: 'Centro de acopio', intro: 'Registra material, organiza recuperaciones y aporta kilos a los pedidos industriales.', Icon: Package, tabs: [['records','Material y acopios']], actions: ['map','publish','market'] },
-  logistics: { title: 'Coordinación logística', intro: 'Consulta los acopios que completaron su meta y programa las entregas.', Icon: Truck, tabs: [['records','Acopios y entregas']], actions: ['market','map'] },
+  operator: { title: 'Punto de atención', intro: 'Inscribe recicladores, consulta sus tarjetas y registra operaciones en su nombre.', Icon: CreditCard, tabs: [['points','Atención y tarjetas'],['records','Operaciones de la tarjeta'],['community','Solicitudes y aliados']], actions: ['map','market'] },
+  citizen: { title: 'Mis reportes', intro: 'Ubica y reporta plástico para que un equipo pueda organizar su recuperación.', Icon: MapPin, tabs: [['records','Mis reportes'],['updates','Novedades'],['community','Solicitudes y aliados']], actions: ['report','map'] },
+  recycler: { title: 'Espacio del reciclador', intro: 'Encuentra lugares de recuperación, registra material y aporta a solicitudes industriales.', Icon: Package, tabs: [['records','Mi actividad'],['community','Solicitudes y aliados']], actions: ['map','report','publish','market'] },
+  entrepreneur: { title: 'Excedentes de mi actividad', intro: 'Publica el plástico que genera tu actividad y consulta la demanda de las empresas transformadoras.', Icon: BriefcaseBusiness, tabs: [['records','Mis lotes y aportes'],['community','Solicitudes y aliados']], actions: ['publish','market'] },
+  buyer: { title: 'Compras industriales', intro: 'Solicita plástico, revisa los aportes de cada lote y verifica la recepción.', Icon: Factory, tabs: [['records','Solicitudes y recepciones'],['community','Solicitudes y aliados']], actions: ['request','market'] },
+  collection: { title: 'Centro de acopio', intro: 'Registra material, organiza recuperaciones y aporta kilos a los pedidos industriales.', Icon: Package, tabs: [['records','Material y acopios'],['community','Solicitudes y aliados']], actions: ['map','publish','market'] },
+  logistics: { title: 'Coordinación logística', intro: 'Consulta los acopios que completaron su meta y programa las entregas.', Icon: Truck, tabs: [['records','Acopios y entregas'],['community','Solicitudes y aliados']], actions: ['market','map'] },
 };
 
 const roleTasks = {
@@ -94,7 +94,7 @@ export function ProfileGuide() {
         {layout.tabs.length > 1 && <nav className="rb-workspace-tabs" aria-label="Secciones del perfil seleccionado">
           {layout.tabs.map(([key,label]) => <button type="button" key={key} onClick={() => setTab(key)} aria-current={area === key ? 'page' : undefined}>{label}</button>)}
         </nav>}
-        <ul>{roleTasks[role][area].map(task => <li key={task}><Check size={17} aria-hidden="true" /><span>{task}</span></li>)}</ul>
+        <ul>{(roleTasks[role][area] ?? ['Consultar publicaciones de ciudadanos', 'Coordinar aportes, retiros o apoyo según el perfil']).map(task => <li key={task}><Check size={17} aria-hidden="true" /><span>{task}</span></li>)}</ul>
         {role === 'recycler' && <p className="rb-profile-note">También puedes participar presencialmente con tu tarjeta. <a href="/#rebuska-puntos">Cómo funciona</a></p>}
       </div>
     </article>

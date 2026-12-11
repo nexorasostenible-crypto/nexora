@@ -30,7 +30,23 @@ function visible(state, { actor, role }) {
   const members = state.points.members.filter(member => admin || member.operator === actor);
   const mine = new Set([actor, ...members.map(member => member.code)]);
   const reportActor = (value) => mine.has(value) || admin ? value : null;
+  const community = (state.community ?? [])
+    .filter(post => admin || post.status === 'open' || post.owner === actor || post.responder === actor)
+    .map(({ owner, responder, meeting, reply, ...post }) => {
+      const own = owner === actor;
+      const joined = responder === actor;
+      return { ...post, own, joined, ...((own || joined) ? { meeting, reply } : {}) };
+    });
+  if (role === 'citizen') return {
+    community,
+    reports: state.reports.map(report => ({ ...report, actor: reportActor(report.actor), assignee: reportActor(report.assignee) })),
+    lots: [],
+    requests: [],
+    notices: state.notices.filter(notice => notice.to === actor),
+    points: { members: [], ledger: [], rewards: [] },
+  };
   return {
+    community,
     reports: state.reports.map(report => ({ ...report, actor: reportActor(report.actor), assignee: reportActor(report.assignee) })),
     lots: state.lots.map(lot => ({ ...lot, actor: reportActor(lot.actor), reservedKg: reserved(state, lot.id) })),
     requests: state.requests.map(request => ({

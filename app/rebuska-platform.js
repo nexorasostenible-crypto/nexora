@@ -5,7 +5,8 @@ import { ArrowRight, Bell, LocateFixed, Search, MapPin, Package, CreditCard, Cha
 import AccountAdmin from './rebuska-account-admin';
 import RebuskaCarousel from './rebuska-carousel';
 import MarketPreview from './rebuska-market-preview';
-import CitizenReports from './rebuska-citizen';
+import CitizenReports, { CitizenHeader } from './rebuska-citizen';
+import Community from './rebuska-community';
 import RecoveryMap from './rebuska-recovery-map';
 import { localities, sectors } from '../lib/rebuska-territory.mjs';
 import PointsGuide from './rebuska-benefits-card';
@@ -353,13 +354,15 @@ export default function RebuskaPlatform() {
   const [reporting, setReporting] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [session, setSession] = useState(null);
+  const [authResolved, setAuthResolved] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [query, setQuery] = useState('');
   const [draftQuery, setDraftQuery] = useState('');
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const auth = getSupabase()?.auth;
-    const { data } = auth?.onAuthStateChange((_, current) => setSession(current)) ?? {};
+    if (!auth) { setAuthResolved(true); return; }
+    const { data } = auth.onAuthStateChange((_, current) => { setSession(current); setAuthResolved(true); });
     return () => data?.subscription.unsubscribe();
   }, []);
 
@@ -436,15 +439,22 @@ export default function RebuskaPlatform() {
   const myReports = state.reports.filter((report) => profile === 'admin' || report.actor === actor || report.assignee === actor);
   const myRequests = state.requests.filter((request) => profile === 'admin' || request.actor === actor || request.pledges.some((pledge) => pledge.actor === actor) || (profile === 'logistics' && progress(request).committed === request.kg));
   const myLots = state.lots.filter((lot) => profile === 'admin' || lot.actor === actor);
-  return <div className="rb-app">
+  const citizen = Boolean(session && ready && profile === 'citizen');
+  const currentView = citizen && view !== 'Mapa de recuperación' ? 'Mis operaciones' : view;
+  const publicHome = authResolved && (!session || ready) && currentView === 'Inicio';
+  function openCitizenArea(next) {
+    go('Mis operaciones');
+    setSelectedArea(next);
+  }
+  return <div className={'rb-app' + (citizen ? ' rb-citizen-app' : '')}>
     <header className="rb-header">
       <div className="rb-header-inner">
-        <button className="rb-brand" aria-label="REBUSKA, inicio" onClick={() => go('Inicio')}><img src="/rebuska/logo_claro.png" width="312" height="133" alt="REBUSKA" /></button>
-        <form className="rb-search" onSubmit={(event) => { event.preventDefault(); setView(view === 'Mapa de recuperación' ? view : 'Mercado del plástico'); setPublishing(false); setReporting(false); setQuery(draftQuery.trim().toLowerCase()); }}>
-          <Search size={19} aria-hidden="true" /><input aria-label="Buscar plástico o lugar" placeholder={view === 'Mapa de recuperación' ? 'Buscar playa, canal o material' : 'Buscar plástico o destino'} value={draftQuery} onChange={(event) => setDraftQuery(event.target.value)} /><button type="submit">Buscar</button>
-        </form>
+        <button className="rb-brand" aria-label="REBUSKA, inicio" onClick={() => citizen ? openCitizenArea('records') : go('Inicio')}><img src="/rebuska/logo_claro.png" width="312" height="133" alt="REBUSKA" /></button>
+        {authResolved && (!session || ready) && (!citizen || currentView === 'Mapa de recuperación') && <form className="rb-search" onSubmit={(event) => { event.preventDefault(); setView(currentView === 'Mapa de recuperación' ? currentView : 'Mercado del plástico'); setPublishing(false); setReporting(false); setQuery(draftQuery.trim().toLowerCase()); }}>
+          <Search size={19} aria-hidden="true" /><input aria-label="Buscar plástico o lugar" placeholder={currentView === 'Mapa de recuperación' ? 'Buscar playa, canal o material' : 'Buscar plástico o destino'} value={draftQuery} onChange={(event) => setDraftQuery(event.target.value)} /><button type="submit">Buscar</button>
+        </form>}
         <div className="rb-tools">
-          {!session && <a className="rb-primary rb-header-signup" href="/cuenta?modo=solicitud">Solicitar cuenta</a>}
+          {authResolved && !session && <a className="rb-primary rb-header-signup" href="/cuenta?modo=solicitud">Solicitar cuenta</a>}
           {session && <details className="rb-popover"><summary aria-label={'Notificaciones: ' + notices.filter((notice) => !notice.read).length + ' sin leer'}><Bell size={20} aria-hidden="true" /> {notices.filter((notice) => !notice.read).length}</summary>
             <div className="rb-card">{notices.length ? notices.slice(0, 10).map((notice) => <p key={notice.id}>{notice.message}</p>) : <p>Sin notificaciones.</p>}
               {notices.some((notice) => !notice.read) && <button className="rb-secondary" onClick={() => mutate('read')}>Marcar como leídas</button>}
@@ -456,14 +466,20 @@ export default function RebuskaPlatform() {
           </div></details>
         </div>
       </div>
-      <nav className="rb-nav" aria-label="Navegación principal">{pages.map((destination) => <button type="button" key={destination} aria-current={view === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>
+      {authResolved && (!session || ready) && <nav className="rb-nav" aria-label="Navegación principal">{citizen ? <>
+        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'records' ? 'page' : undefined} onClick={() => openCitizenArea('records')}>Mis reportes</button>
+        <button type="button" aria-current={currentView === 'Mapa de recuperación' ? 'page' : undefined} onClick={() => go('Mapa de recuperación')}>Mapa de recuperación</button>
+        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'community' ? 'page' : undefined} onClick={() => openCitizenArea('community')}>Solicitudes y aliados</button>
+        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'updates' ? 'page' : undefined} onClick={() => openCitizenArea('updates')}>Novedades</button>
+      </> : pages.map((destination) => <button type="button" key={destination} aria-current={currentView === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>}
+
     </header>
     <main className="rb-main">
-      {!session && ['Mis operaciones','Mapa de recuperación'].includes(view) && <AccessGate heading={view} />}
-      {!session && view === 'Mercado del plástico' && <MarketPreview query={query} />}
-      {session && !ready && view !== 'Inicio' && !feedback && <p role="status">Cargando las herramientas de tu perfil…</p>}
+      {authResolved && !session && ['Mis operaciones','Mapa de recuperación'].includes(currentView) && <AccessGate heading={currentView} />}
+      {authResolved && !session && currentView === 'Mercado del plástico' && <MarketPreview query={query} />}
+      {(!authResolved || (session && !ready)) && !feedback && <p role="status">Cargando las herramientas de tu perfil…</p>}
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
-      {view === 'Inicio' && <>
+      {publicHome && <>
         <section className="rb-banner rb-banner-editorial">
           <div className="rb-banner-copy"><span className="rb-banner-location"><MapPin size={16} aria-hidden="true" /> Cartagena de Indias</span><h1>El plástico tiene una <span>segunda oportunidad</span></h1>
           <p>Conectamos a quienes recuperan el plástico en playas y canales con los centros de acopio y las empresas que lo transforman.</p>
@@ -522,8 +538,8 @@ export default function RebuskaPlatform() {
         </section>
       </>}
       {operator && activeMember && view !== 'Mis operaciones' && <p className="rb-success">Atención activa: {activeMember.code}. <button className="rb-secondary" onClick={() => go('Mis operaciones')}>Volver a la tarjeta</button></p>}
-      {session && ready && view === 'Mapa de recuperación' && <Recovery initialReport={mapReport} onReportSaved={profile === 'citizen' ? () => { setSelectedArea('records'); setView('Mis operaciones'); window.scrollTo(0, 0); } : undefined} ready={ready} state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
-      {ready && view === 'Mercado del plástico' && <>
+      {session && ready && currentView === 'Mapa de recuperación' && <Recovery initialReport={mapReport} onReportSaved={profile === 'citizen' ? () => { setSelectedArea('records'); setView('Mis operaciones'); window.scrollTo(0, 0); } : undefined} ready={ready} state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
+      {session && ready && currentView === 'Mercado del plástico' && <>
         <div className="rb-between"><h1>Mercado del plástico</h1>{(profile === 'buyer' || profile === 'entrepreneur' || isCollector(actor)) && <button className="rb-primary" onClick={() => setPublishing(!publishing)}>{publishing ? 'Cerrar formulario' : profile === 'buyer' ? 'Publicar solicitud' : 'Publicar material'}</button>}</div>
         {publishing && profile === 'buyer' && <RequestForm mutate={mutate} onDone={() => setPublishing(false)} />}
         {publishing && (profile === 'entrepreneur' || isCollector(actor)) && <LotForm mutate={mutate} onDone={() => setPublishing(false)} session={session} />}
@@ -538,9 +554,11 @@ export default function RebuskaPlatform() {
           </article>)}</div>
         </section>
       </>}
-      {ready && layout && view === 'Mis operaciones' && <>
-        <WorkspaceHeader layout={layout} area={area} onArea={setSelectedArea} onAction={openWorkspaceAction} />
-        {profile === 'citizen' && <CitizenReports reports={myReports} notices={notices} area={area}
+      {session && ready && layout && currentView === 'Mis operaciones' && <>
+        {citizen ? (area === 'records' && <CitizenHeader onReport={() => openWorkspaceAction('report')} onMap={() => go('Mapa de recuperación')} />) :
+          <WorkspaceHeader layout={layout} area={area} onArea={setSelectedArea} onAction={openWorkspaceAction} />}
+        {area === 'community' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} />}
+        {profile === 'citizen' && area !== 'community' && <CitizenReports reports={myReports} notices={notices} area={area}
           onReport={() => openWorkspaceAction('report')} onRead={() => mutate('read')}
           onFocus={report => { go('Mapa de recuperación'); setMapReport(report); }} />}
 

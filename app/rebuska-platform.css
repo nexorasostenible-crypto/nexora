@@ -485,3 +485,50 @@
 @media (max-width: 720px) {
   .rb-citizen-statuses { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.rb-citizen-app .rb-header-inner:not(:has(.rb-search)) { grid-template-columns: minmax(0,1fr) auto; }
+.rb-citizen-app .rb-main { max-width: 1460px; }
+.rb-citizen-hero {
+  display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+  grid-template-areas: "copy photo"; align-items: center; isolation: isolate;
+  position: relative; min-height: clamp(330px, 33vw, 470px);
+}
+.rb-citizen-hero-copy {
+  grid-area: copy; z-index: 1; display: grid; justify-items: start;
+  gap: 18px; padding: clamp(22px, 4vw, 52px);
+  margin-right: clamp(-65px, -5vw, -25px); border-radius: 6px 18px 18px 6px;
+  border: 1px solid #d8e4db; border-inline-start: 5px solid #b17650;
+  background: #fffdf8; box-shadow: 0 15px 38px #153a2529;
+}
+.rb-app .rb-citizen-hero h1 { font-size: clamp(2.15rem, 4.5vw, 4.2rem); line-height: .99; max-width: 12ch; }
+.rb-citizen-hero-copy p { max-width: 38ch; color: var(--rb-muted); }
+.rb-citizen-photo { grid-area: photo; align-self: stretch; margin: 0; position: relative; min-width: 0; border-radius: 24px 5px 24px 5px; overflow: hidden; }
+.rb-citizen-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 56%; }
+.rb-citizen-photo figcaption {
+  position: absolute; inset: auto 0 0; padding: 28px 18px 12px;
+  background: linear-gradient(transparent, #16342cec 63%); color: white; text-align: right;
+}
+.rb-citizen-photo figcaption span { display: flex; gap: 5px; align-items: center; justify-content: end; font-weight: 700; }
+.rb-citizen-photo figcaption small { color: inherit; font-size: .72rem; }
+.rb-citizen-photo a { color: inherit; }
+.rb-citizen-tracking {
+  border: 1px solid #d8e4db; border-radius: 16px; overflow: hidden;
+  padding: clamp(16px, 2.7vw, 30px); background: white;
+}
+.rb-citizen-tracking-head { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #d8e4db; padding-bottom: 13px; color: #134f41; }
+.rb-citizen-empty { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 0; }
+.rb-citizen-empty .rb-path-icon { grid-row: span 2; }
+.rb-citizen-empty h3, .rb-citizen-empty p { grid-column: 2; }
+.rb-citizen-empty button { grid-column: 3; grid-row: 1 / 3; }
+@media (max-width: 760px) {
+  .rb-citizen-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "photo" "copy"; }
+  .rb-citizen-photo { min-height: clamp(185px, 48vw, 290px); }
+  .rb-citizen-hero-copy { margin: -12px 10px 0; gap: 13px; }
+  .rb-citizen-empty { grid-template-columns: auto minmax(0, 1fr); }
+  .rb-citizen-empty button { grid-column: 2; grid-row: auto; margin-top: 8px; }
+}
+
+.rb-community h2, .rb-community-zone { display: flex; align-items: center; gap: 8px; }
+.rb-community .rb-actions [aria-pressed=true] { background: #e4f2ea; border-color: #6aa891; }
+.rb-community-post .rb-tag { background: #e4f2ea; color: #15533f; }
+.rb-community-coordination { padding: 12px; border-inline-start: 3px solid #b17650; background: #faf2e9; overflow-wrap: anywhere; }
