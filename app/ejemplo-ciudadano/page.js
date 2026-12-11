@@ -29,11 +29,10 @@ export default function CitizenExample() {
       <a className="rb-secondary" href="/"><ArrowLeft size={16} aria-hidden="true" /> Volver a REBUSKA</a>
     </div></header>
     <main className="rb-main rb-example">
-      <section className="rb-example-intro">
-        <p>Ejemplo con datos de prueba</p>
-        <h1>Publicaciones de la comunidad</h1>
-        <p>Tres casos guardados y comprobados en el espacio de pruebas de REBUSKA.</p>
-      </section>
+      <div className="rb-between rb-example-list-heading">
+        <h1>Publicaciones</h1>
+        <small>Datos de prueba</small>
+      </div>
       <div className="rb-grid rb-example-cases">
         {cases.map(({ Icon, type, title, detail, status, complete, photo, alt }) => <article key={title} className="rb-card rb-community-post">
           <figure className="rb-example-photo"><img className="rb-community-image" src={photo} alt={alt} /><figcaption>Imagen ilustrativa</figcaption></figure>

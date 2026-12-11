@@ -555,8 +555,8 @@
 .rb-community-assist .rb-actions { margin-top: 8px; }
 
 .rb-example-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; }
-.rb-example-intro { display: grid; gap: 12px; padding: clamp(20px, 5vw, 55px); background: #edf5ef; border-inline-start: 5px solid #a86d48; border-radius: 10px; }
-.rb-example-intro p:first-child { color: #0b604a; font-weight: 750; }
+.rb-app .rb-example { gap: 17px; }
+.rb-app .rb-example-list-heading h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
 .rb-example-cases .rb-card { align-content: start; }
 .rb-example-cases h2 { font-size: 1.25rem; }
 .rb-example-cases .rb-tag { display: inline-flex; align-items: center; gap: 5px; justify-self: start; background: #f5eadd; color: #6d4329; }
