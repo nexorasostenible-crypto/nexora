@@ -8,17 +8,17 @@ const cases = [
   {
     Icon: Package, type: 'Publicación ciudadana', title: 'Donación de botellas PET',
     detail: 'Un ciudadano ofreció 8 kg de PET. Después de que el primer interesado liberó la reserva, un centro de acopio coordinó el retiro.',
-    status: 'Entrega confirmada', complete: true,
+    status: 'Entrega confirmada', complete: true, photo: '/rebuska/plastico-recuperado.webp', alt: 'Botellas de plástico y tapas separadas en canastas',
   },
   {
     Icon: Handshake, type: 'Solicitud de material', title: 'Solicitud de PET',
     detail: 'Un ciudadano solicitó 8 kg de PET y un centro de acopio se comprometió a aportar el material.',
-    status: 'En coordinación',
+    status: 'En coordinación', photo: '/rebuska/plastico-industria.webp', alt: 'Botellas de plástico compactadas para aprovechamiento',
   },
   {
     Icon: Truck, type: 'Participación de un aliado', title: 'Apoyo logístico para una recogida',
     detail: 'Una solicitud de apoyo recibió respuesta de un aliado logístico, que se ofreció a coordinar el traslado.',
-    status: 'En coordinación',
+    status: 'En coordinación', photo: '/rebuska/plastico-playa.webp', alt: 'Jornada de recuperación de botellas en la playa',
   },
 ];
 
@@ -35,7 +35,8 @@ export default function CitizenExample() {
         <p>Tres casos guardados y comprobados en el espacio de pruebas de REBUSKA.</p>
       </section>
       <div className="rb-grid rb-example-cases">
-        {cases.map(({ Icon, type, title, detail, status, complete }) => <article key={title} className="rb-card rb-community-post">
+        {cases.map(({ Icon, type, title, detail, status, complete, photo, alt }) => <article key={title} className="rb-card rb-community-post">
+          <figure className="rb-example-photo"><img className="rb-community-image" src={photo} alt={alt} /><figcaption>Foto ilustrativa</figcaption></figure>
           <span className="rb-path-icon"><Icon size={23} aria-hidden="true" /></span>
           <small>{type}</small>
           <h2>{title}</h2>

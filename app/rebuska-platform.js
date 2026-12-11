@@ -7,6 +7,7 @@ import RebuskaCarousel from './rebuska-carousel';
 import MarketPreview from './rebuska-market-preview';
 import CitizenReports, { CitizenHeader } from './rebuska-citizen';
 import Community from './rebuska-community';
+import PhotoField from './rebuska-photo-field';
 import RecoveryMap from './rebuska-recovery-map';
 import { localities, sectors } from '../lib/rebuska-territory.mjs';
 import PointsGuide from './rebuska-benefits-card';
@@ -36,43 +37,6 @@ function PlasticSelect({ optional = false, value, name = 'material' }) {
 
 function Quantity({ name = 'kg', min = '.01', max, value }) {
   return <input name={name} type="number" min={min} max={max} step=".01" defaultValue={value} required />;
-}
-
-function PhotoField({ onPhoto, description = 'Foto del plástico', required = false }) {
-  const [image, setImage] = useState('');
-  const [error, setError] = useState('');
-  async function load(event) {
-    const file = event.target.files?.[0];
-    setError('');
-    setImage('');
-    onPhoto('');
-    if (!file) return;
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 8000000) {
-      setError('Selecciona una imagen JPG, PNG o WebP de hasta 8 MB.');
-      return;
-    }
-    try {
-      const bitmap = await createImageBitmap(file);
-      const canvas = document.createElement('canvas');
-      const scale = Math.min(1, 720 / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-      const result = canvas.toDataURL('image/jpeg', 0.72);
-      if (result.length > 260000) throw Error('La fotografía todavía es demasiado grande.');
-      setImage(result);
-      setError('');
-      onPhoto(result);
-    } catch (failure) {
-      setError(failure.message || 'La fotografía no pudo procesarse.');
-    }
-  }
-  return <div className="rb-photo-field">
-    <label>{description}<input type="file" accept="image/jpeg,image/png,image/webp" required={required} onChange={load} /></label>
-    {image && <img src={image} alt="Vista previa del plástico" />}
-    {error && <p role="alert">{error}</p>}
-  </div>;
 }
 
 function Scan({ image, session }) {

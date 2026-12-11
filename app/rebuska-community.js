@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Handshake, MapPin, Plus, Sparkles } from 'lucide-react';
+import PhotoField from './rebuska-photo-field';
 import { canTakeCommunity, communityKinds, plastics, roles } from '../lib/rebuska-operations.mjs';
 
 const labels = { open: 'Disponible', coordinating: 'En coordinación', completed: 'Entrega o apoyo confirmado', closed: 'Cerrada' };
@@ -21,6 +22,7 @@ function CommunityPost({ post, profile, mutate }) {
   }
 
   return <article className="rb-card rb-community-post">
+    {post.photo && <img className="rb-community-image" src={post.photo} alt={'Foto de la publicación: ' + post.title} loading="lazy" />}
     <div className="rb-between"><small>{communityKinds[post.kind].title}</small><span className="rb-tag">{labels[post.status]}</span></div>
     <h3>{post.title}</h3>
     <p className="rb-community-zone"><MapPin size={16} aria-hidden="true" /> {post.zone}{post.material && ' · ' + post.kg + ' kg de ' + post.material}</p>
@@ -52,6 +54,8 @@ export default function Community({ posts, profile, mutate, onReport, token }) {
   const [publishing, setPublishing] = useState(false);
   const [kind, setKind] = useState('need');
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState('');
+  const [photoPending, setPhotoPending] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [draft, setDraft] = useState(null);
@@ -83,11 +87,13 @@ export default function Community({ posts, profile, mutate, onReport, token }) {
 
   async function publish(event) {
     event.preventDefault();
+    if (photoPending) return;
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     try {
-      if (await mutate('communityPublish', fields)) {
+      if (await mutate('communityPublish', { ...fields, photo })) {
         setPublishing(false);
+        setPhoto('');
         setTitle('');
         setDescription('');
         setDraft(null);
@@ -105,7 +111,7 @@ export default function Community({ posts, profile, mutate, onReport, token }) {
       <div className="rb-actions">
       {onReport && <a className="rb-secondary" href="/ejemplo-ciudadano">Ver ejemplo</a>}
       {onReport && <button className="rb-secondary" onClick={onReport}><MapPin size={17} aria-hidden="true" /> Reportar plástico</button>}
-      {profile === 'citizen' && <button className="rb-primary" onClick={() => setPublishing(!publishing)} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
+      {profile === 'citizen' && <button className="rb-primary" onClick={() => { if (publishing) setPhoto(''); setPublishing(!publishing); }} disabled={photoPending} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
       </div>
     </div>
     {publishing && <form className="rb-form rb-card" onSubmit={publish}>
@@ -132,8 +138,9 @@ export default function Community({ posts, profile, mutate, onReport, token }) {
         <label>Tipo de plástico<select name="material">{plastics.map(value => <option key={value}>{value}</option>)}</select></label>
         <label>Cantidad aproximada (kg)<input name="kg" required type="number" min="0.01" step="0.01" /></label>
       </div>}
+      <PhotoField allowCapture description="Elegir foto (opcional)" onPhoto={setPhoto} onPending={setPhotoPending} />
       <label>Instrucciones privadas de coordinación<textarea name="meeting" required maxLength={600} placeholder="Indica un horario y un punto público seguro. Se comparte con quien coordine contigo." /></label>
-      <button className="rb-primary" disabled={busy || drafting}>Publicar</button>
+      <button className="rb-primary" disabled={busy || drafting || photoPending}>Publicar</button>
     </form>}
     <div className="rb-actions" role="group" aria-label="Filtrar solicitudes comunitarias">
       {filters.filter(([key]) => key !== 'own' || profile === 'citizen').map(([key, label]) => <button type="button" className="rb-secondary" aria-pressed={filter === key} key={key} onClick={() => setFilter(key)}>{label}</button>)}
