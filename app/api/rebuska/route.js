@@ -23,7 +23,10 @@ async function identity(request) {
   const approved = await clients.admin.from('rebuska_account_requests').select('requested_role').eq('email', email.toLowerCase()).eq('status', 'approved').maybeSingle();
   if (approved.error) return { response: accessResponse({ error: 'No se pudo consultar el perfil.' }, 503) };
   const workspace = new URL(request.url).searchParams.get('espacio');
-  const { role, canOperate } = rebuskaWorkspaceRole(assigned.data?.role, approved.data?.requested_role, assigned.data?.operator_enabled, workspace, administrator);
+  const preferred = workspace === 'preferido';
+  const base = rebuskaWorkspaceRole(assigned.data?.role, approved.data?.requested_role, assigned.data?.operator_enabled, preferred ? 'cuenta' : workspace, administrator);
+  const canOperate = base.canOperate;
+  const role = preferred && canOperate && data.user.app_metadata?.rebuska_default_workspace === 'punto' ? 'operator' : base.role;
   if (workspace === 'punto' && !canOperate) return { response: accessResponse({ error: 'Tu cuenta no tiene permiso para atender en el punto REBUSKA.' }, 403) };
   return { db: clients.admin, role, canOperate, actor: role + ':' + id, id, adminEmail: clients.adminEmail };
 }

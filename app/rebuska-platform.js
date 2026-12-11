@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bell, ChevronDown, LocateFixed, Search, MapPin, Package, CreditCard, ChartNoAxesColumnIncreasing, UserRound } from 'lucide-react';
 import AccountAdmin from './rebuska-account-admin';
 import RebuskaCarousel from './rebuska-carousel';
@@ -309,8 +309,9 @@ const pages = ['Inicio','Mapa de recuperación','Mercado del plástico','Mis ope
 export default function RebuskaPlatform() {
   const [state, setState] = useState(initialOperations);
   const [identity, setIdentity] = useState(null);
-  const [pointWorkspace, setPointWorkspace] = useState(false);
-  const operationsUrl = '/api/rebuska?espacio=' + (pointWorkspace ? 'punto' : 'cuenta');
+  const [pointWorkspace, setPointWorkspace] = useState(null);
+  const workspaceStarted = useRef(false);
+  const operationsUrl = '/api/rebuska?espacio=' + (pointWorkspace == null ? 'preferido' : pointWorkspace ? 'punto' : 'cuenta');
   const profile = identity?.role;
   const [activeCode, setActiveCode] = useState('');
   const operator = profile === 'operator';
@@ -348,7 +349,7 @@ export default function RebuskaPlatform() {
   useEffect(() => {
     const auth = getSupabase()?.auth;
     if (!auth) { setAuthResolved(true); return; }
-    const { data } = auth.onAuthStateChange((_, current) => { setSession(current); if (!current) setPointWorkspace(false); setAuthResolved(true); });
+    const { data } = auth.onAuthStateChange((_, current) => { setSession(current); if (!current) { setPointWorkspace(null); workspaceStarted.current = false; } setAuthResolved(true); });
     return () => data?.subscription.unsubscribe();
   }, []);
 
@@ -364,6 +365,13 @@ export default function RebuskaPlatform() {
       .then(async response => {
         const result = await response.json();
         if (!response.ok) throw Error(result.error);
+        if (!workspaceStarted.current) {
+          workspaceStarted.current = true;
+          if (result.role === 'operator') {
+            setView('Mis operaciones');
+            setSelectedArea('points');
+          }
+        }
         setIdentity({ actor: result.actor, role: result.role, canOperate: result.canOperate });
         setState(result.state);
         setReady(true);
@@ -460,9 +468,10 @@ export default function RebuskaPlatform() {
               event.currentTarget.closest('details').open = false;
               setReady(false);
               go('Mis operaciones');
-              setSelectedArea(pointWorkspace ? null : 'points');
-              setPointWorkspace(!pointWorkspace);
-            }}>{pointWorkspace ? 'Volver a mi cuenta' : 'Atender en el punto REBUSKA'}</button>}
+              const exitPoint = pointWorkspace ?? operator;
+              setSelectedArea(exitPoint ? null : 'points');
+              setPointWorkspace(!exitPoint);
+            }}>{(pointWorkspace ?? operator) ? 'Volver a mi cuenta' : 'Atender en el punto REBUSKA'}</button>}
             {session ? <button className="rb-secondary" onClick={() => getSupabase()?.auth.signOut()}>Cerrar sesión de REBUSKA</button> : <a href="/cuenta">Iniciar sesión o solicitar cuenta</a>}
           </div></details>
         </div>
