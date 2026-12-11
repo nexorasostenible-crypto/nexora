@@ -6,19 +6,19 @@ export const metadata = { title: 'Ejemplo ciudadano | REBUSKA' };
 // Resumen sin datos privados de la ejecución ciudadania-20261211-01.
 const cases = [
   {
-    Icon: Package, type: 'Publicación ciudadana', title: 'Donación de botellas PET',
-    detail: 'Un ciudadano ofreció 8 kg de PET. Después de que el primer interesado liberó la reserva, un centro de acopio coordinó el retiro.',
-    status: 'Entrega confirmada', complete: true, photo: '/rebuska/ejemplo-donacion-pet.webp', alt: 'Botellas PET usadas en un costal junto a una pared de barrio', caption: 'Material ofrecido para donar',
+    Icon: Package, type: 'Donación', title: 'Botellas PET para donar',
+    detail: '8 kg de PET · Retiro en Cartagena',
+    status: 'Entrega confirmada', complete: true, photo: '/rebuska/ejemplo-donacion-pet.webp', alt: 'Botellas PET usadas en un costal junto a una pared de barrio',
   },
   {
-    Icon: Handshake, type: 'Solicitud de material', title: 'Solicitud de PET',
-    detail: 'Un ciudadano solicitó 8 kg de PET y un centro de acopio se comprometió a aportar el material.',
-    status: 'En coordinación', photo: '/rebuska/ejemplo-solicitud-pet.webp', alt: 'Botellas PET limpias y sin tapa sobre una mesa de clasificación', caption: 'Referencia del material solicitado',
+    Icon: Handshake, type: 'Solicitud de material', title: 'Botellas PET limpias y sin tapa',
+    detail: '8 kg solicitados · Acopio en Cartagena',
+    status: 'En coordinación', photo: '/rebuska/ejemplo-solicitud-pet.webp', alt: 'Botellas PET limpias y sin tapa sobre una mesa de clasificación',
   },
   {
-    Icon: Truck, type: 'Participación de un aliado', title: 'Apoyo logístico para una recogida',
-    detail: 'Una solicitud de apoyo recibió respuesta de un aliado logístico, que se ofreció a coordinar el traslado.',
-    status: 'En coordinación', photo: '/rebuska/ejemplo-apoyo-logistico.webp', alt: 'Un trabajador asegura costales sobre un triciclo de carga', caption: 'Preparación de la recogida',
+    Icon: Truck, type: 'Apoyo logístico', title: 'Transporte para recoger plástico',
+    detail: 'Recogida de material separado · Cartagena',
+    status: 'En coordinación', photo: '/rebuska/ejemplo-apoyo-logistico.webp', alt: 'Un trabajador asegura costales sobre un triciclo de carga',
   },
 ];
 
@@ -31,12 +31,12 @@ export default function CitizenExample() {
     <main className="rb-main rb-example">
       <section className="rb-example-intro">
         <p>Ejemplo con datos de prueba</p>
-        <h1>Así funciona una publicación ciudadana</h1>
+        <h1>Publicaciones de la comunidad</h1>
         <p>Tres casos guardados y comprobados en el espacio de pruebas de REBUSKA.</p>
       </section>
       <div className="rb-grid rb-example-cases">
-        {cases.map(({ Icon, type, title, detail, status, complete, photo, alt, caption }) => <article key={title} className="rb-card rb-community-post">
-          <figure className="rb-example-photo"><img className="rb-community-image" src={photo} alt={alt} /><figcaption>{caption} · Imagen ilustrativa</figcaption></figure>
+        {cases.map(({ Icon, type, title, detail, status, complete, photo, alt }) => <article key={title} className="rb-card rb-community-post">
+          <figure className="rb-example-photo"><img className="rb-community-image" src={photo} alt={alt} /><figcaption>Imagen ilustrativa</figcaption></figure>
           <span className="rb-path-icon"><Icon size={23} aria-hidden="true" /></span>
           <small>{type}</small>
           <h2>{title}</h2>
