@@ -25,7 +25,7 @@ export default function AccountPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const target = params.get('destino');
-    if (['mapa','operaciones'].includes(target)) setDestination(target);
+    if (['mapa','operaciones','publicar'].includes(target)) setDestination(target);
     const role = params.get('perfil');
     if (options.includes(role)) setRequestedProfile(role);
     if (params.get('modo') === 'solicitud') setMode('request');

@@ -316,11 +316,16 @@ export default function RebuskaPlatform() {
   const actor = activeMember?.code ?? identity?.actor;
   const [view, setView] = useState('Inicio');
   const [selectedArea, setSelectedArea] = useState(null);
+  const [openPublication, setOpenPublication] = useState(false);
   const [mapReport, setMapReport] = useState(null);
   useEffect(() => {
     const destination = new URLSearchParams(window.location.search).get('destino');
     if (destination === 'mapa') setView('Mapa de recuperación');
-    if (destination === 'operaciones') setView('Mis operaciones');
+    if (destination === 'operaciones' || destination === 'publicar') setView('Mis operaciones');
+    if (destination === 'publicar') {
+      setSelectedArea('community');
+      setOpenPublication(true);
+    }
   }, []);
   const [reporting, setReporting] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -377,6 +382,7 @@ export default function RebuskaPlatform() {
     }
   }
   function go(destination) {
+    setOpenPublication(false);
     setView(destination);
     setMapReport(null);
     setQuery('');
@@ -450,7 +456,14 @@ export default function RebuskaPlatform() {
 
     </header>
     <main className="rb-main">
-      {authResolved && !session && ['Mis operaciones','Mapa de recuperación'].includes(currentView) && <AccessGate heading={currentView} />}
+      {authResolved && !session && openPublication && <section className="rb-card">
+        <h1>Nueva publicación</h1>
+        <div className="rb-actions">
+          <a className="rb-primary" href="/cuenta?destino=publicar">Iniciar sesión</a>
+          <a className="rb-secondary" href="/cuenta?modo=solicitud&destino=publicar">Solicitar cuenta</a>
+        </div>
+      </section>}
+      {authResolved && !session && !openPublication && ['Mis operaciones','Mapa de recuperación'].includes(currentView) && <AccessGate heading={currentView} />}
       {authResolved && !session && currentView === 'Mercado del plástico' && <MarketPreview query={query} />}
       {(!authResolved || (session && !ready)) && !feedback && <p role="status">Cargando las herramientas de tu perfil…</p>}
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
@@ -533,7 +546,7 @@ export default function RebuskaPlatform() {
         {citizen && area === 'records' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} token={session.access_token} onReport={() => openWorkspaceAction('report')} />}
         {citizen ? (area === 'records' && <CitizenHeader onReport={() => openWorkspaceAction('report')} onMap={() => go('Mapa de recuperación')} />) :
           <WorkspaceHeader layout={layout} area={area} onArea={setSelectedArea} onAction={openWorkspaceAction} />}
-        {area === 'community' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} token={session.access_token} />}
+        {area === 'community' && <Community initialPublishing={openPublication && citizen} posts={state.community ?? []} profile={profile} mutate={mutate} token={session.access_token} />}
         {profile === 'citizen' && area !== 'community' && <CitizenReports reports={myReports} notices={notices} area={area}
           onReport={() => openWorkspaceAction('report')} onRead={() => mutate('read')}
           onFocus={report => { go('Mapa de recuperación'); setMapReport(report); }} />}

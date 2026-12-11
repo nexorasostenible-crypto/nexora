@@ -49,9 +49,9 @@ function CommunityPost({ post, profile, mutate }) {
   </article>;
 }
 
-export default function Community({ posts, profile, mutate, onReport, token }) {
+export default function Community({ posts, profile, mutate, onReport, token, initialPublishing = false }) {
   const [filter, setFilter] = useState('open');
-  const [publishing, setPublishing] = useState(false);
+  const [publishing, setPublishing] = useState(initialPublishing);
   const [kind, setKind] = useState('need');
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState('');

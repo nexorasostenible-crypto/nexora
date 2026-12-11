@@ -561,9 +561,6 @@
 .rb-example-cases h2 { font-size: 1.25rem; }
 .rb-example-cases .rb-tag { display: inline-flex; align-items: center; gap: 5px; justify-self: start; background: #f5eadd; color: #6d4329; }
 .rb-example-cases .rb-tag[data-complete=true] { background: #e3f4e9; color: #185740; }
-.rb-example-checks p { display: flex; align-items: start; gap: 8px; }
-.rb-example-checks svg { color: #16634e; flex: none; margin-top: 3px; }
 
 .rb-example-photo { margin: 0; }
 .rb-community-image { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 9px; }
-.rb-example-photo figcaption { margin-top: 4px; font-size: .75rem; color: var(--rb-muted); }
