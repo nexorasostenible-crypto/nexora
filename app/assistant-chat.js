@@ -74,7 +74,7 @@ export default function AssistantChat({ organization, project, space }) {
     if (open && event.key === 'Escape') { event.stopPropagation(); close(); }
   }}>
     {open && <section className="nexora-chat-panel" aria-labelledby={`${id}-title`} id={id}>
-      <header><div><h2 id={`${id}-title`}>Asistente NEXORA</h2><p>{organization?.name || space}</p></div>
+      <header><div><h2 id={`${id}-title`}>Asistente REBUSKA</h2><p>{organization?.name || space}</p></div>
         <button type="button" onClick={close} aria-label="Cerrar asistente"><X size={20} /></button>
       </header>
       <div className="nexora-chat-log" role="log" aria-label="Conversación" ref={log}>
@@ -84,7 +84,7 @@ export default function AssistantChat({ organization, project, space }) {
             onClick={() => { setDraft(question); input.current?.focus(); }}>{question}</button>)}</div>
         </>}
         {history.map((message, index) => <article key={index} className={`nexora-chat-${message.role}`}>
-          <strong>{message.role === 'user' ? 'Tú' : message.mode === 'IA generativa' ? 'NEXORA · IA' : 'NEXORA · Orientación local'}</strong>
+          <strong>{message.role === 'user' ? 'Tú' : message.mode === 'IA generativa' ? 'REBUSKA · IA' : 'REBUSKA · Orientación local'}</strong>
           <p>{message.content}</p>
         </article>)}
       </div>
@@ -97,7 +97,7 @@ export default function AssistantChat({ organization, project, space }) {
       {status && <p className="nexora-chat-status" role="status">{status}</p>}
       <p className="nexora-chat-note">Al enviar, compartes la consulta y datos del proyecto abierto con el servicio de IA. Evita incluir información personal.</p>
     </section>}
-    <button ref={toggle} type="button" className="nexora-chat-toggle" aria-label={open ? 'Cerrar asistente NEXORA' : 'Abrir asistente NEXORA'}
+    <button ref={toggle} type="button" className="nexora-chat-toggle" aria-label={open ? 'Cerrar asistente REBUSKA' : 'Abrir asistente REBUSKA'}
       aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => open ? close() : setOpen(true)}>
       {open ? <X size={25} /> : <Sparkles size={25} />}
     </button>
