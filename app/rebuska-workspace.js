@@ -40,10 +40,37 @@ export function WorkspaceHeader({ layout, area, onArea, onAction }) {
 }
 
 export function AccessGate({ heading }) {
-  return <section className="rb-card rb-access-gate">
-    <span className="rb-path-icon"><ClipboardList size={21} aria-hidden="true" /></span>
-    <h1>{heading}</h1>
-    <p>Entra con tu cuenta aprobada para usar las herramientas asignadas a tu perfil.</p>
-    <div className="rb-actions"><a className="rb-primary" href="/cuenta">Iniciar sesión</a><a className="rb-secondary" href="/cuenta?modo=solicitud">Solicitar cuenta</a></div>
-  </section>;
+  const map = heading === 'Mapa de recuperación';
+  const destination = map ? 'mapa' : 'operaciones';
+  const Icon = map ? MapPin : ClipboardList;
+  const features = [
+    { Icon: MapPin, title: 'Recupera plástico', description: 'Consulta los reportes de tu zona y sigue el estado de la recuperación.' },
+    { Icon: Package, title: 'Gestiona tus lotes', description: 'Registra material, consulta tus aportes y revisa las entregas asociadas a tu perfil.' },
+    { Icon: CreditCard, title: 'Atiende con REBUSKA Puntos', description: 'Los operadores autorizados pueden emitir tarjetas y consultar puntos o canjes.' },
+  ];
+  return <>
+    <section className="rb-market-hero rb-access-hero">
+      <div className="rb-market-hero-copy">
+        <span className="rb-path-icon"><Icon size={24} aria-hidden="true" /></span>
+        <h1>{heading}</h1>
+        <p>{map ? 'Entra con tu cuenta aprobada para localizar los puntos habilitados de recuperación y consultar el estado de cada reporte.' : 'Consulta tus reportes, lotes y entregas en un solo lugar. Cuando entres, verás las herramientas de tu perfil.'}</p>
+        <div className="rb-actions">
+          <a className="rb-primary" href={'/cuenta?destino=' + destination}>Iniciar sesión <ArrowRight size={17} aria-hidden="true" /></a>
+          <a className="rb-secondary" href={'/cuenta?modo=solicitud&destino=' + destination}>Solicitar cuenta</a>
+        </div>
+      </div>
+      <img src={map ? '/rebuska/plastico-playa.webp' : '/rebuska/plastico-recuperado.webp'}
+        alt={map ? 'Recolección de botellas de plástico en una playa' : 'Botellas y tapas separadas en un centro de acopio'}
+        width="960" height="600" />
+    </section>
+    {!map && <section className="rb-section" aria-labelledby="rb-access-features">
+      <h2 id="rb-access-features">¿Qué puedes hacer con tu cuenta?</h2>
+      <div className="rb-paths">
+        {features.map(({ Icon: FeatureIcon, title, description }) => <article className="rb-path" key={title}>
+          <span className="rb-path-icon"><FeatureIcon size={23} aria-hidden="true" /></span>
+          <h3>{title}</h3><p>{description}</p>
+        </article>)}
+      </div>
+    </section>}
+  </>;
 }

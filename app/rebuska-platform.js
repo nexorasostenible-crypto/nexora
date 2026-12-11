@@ -343,6 +343,11 @@ export default function RebuskaPlatform() {
   const actor = activeMember?.code ?? identity?.actor;
   const [view, setView] = useState('Inicio');
   const [selectedArea, setSelectedArea] = useState(null);
+  useEffect(() => {
+    const destination = new URLSearchParams(window.location.search).get('destino');
+    if (destination === 'mapa') setView('Mapa de recuperación');
+    if (destination === 'operaciones') setView('Mis operaciones');
+  }, []);
   const [reporting, setReporting] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [session, setSession] = useState(null);
@@ -451,9 +456,9 @@ export default function RebuskaPlatform() {
       <nav className="rb-nav" aria-label="Navegación principal">{pages.map((destination) => <button type="button" key={destination} aria-current={view === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>
     </header>
     <main className="rb-main">
-      {!session && view === 'Mis operaciones' && <AccessGate heading={view} />}
+      {!session && ['Mis operaciones','Mapa de recuperación'].includes(view) && <AccessGate heading={view} />}
       {!session && view === 'Mercado del plástico' && <MarketPreview query={query} />}
-      {session && !ready && !['Inicio','Mapa de recuperación'].includes(view) && !feedback && <p role="status">Cargando las herramientas de tu perfil…</p>}
+      {session && !ready && view !== 'Inicio' && !feedback && <p role="status">Cargando las herramientas de tu perfil…</p>}
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
       {view === 'Inicio' && <>
         <section className="rb-banner rb-banner-editorial">
@@ -514,7 +519,7 @@ export default function RebuskaPlatform() {
         </section>
       </>}
       {operator && activeMember && view !== 'Mis operaciones' && <p className="rb-success">Atención activa: {activeMember.code}. <button className="rb-secondary" onClick={() => go('Mis operaciones')}>Volver a la tarjeta</button></p>}
-      {view === 'Mapa de recuperación' && <Recovery ready={ready} state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
+      {session && ready && view === 'Mapa de recuperación' && <Recovery ready={ready} state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
       {ready && view === 'Mercado del plástico' && <>
         <div className="rb-between"><h1>Mercado del plástico</h1>{(profile === 'buyer' || profile === 'entrepreneur' || isCollector(actor)) && <button className="rb-primary" onClick={() => setPublishing(!publishing)}>{publishing ? 'Cerrar formulario' : profile === 'buyer' ? 'Publicar solicitud' : 'Publicar material'}</button>}</div>
         {publishing && profile === 'buyer' && <RequestForm mutate={mutate} onDone={() => setPublishing(false)} />}

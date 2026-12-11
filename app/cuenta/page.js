@@ -19,13 +19,18 @@ export default function AccountPage() {
   const [feedback, setFeedback] = useState(null);
   const [email, setEmail] = useState('');
   const [shown, setShown] = useState(false);
+  const [destination, setDestination] = useState('');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const target = params.get('destino');
+    if (['mapa','operaciones'].includes(target)) setDestination(target);
     if (params.get('modo') === 'solicitud') setMode('request');
     if (params.get('modo') === 'activar') setMode('activate');
     if (params.get('cambio') === 'confirmado') setFeedback({ text: 'Contraseña actualizada. Ya puedes entrar.' });
   }, []);
+
+  const returnPath = destination ? '/?destino=' + destination : '/';
 
   function open(next) {
     setMode(next);
@@ -54,10 +59,10 @@ export default function AccountPage() {
       if (!client) throw Error('El acceso no está configurado.');
       if (mode === 'activate') {
         const { data, error } = await client.auth.signUp({
-          email: account, password: fields.password, options: { emailRedirectTo: window.location.origin + '/cuenta' },
+          email: account, password: fields.password, options: { emailRedirectTo: window.location.origin + '/cuenta' + (destination ? '?destino=' + destination : '') },
         });
         if (error) throw Error('Revisa que el correo sea el de tu solicitud aprobada y que la contraseña cumpla el mínimo indicado.');
-        if (data.session) { window.location.assign('/'); return; }
+        if (data.session) { window.location.assign(returnPath); return; }
         setFeedback({ complete: true, text: 'Revisa tu correo y confirma el registro. Después podrás entrar con tu nueva contraseña.' });
         return;
       }
@@ -75,7 +80,7 @@ export default function AccountPage() {
         const { error } = await client.auth.signInWithPassword({ email: account, password: credential });
         if (error) throw Error('Revisa tu correo confirmado y tu contraseña.');
       }
-      window.location.assign('/');
+      window.location.assign(returnPath);
     } catch (error) {
       setFeedback({ error: true, text: error.message });
     } finally { setBusy(false); }
