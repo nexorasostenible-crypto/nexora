@@ -7,9 +7,15 @@ import { communityDraft } from '../../../lib/rebuska-community-draft.mjs';
 const draftCooldown = new Map();
 
 export const runtime = 'nodejs';
+function sessionIdentifier(token) {
+  try {
+    const id = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')).session_id;
+    return typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ? id : null;
+  } catch { return null; }
+}
 const roles = ['citizen', 'recycler', 'collection', 'buyer', 'logistics', 'operator', 'entrepreneur'];
 
-async function identity(request) {
+async function identity(request, { allowSuspended = false } = {}) {
   const clients = accessClients();
   if (!clients) return { response: accessResponse({ error: 'El acceso no está configurado.' }, 503) };
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
@@ -18,8 +24,9 @@ async function identity(request) {
   if (error || !data.user?.email_confirmed_at) return { response: accessResponse({ error: 'Verifica tu sesión y tu correo.' }, 401) };
   const { id, email } = data.user;
   const administrator = email?.trim().toLowerCase() === clients.adminEmail;
-  const assigned = await clients.admin.from('rebuska_roles').select('role,operator_enabled').eq('user_id', id).maybeSingle();
+  const assigned = await clients.admin.from('rebuska_roles').select('role,operator_enabled,access_suspended').eq('user_id', id).maybeSingle();
   if (assigned.error) return { response: accessResponse({ error: 'No se pudieron verificar los permisos.' }, 503) };
+  if (assigned.data?.access_suspended && !administrator && !allowSuspended) return { response: accessResponse({ error: 'Tu acceso a REBUSKA está suspendido. Contacta a administración.' }, 403) };
   const approved = await clients.admin.from('rebuska_account_requests').select('requested_role').eq('email', email.toLowerCase()).eq('status', 'approved').maybeSingle();
   if (approved.error) return { response: accessResponse({ error: 'No se pudo consultar el perfil.' }, 503) };
   const workspace = new URL(request.url).searchParams.get('espacio');
@@ -28,7 +35,7 @@ async function identity(request) {
   const canOperate = base.canOperate;
   const role = preferred && canOperate && data.user.app_metadata?.rebuska_default_workspace === 'punto' ? 'operator' : base.role;
   if (workspace === 'punto' && !canOperate) return { response: accessResponse({ error: 'Tu cuenta no tiene permiso para atender en el punto REBUSKA.' }, 403) };
-  return { db: clients.admin, role, canOperate, actor: role + ':' + id, id, adminEmail: clients.adminEmail };
+  return { db: clients.admin, role, canOperate, actor: role + ':' + id, id, email, sessionId: sessionIdentifier(token), adminEmail: clients.adminEmail };
 }
 
 async function read(db) {
@@ -91,13 +98,17 @@ function output(row, user) {
 export async function GET(request) {
   const user = await identity(request);
   if (user.response) return user.response;
+  if (user.sessionId) {
+    const { error } = await user.db.from('rebuska_session_audit').upsert({
+      user_id: user.id, session_id: user.sessionId, profile: user.role, email: user.email,
+    }, { onConflict: 'user_id,session_id,profile', ignoreDuplicates: true });
+    if (error) return accessResponse({ error: 'No se pudo registrar el acceso. Inténtalo de nuevo.' }, 503);
+  }
   const { data, error } = await read(user.db);
   return error ? accessResponse({ error: 'No se pudieron cargar las operaciones.' }, 503) : output(data.data, user);
 }
 
 export async function POST(request) {
-  const user = await identity(request);
-  if (user.response) return user.response;
   if (Number(request.headers.get('content-length')) > 350000) return accessResponse({ error: 'La solicitud es demasiado grande.' }, 413);
   const raw = await request.text();
   if (raw.length > 350000) return accessResponse({ error: 'La solicitud es demasiado grande.' }, 413);
@@ -105,6 +116,48 @@ export async function POST(request) {
   try { body = JSON.parse(raw); } catch { return accessResponse({ error: 'Solicitud inválida.' }, 400); }
   if (typeof body?.action !== 'string' || !body.fields || typeof body.fields !== 'object' || Array.isArray(body.fields)) {
     return accessResponse({ error: 'Solicitud inválida.' }, 400);
+  }
+
+  const user = await identity(request, { allowSuspended: body.action === 'signOutAudit' });
+  if (user.response) return user.response;
+
+  if (body.action === 'signOutAudit') {
+    if (!user.sessionId) return accessResponse({ ok: true });
+    const { error } = await user.db.from('rebuska_session_audit').update({ signed_out_at: new Date().toISOString() })
+      .eq('user_id', user.id).eq('session_id', user.sessionId).is('signed_out_at', null);
+    return error ? accessResponse({ error: 'No se pudo registrar el cierre.' }, 503) : accessResponse({ ok: true });
+  }
+
+  if (['accessLookup', 'accessSet', 'accessAudit', 'accessRevokeOperator'].includes(body.action)) {
+    if (user.role !== 'admin') return accessResponse({ error: 'Acceso exclusivo de administración.' }, 403);
+    if (body.action === 'accessAudit') {
+      const profile = body.fields.profile;
+      let query = user.db.from('rebuska_session_audit').select('email,profile,entered_at,signed_out_at')
+        .order('entered_at', { ascending: false }).limit(80);
+      if (profile) {
+        if (![...roles, 'admin'].includes(profile)) return accessResponse({ error: 'Perfil inválido.' }, 422);
+        query = query.eq('profile', profile);
+      }
+      const { data, error } = await query;
+      return error ? accessResponse({ error: 'No se pudo consultar la auditoría.' }, 503) : accessResponse({ events: data });
+    }
+    const email = typeof body.fields.email === 'string' ? body.fields.email.trim().toLowerCase() : '';
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email === user.adminEmail) {
+      return accessResponse({ error: 'Indica el correo válido de una cuenta distinta de la de administración.' }, 422);
+    }
+    if (body.action === 'accessSet' && typeof body.fields.suspended !== 'boolean') {
+      return accessResponse({ error: 'Elige suspender o reactivar el acceso.' }, 422);
+    }
+    if (body.action === 'accessRevokeOperator') {
+      const result = await user.db.rpc('rebuska_set_operator', { account_email: email, allow_operator: false });
+      if (result.error || !result.data) return accessResponse({ error: 'No se pudo retirar el permiso de operador.' }, 422);
+    }
+    const { data, error } = await user.db.rpc('rebuska_manage_access', {
+      account_email: email, suspend_access: body.action === 'accessSet' ? body.fields.suspended : null,
+    });
+    if (error) return accessResponse({ error: 'No se pudo gestionar el acceso.' }, 503);
+    if (!data) return accessResponse({ error: 'No se encontró una cuenta confirmada con ese correo.' }, 404);
+    return accessResponse({ account: data });
   }
 
   if (body.action === 'communityDraft') {

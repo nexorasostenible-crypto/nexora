@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bell, ChevronDown, LocateFixed, Search, MapPin, Package, CreditCard, ChartNoAxesColumnIncreasing, UserRound } from 'lucide-react';
+import AccessAudit from './rebuska-access-audit';
 import AccountAdmin from './rebuska-account-admin';
 import RebuskaCarousel from './rebuska-carousel';
 import MarketPreview from './rebuska-market-preview';
@@ -401,6 +402,19 @@ export default function RebuskaPlatform() {
       return false;
     }
   }
+  async function signOut() {
+    try {
+      await fetch('/api/rebuska?espacio=cuenta', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ action: 'signOutAudit', fields: {} }), signal: AbortSignal.timeout(3500),
+      });
+    } catch {
+      // Un fallo de auditoría no impide cerrar la sesión.
+    } finally {
+      await getSupabase()?.auth.signOut();
+    }
+  }
+
   function go(destination) {
     setSharedId('');
     setOpenPublication(false);
@@ -472,7 +486,7 @@ export default function RebuskaPlatform() {
               setSelectedArea(exitPoint ? null : 'points');
               setPointWorkspace(!exitPoint);
             }}>{(pointWorkspace ?? operator) ? 'Volver a mi cuenta' : 'Atender en el punto REBUSKA'}</button>}
-            {session ? <button className="rb-secondary" onClick={() => getSupabase()?.auth.signOut()}>Cerrar sesión de REBUSKA</button> : <a href="/cuenta">Iniciar sesión o solicitar cuenta</a>}
+            {session ? <button className="rb-secondary" onClick={signOut}>Cerrar sesión de REBUSKA</button> : <a href="/cuenta">Iniciar sesión o solicitar cuenta</a>}
           </div></details>
         </div>
       </div>
@@ -580,7 +594,7 @@ export default function RebuskaPlatform() {
           onReport={() => openWorkspaceAction('report')} onRead={() => mutate('read')}
           onFocus={report => { go('Mapa de recuperación'); setMapReport(report); }} />}
 
-        {profile === 'admin' && area === 'accounts' && <AccountAdmin token={session.access_token} />}
+        {profile === 'admin' && area === 'accounts' && <><AccountAdmin token={session.access_token} /><AccessAudit token={session.access_token} /></>}
         {profile === 'admin' && area === 'accounts' && <details className="rb-details"><summary>Cambiar el perfil de una cuenta activa</summary>
           <p>Usa esta opción cuando la persona ya haya activado y confirmado su cuenta. Para un acceso nuevo, revisa primero <strong>Solicitudes de cuenta</strong>.</p>
           <Form action="assignRole" mutate={mutate} label="Guardar perfil">

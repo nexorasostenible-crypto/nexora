@@ -680,3 +680,8 @@
 @media (max-width: 730px) {
   .rb-app .rb-card-issuer { grid-template-columns: minmax(0,1fr); }
 }
+
+.rb-audit-table { max-width: 100%; overflow-x: auto; }
+.rb-audit-table table { width: 100%; min-width: 550px; border-collapse: collapse; }
+.rb-audit-table :is(th,td) { padding: 9px 11px; border-bottom: 1px solid var(--rb-border); text-align: left; }
+.rb-audit-table th { background: var(--rb-pale); }
