@@ -363,8 +363,8 @@ export default function RebuskaPlatform() {
     return () => controller.abort();
   }, [session?.access_token]);
 
-  async function mutate(action, fields) {
-    if (!ready) return false;
+  async function mutate(action, fields, { localFeedback = false } = {}) {
+    if (!ready) return localFeedback ? { ok: false, error: 'Vuelve a iniciar sesión para continuar.' } : false;
     try {
       const response = await fetch('/api/rebuska', {
         method: 'POST',
@@ -374,9 +374,11 @@ export default function RebuskaPlatform() {
       const result = await response.json();
       if (!response.ok) throw Error(result.error);
       setState(result.state);
+      if (localFeedback) return { ok: true };
       setFeedback(action === 'read' ? null : { error: false, text: 'Operación guardada.' });
       return result.state;
     } catch (error) {
+      if (localFeedback) return { ok: false, error: error.message };
       setFeedback({ error: true, text: error.message });
       return false;
     }

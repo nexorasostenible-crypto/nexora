@@ -4,20 +4,30 @@ import { useState } from 'react';
 import { Handshake, MapPin, Plus, Sparkles } from 'lucide-react';
 import CommunityExampleCards from './rebuska-community-examples';
 import ListingDetail, { listingTerms } from './rebuska-listing-detail';
+import ListingQuestions from './rebuska-listing-questions';
 import PhotoField from './rebuska-photo-field';
 import { canTakeCommunity, communityKinds, plastics, roles } from '../lib/rebuska-operations.mjs';
 
 const labels = { open: 'Disponible', coordinating: 'En coordinación', completed: 'Entrega o apoyo confirmado', closed: 'Cerrada' };
 const filters = [['open', 'Explorar solicitudes'], ['own', 'Mis publicaciones'], ['joined', 'Mis coordinaciones'], ['allies', 'Aliados']];
 
-function CommunityPost({ post, profile, mutate }) {
+function CommunityPost({ post, profile, mutate, onCoordinate }) {
+  const [message, setMessage] = useState('');
   const [responding, setResponding] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function send(action, fields = {}) {
     setBusy(true);
     try {
-      if (await mutate(action, { postId: post.id, ...fields })) setResponding(false);
+      const result = await mutate(action, { postId: post.id, ...fields }, { localFeedback: true });
+      if (!result.ok) {
+        setMessage(result.error);
+        return false;
+      }
+      setMessage(action === 'communityAsk' ? 'Pregunta enviada.' : action === 'communityAnswer' ? 'Respuesta publicada.' : '');
+      setResponding(false);
+      if (action === 'communityTake') onCoordinate();
+      return true;
     } finally {
       setBusy(false);
     }
@@ -27,12 +37,16 @@ function CommunityPost({ post, profile, mutate }) {
   return <article className="rb-card rb-community-post">
     <div className="rb-between"><small>{communityKinds[post.kind].title}</small><span className="rb-tag">{labels[post.status]}</span></div>
     <p className="rb-community-zone"><MapPin size={16} aria-hidden="true" /> {location}</p>
-    <strong>{listingTerms(post.kind)}</strong>
-    <ListingDetail title={post.title} photo={post.photo} alt={post.title} kind={post.kind} details={location} onClose={() => setResponding(false)}>
+    <strong>{listingTerms(post.kind, post.budgetCop)}</strong>
+    <ListingDetail title={post.title} photo={post.photo} alt={post.title} kind={post.kind} details={location} budgetCop={post.budgetCop} onClose={() => setResponding(false)}>
     <p>{post.description}</p>
+    {!post.own && !post.joined && <p>El punto exacto de encuentro se comparte al iniciar la coordinación.</p>}
+    {message && <p role="status">{message}</p>}
+    <ListingQuestions questions={post.questions ?? []} own={post.own} open={post.status === 'open' || (post.own && post.status === 'coordinating')} send={send} busy={busy} />
     {(post.own || post.joined) && <div className="rb-community-coordination">
       <strong>Coordinación privada</strong>
       <p>{post.meeting}</p>
+      {post.proposalKg != null && <p>Aporte propuesto: {post.proposalKg} kg</p>}
       {post.reply && <p><strong>{roles[post.responderRole]}</strong> · {post.reply}</p>}
     </div>}
     {post.own && ['open', 'coordinating'].includes(post.status) && <button className="rb-secondary" disabled={busy} onClick={() => send('communityClose')}>{post.status === 'open' ? 'Cerrar publicación' : 'Confirmar entrega o apoyo'}</button>}
@@ -40,12 +54,14 @@ function CommunityPost({ post, profile, mutate }) {
     {post.joined && post.status === 'coordinating' && <button className="rb-secondary" disabled={busy} onClick={() => send('communityRelease')}>Liberar coordinación</button>}
     {post.status === 'open' && !post.own && canTakeCommunity(profile, post.kind) && (
       responding
-        ? <form className="rb-form" onSubmit={event => {
+        ? <form className="rb-form" onSubmit={async event => {
           event.preventDefault();
-          send('communityTake', Object.fromEntries(new FormData(event.currentTarget)));
+          const form = event.currentTarget;
+          if (await send('communityTake', Object.fromEntries(new FormData(form)))) form.closest('dialog')?.close();
         }}>
+          {post.kind === 'need' && <label>¿Cuántos kg puedes aportar?<input name="proposalKg" type="number" min="0.01" max={post.kg} step="0.01" required /></label>}
           <label>Propón un horario o un lugar público de encuentro<textarea name="reply" required maxLength={600} /></label>
-          <div className="rb-actions"><button className="rb-primary" disabled={busy}>Enviar y reservar</button><button type="button" className="rb-secondary" disabled={busy} onClick={() => setResponding(false)}>Cancelar</button></div>
+          <div className="rb-actions"><button className="rb-primary" disabled={busy}>Enviar propuesta</button><button type="button" className="rb-secondary" disabled={busy} onClick={() => setResponding(false)}>Cancelar</button></div>
         </form>
         : <button className="rb-primary" onClick={() => setResponding(true)}>{communityKinds[post.kind].action}</button>
     )}
@@ -55,6 +71,7 @@ function CommunityPost({ post, profile, mutate }) {
 
 export default function Community({ posts, profile, mutate, onReport, token, initialPublishing = false }) {
   const [filter, setFilter] = useState('open');
+  const [coordinationNotice, setCoordinationNotice] = useState('');
   const [sampleTaken, setSampleTaken] = useState(false);
   const [publishing, setPublishing] = useState(initialPublishing);
   const [kind, setKind] = useState('need');
@@ -142,6 +159,7 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
         <label>Tipo de plástico<select name="material">{plastics.map(value => <option key={value}>{value}</option>)}</select></label>
         <label>Cantidad aproximada (kg)<input name="kg" required type="number" min="0.01" step="0.01" /></label>
       </div>}
+      {kind !== 'offer' && <label>Presupuesto total en COP (opcional)<input name="budgetCop" type="number" min="0" max="100000000" step="1" placeholder="Escribe 0 si buscas una donación o un apoyo voluntario" /></label>}
       <PhotoField allowCapture description="Elegir foto (opcional)" onPhoto={setPhoto} onPending={setPhotoPending} />
       <label>Instrucciones privadas de coordinación<textarea name="meeting" required maxLength={600} placeholder="Indica un horario y un punto público seguro. Se comparte con quien coordine contigo." /></label>
       <button className="rb-primary" disabled={busy || drafting || photoPending}>Publicar</button>
@@ -149,6 +167,7 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
     <div className="rb-actions" role="group" aria-label="Filtrar solicitudes comunitarias">
       {filters.filter(([key]) => key !== 'own' || profile === 'citizen').map(([key, label]) => <button type="button" className="rb-secondary" aria-pressed={filter === key} key={key} onClick={() => setFilter(key)}>{label}</button>)}
     </div>
+    {filter === 'joined' && coordinationNotice && <p className="rb-success" role="status">{coordinationNotice}</p>}
     {filter === 'allies' ? <div className="rb-grid">
       <article className="rb-card">
         <small>Posible aliado · Reciclaje</small><h3>Asociación de Recicladores JIMSAR</h3>
@@ -166,9 +185,9 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
         <a href="https://www.pacaribe.com/gestion-social/" target="_blank" rel="noreferrer">Consultar gestión social</a>
       </article>
     </div> : shown.length
-      ? <div className="rb-grid">{shown.map(post => <CommunityPost key={post.id} post={post} profile={profile} mutate={mutate} />)}</div>
+      ? <div className="rb-grid">{shown.map(post => <CommunityPost key={post.id} post={post} profile={profile} mutate={mutate} onCoordinate={() => { setCoordinationNotice('Propuesta enviada. Revisa aquí el punto de encuentro y tu mensaje.'); setFilter('joined'); }} />)}</div>
       : (profile === 'citizen' && !publishing)
-        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards view={filter} taken={sampleTaken} onAccept={() => { setSampleTaken(true); setFilter('joined'); }} /></div>
+        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards view={filter} taken={sampleTaken} onAccept={kg => { setSampleTaken(kg); setCoordinationNotice('Propuesta de prueba registrada. Aquí puedes consultar el siguiente paso.'); setFilter('joined'); }} /></div>
         : <p className="rb-empty">{empty[filter]}</p>}
   </section>;
 }

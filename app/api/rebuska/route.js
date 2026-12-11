@@ -36,10 +36,15 @@ function visible(state, { actor, role }) {
   const reportActor = (value) => mine.has(value) || admin ? value : null;
   const community = (state.community ?? [])
     .filter(post => admin || post.status === 'open' || post.owner === actor || post.responder === actor)
-    .map(({ owner, responder, meeting, reply, ...post }) => {
+    .map(({ owner, responder, meeting, reply, proposalKg, questions = [], ...post }) => {
       const own = owner === actor;
       const joined = responder === actor;
-      return { ...post, own, joined, ...((own || joined) ? { meeting, reply } : {}) };
+      return {
+        ...post, own, joined,
+        questions: questions.filter(question => question.answer || own || question.actor === actor)
+          .map(({ actor: author, ...question }) => ({ ...question, mine: author === actor })),
+        ...((own || joined) ? { meeting, reply, proposalKg } : {}),
+      };
     });
   if (role === 'citizen') return {
     community,

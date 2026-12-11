@@ -4,17 +4,16 @@ import { useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { communityKinds } from '../lib/rebuska-operations.mjs';
 
-const terms = {
-  offer: 'Donación gratuita',
-  need: 'Solicitud sin precio publicado',
-  support: 'Costo por acordar',
-};
+const currency = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 
-export function listingTerms(kind) {
-  return terms[kind];
+export function listingTerms(kind, budgetCop) {
+  if (kind === 'offer') return 'Gratis · Donación';
+  if (budgetCop === 0) return kind === 'need' ? 'Solicitud de donación · $0 COP' : 'Apoyo voluntario · $0 COP';
+  if (budgetCop != null) return 'Presupuesto total · ' + currency.format(budgetCop) + ' COP';
+  return kind === 'need' ? 'Presupuesto sin informar' : 'El precio del traslado se cotiza antes de confirmar';
 }
 
-export default function ListingDetail({ title, photo, alt, kind, details, children, onClose }) {
+export default function ListingDetail({ title, photo, alt, kind, details, budgetCop, children, onClose }) {
   const dialog = useRef(null);
   const id = useId();
   const open = () => dialog.current?.showModal();
@@ -32,8 +31,10 @@ export default function ListingDetail({ title, photo, alt, kind, details, childr
       </header>
       {photo && <img src={photo} alt={alt} />}
       <h2 id={id}>{title}</h2>
-      <p>{details}</p>
-      <strong>{terms[kind]}</strong>
+      <div className="rb-listing-facts">
+        <div><small>Ubicación y material</small><p>{details}</p></div>
+        <div><small>Costo o presupuesto</small><p>{listingTerms(kind, budgetCop)}</p></div>
+      </div>
       {children}
     </dialog>
   </>;

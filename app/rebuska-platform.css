@@ -571,3 +571,10 @@
 .rb-listing-dialog::backdrop { background: #112c24a6; }
 .rb-listing-dialog img { width: 100%; max-height: 46vh; object-fit: contain; background: #eef5f0; border-radius: 9px; }
 .rb-app .rb-listing-photo { grid-row: 1; display: block; width: 100%; padding: 0; border: 0; border-radius: 9px; background: transparent; }
+
+.rb-listing-facts, .rb-listing-questions { display: grid; gap: 10px; }
+.rb-listing-facts { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.rb-listing-facts > div { background: #edf5ef; padding: 10px 12px; border-radius: 8px; }
+.rb-listing-questions { border-top: 1px solid var(--rb-border); padding-top: 12px; }
+.rb-listing-questions summary { cursor: pointer; font-weight: 650; }
+.rb-listing-dialog { overflow: auto; }
