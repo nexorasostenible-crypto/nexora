@@ -244,3 +244,30 @@
   .rb-header-inner .rb-brand { min-width: 0; width: 100%; max-width: 155px; }
   .rb-header-inner .rb-brand img { max-width: 100%; }
 }
+
+@media (min-width: 1240px) {
+  .rb-header-inner,
+  .rb-app .rb-nav,
+  .rb-app .rb-main,
+  .rb-site-footer .rb-footer {
+    width: 100%;
+    max-width: 1800px;
+    padding-inline: clamp(30px, 3.1vw, 58px);
+  }
+  .rb-app .rb-main:has(> .rb-banner-editorial) {
+    max-width: none;
+    padding-inline: clamp(30px, 3.1vw, 68px);
+  }
+  .rb-app .rb-main > .rb-banner-editorial {
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+    column-gap: clamp(32px, 4vw, 76px);
+    padding: clamp(28px, 3.6vw, 68px);
+  }
+  .rb-banner-editorial .rb-carousel-images { height: clamp(390px, 27vw, 550px); }
+  .rb-banner-editorial .rb-banner-copy { justify-items: start; }
+  .rb-banner-editorial .rb-banner-copy h1 { max-width: 16ch; }
+  .rb-points-guide { gap: clamp(32px, 5vw, 90px); grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr); }
+  .rb-points-preview .rb-benefits-card { max-width: 600px; }
+  .rb-points-guide-copy { max-width: 68ch; }
+  .rb-path p { max-width: 52ch; }
+}
