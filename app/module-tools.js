@@ -65,7 +65,7 @@ export function ImpactDemo() {
   const [inputs, setInputs] = useState({ volume: 500, rate: 60, saving: 800 });
   const { recovered, net: gross } = project({ ...inputs, cost: 0, participants: 0 });
   return <section className="panel module-section impact-demo">
-    <h2>NEXORA Impact</h2>
+    <h2>REBUSKA Impact</h2>
     <p>Mueve los controles y mira cómo cambia el resultado antes de poner en marcha una idea.</p>
     <div className="impact-sliders">{impactInputs.map(([key, label, max, step, unit]) => <div key={key}>
       <label htmlFor={`impact-${key}`}>{label}</label>

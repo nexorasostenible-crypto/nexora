@@ -24,6 +24,23 @@ import { BottomNavigation, PortalNavigation, PortalProgress } from './portal-nav
 import AchievementBadges from './achievement-badges';
 import { ImpactDemo, ModuleHeader, ProgressOverview, ScenarioHistory, SearchTopics, StartGenerating } from './module-tools';
 
+const moduleLabels = {
+  'NEXORA Circular': 'Mercado circular',
+  'NEXORA Scan': 'REBUSKA Scan',
+  'NEXORA Business': 'REBUSKA Business',
+};
+
+const moduleIcons = {
+  'NEXORA Circular': 'market',
+  'NEXORA Scan': 'scan',
+  'Circular IA': 'ia',
+  'Escanea y ahorra': 'agua_energia',
+  'NEXORA Business': 'business',
+  Generar: 'emprende',
+  Conectar: 'conecta',
+  Monitorear: 'impacto',
+};
+
 const functions = [
   ['Buscar', Search, 'Cuéntanos qué quieres mejorar'],
   ['Generar', Layers3, 'Encuentra ideas para empezar'],
@@ -41,7 +58,7 @@ const simulationFields = [
 ];
 
 function Mark({ small = false }) {
-  return <span className={`mark ${small ? 'small' : ''}`} aria-hidden="true"><i /><i /><i /></span>;
+  return <img className={`rebuska-mark ${small ? 'small' : ''}`} src="/rebuska/icono_app.png" width={224} height={225} alt="" />;
 }
 
 export default function Home() {
@@ -275,7 +292,7 @@ export default function Home() {
     const url = URL.createObjectURL(data);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'NEXORA-respaldo.json';
+    link.download = 'REBUSKA-respaldo.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -503,17 +520,17 @@ export default function Home() {
   }
   return <div className={view === 'Inicio' ? 'shell reference-shell' : 'shell'}>
     <aside className="sidebar nexora-sidebar">
-      <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="REBUSKA, inicio"><Mark small /><span>REBUSKA</span></button>
+      <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="REBUSKA, inicio"><img src="/rebuska/logo_horizontal.png" width={1132} height={340} alt="" /></button>
       <p className="sidebar-tagline">Motor inteligente de oportunidades sostenibles</p>
       <nav aria-label="Navegación principal">{(portalId?[["",destinations]]:[["Principal",destinations.filter(([k])=>["Inicio","Mi ecosistema"].includes(k))],["Economía circular",destinations.filter(([k])=>["NEXORA Circular","NEXORA Scan","Circular IA","Trazabilidad"].includes(k))],["Herramientas",destinations.filter(([k])=>["Buscar","Generar","Conectar","Simular","Monitorear","Escanea y ahorra"].includes(k))],["Negocio",destinations.filter(([k])=>k==="NEXORA Business")]]).map(([group,items])=><div key={group} style={{display:"grid",gap:3,marginBottom:10}}>{group&&<small style={{padding:"6px 12px",color:"#cbbba9",fontSize:11,letterSpacing:".06em",textTransform:"uppercase"}}>{group}</small>}{items.map(([label, Icon]) =>
-        <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}><Icon size={19} aria-hidden="true" /><span>{label === 'Mi ecosistema' && !portalId ? 'Mis ecosistemas' : label}</span></button>
+        <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}>{moduleIcons[label] ? <img className="rebuska-nav-icon" src={`/rebuska/modulo_${moduleIcons[label]}.png`} width={108} height={94} alt="" /> : <Icon size={19} aria-hidden="true" />}<span>{label === 'Mi ecosistema' && !portalId ? 'Mis ecosistemas' : moduleLabels[label] || label}</span></button>
       )}</div>)}</nav>
       <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
     </aside>
     {!(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de REBUSKA" current={view} onSelect={go}
       items={destinations.filter(([key])=>['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key)).map(([key,Icon])=>
-        [key,Icon,key==='NEXORA Circular'?'Circular':key==='NEXORA Scan'?'Scan':key==='Escanea y ahorra'?'Escanear':key==='Mi ecosistema'?'Ecosistemas':key])}
-      more={destinations.filter(([key])=>!['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key))} />}
+        [key,Icon,key==='NEXORA Circular'?'Mercado':key==='NEXORA Scan'?'Scan':key==='Mi ecosistema'?'Ecosistemas':key])}
+      more={destinations.filter(([key])=>!['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key)).map(([key, Icon])=>[key, Icon, moduleLabels[key] || key])} />}
     {view === 'Inicio' && <ReferenceHome accessAction={accessAction} go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
       setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={signOutError || error || localError} />}
 
@@ -524,17 +541,27 @@ export default function Home() {
       {signOutError && <p className="error" role="alert">{signOutError}</p>}
       {view === 'Inicio' ? <>
         <section className="hero">
-          <div className="city" aria-hidden="true" />
           <div className="hero-inner">
-            <div className="hero-brand"><Mark /><h1>REBUSKA</h1></div>
-            <p className="tagline">Motor inteligente de oportunidades sostenibles</p>
-            <p className="intro-copy">Cuéntanos qué sobra, qué se desperdicia o qué te cuesta aprovechar.</p>
+            <img className="rebuska-hero-logo" src="/rebuska/logo_horizontal.png" width={1132} height={340} alt="REBUSKA. Lo que tienes vale." />
+            <h1>Mercado inteligente de economía circular</h1>
+            <p className="intro-copy">Explora materiales recuperados, registra lo que puedes aprovechar y conecta con aliados.</p>
             {searchForm}
           </div>
         </section>
+        <section className="rebuska-market-actions" aria-label="Acciones del mercado circular">
+          {[
+            ['NEXORA Circular', 'Explorar el mercado'],
+            ['NEXORA Scan', 'Identificar un material'],
+            ['Circular IA', 'Registrar una recolección'],
+            ['Escanea y ahorra', 'Analizar agua y energía'],
+          ].map(([key, label])=><button className="secondary" key={key} onClick={() => go(key)}>
+            <img src={`/rebuska/modulo_${moduleIcons[key]}.png`} width={108} height={94} alt="" />
+            {label}<ArrowRight size={16} aria-hidden="true" />
+          </button>)}
+        </section>
         <SearchTopics onChoose={chooseHomeTopic} />
         <section className="nx-home-paths"><article><Search size={28}/><h2>Resuelve una problemática</h2><p>Descubre una propuesta integral desde una sola búsqueda.</p><button className="primary" onClick={()=>go("Buscar")}>Explorar oportunidades <ArrowRight size={18}/></button></article><article><Network size={28}/><h2>Gestiona tu ecosistema</h2><p>Organiza proyectos, conexiones, impacto y seguimiento en tu espacio personalizado.</p><button className="secondary" onClick={()=>go("Mi ecosistema")}>Abrir Mi ecosistema <ArrowRight size={18}/></button></article></section><h2 className="nx-tools-title">Herramientas para profundizar</h2><section className="tools" aria-label="Funciones de REBUSKA">{functions.map(([label, Icon, description]) =>
-          <button className="tool-card" key={label} onClick={() => go(label)}><Icon size={29} strokeWidth={1.65} /><strong>{label}</strong><span>{description}</span></button>
+          <button className="tool-card" key={label} onClick={() => go(label)}>{moduleIcons[label] ? <img className="rebuska-tool-icon" src={`/rebuska/modulo_${moduleIcons[label]}.png`} width={108} height={94} alt="" /> : <Icon size={29} strokeWidth={1.65} />}<strong>{label}</strong><span>{description}</span></button>
         )}</section>
         <section className="impact" aria-label="Dimensiones de impacto">
           <div className="leaves" aria-hidden="true" />
@@ -559,7 +586,7 @@ export default function Home() {
               : portalId || organization ? 'Volver al portal' : 'Volver al inicio'}
           </button>}
         {view === 'Buscar' ? null : functions.some(([label]) => label === view) ? <ModuleHeader view={view} />
-          : <h1>{view === 'Acerca de' ? 'Cómo funciona' : view}</h1>}
+          : <h1>{view === 'Acerca de' ? 'Cómo funciona' : moduleLabels[view] || view}</h1>}
         {organization && !isHotelDemo && view !== 'Mi ecosistema' && <>
           <p className="mode">Espacio: {organization.organization.name}</p>
           <PortalNavigation current={view} onSelect={go} />
@@ -859,6 +886,10 @@ export default function Home() {
         {['NEXORA Circular','NEXORA Scan','Circular IA','Trazabilidad'].includes(view) && !portalId && <Circular session={session} section={({'NEXORA Circular':'overview','NEXORA Scan':'scan','Circular IA':'register','Trazabilidad':'trace'})[view]} onNavigate={go} />}
         {view === 'NEXORA Business' && !portalId && <Business organizations={organizations} session={session} />}
         {view === 'Acerca de' && <article className="panel">
+          <div className="rebuska-banners">
+            <img src="/rebuska/banner_promocional.png" width={472} height={185} alt="Transforma residuos en oportunidades" />
+            <img src="/rebuska/banner_dispositivos.png" width={496} height={185} alt="REBUSKA en computador y celular" />
+          </div>
           <h2>¿Qué es la economía circular?</h2>
           <p>Es una forma de evitar desperdicios y aprovechar durante más tiempo lo que ya tenemos. Por ejemplo, un hotel puede separar restos de comida para que un aliado los convierta en abono.</p>
           <h2>Del problema al resultado</h2>

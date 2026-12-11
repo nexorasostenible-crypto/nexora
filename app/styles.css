@@ -586,3 +586,79 @@ main{position:relative;z-index:1}
 .space-card-compact .space-card-label,.space-card-compact .space-card-location {font-size:.72rem}
 .space-card-compact-count {display:flex;align-items:center;gap:.45rem;padding:8px 12px;color:#e8d6c6;font-size:.83rem}
 .space-card-compact .space-card-action {padding:8px 12px;min-height:0;font-size:.86rem}
+
+
+:root {
+  --rebuska-emerald: #008c65;
+  --rebuska-forest: #062b22;
+  --rebuska-copper: #d8a579;
+  --rebuska-white: #fff;
+}
+
+.shell .sidebar .brand { width: 100%; padding: 0; }
+.sidebar .brand img,
+.rebuska-member-logo { display: block; width: 100%; max-width: 224px; height: auto; border-radius: 8px; }
+.shell .sidebar nav button.active { background: #075641; color: var(--rebuska-white); }
+.reference-shell > main > .hero {
+  color: var(--rebuska-white);
+  background: radial-gradient(ellipse at 92% 0%, #0c634b, var(--rebuska-forest) 65%);
+  border-color: var(--rebuska-copper);
+}
+.reference-shell > main > .hero .hero-inner {
+  width: min(100%, 820px);
+  margin: auto;
+  padding: clamp(18px, 3vw, 36px);
+}
+.reference-shell > main > .hero h1 {
+  margin: 14px 0 8px;
+  text-align: center;
+  font-size: clamp(24px, 3vw, 43px);
+  letter-spacing: -.02em;
+  color: var(--rebuska-white);
+}
+.rebuska-hero-logo { display: block; width: min(100%, 430px); height: auto; border-radius: 10px; }
+.rebuska-market-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.rebuska-market-actions button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  background: #10382d;
+  color: var(--rebuska-white);
+  border-color: #668f7f;
+}
+.rebuska-market-actions button:hover { background: #075641; }
+.rebuska-market-actions img,
+.rebuska-tool-icon { display: block; width: 42px; height: auto; border-radius: 6px; flex: none; }
+.rebuska-market-actions button svg { margin-left: auto; flex: none; }
+.rebuska-banners { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; }
+.rebuska-banners img { width: min(100%, 360px); height: auto; align-self: flex-start; border-radius: 8px; }
+
+.login-layout { background: var(--rebuska-forest); }
+.login-landscape {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 35% 42%, #0d694f, var(--rebuska-forest) 72%);
+}
+.login-landscape::after { background: none; }
+.login-landscape img { display: block; width: min(100%, 660px); height: auto; border-radius: 10px; }
+.login-content { background: var(--rebuska-forest); color: var(--rebuska-white); }
+.login-form input { background: #10382d; border-color: #648c7d; color: var(--rebuska-white); }
+.login-form input:focus-visible { outline: 2px solid var(--rebuska-copper); outline-offset: 2px; }
+.login-submit { background: var(--rebuska-copper); color: #10241d; }
+
+@media (max-width: 720px) {
+  .login-layout { grid-template-rows: auto; }
+  .login-landscape { display: none; }
+  .login-content { border: 0; padding: 24px 16px 34px; }
+  .login-logo { width: 100%; }
+}
+
+.rebuska-mark { display: inline-block; width: 56px; height: auto; border-radius: 10px; flex: none; }
+.rebuska-mark.small { width: 32px; }
+.rebuska-nav-icon { width: 22px; height: auto; border-radius: 4px; flex: none; }

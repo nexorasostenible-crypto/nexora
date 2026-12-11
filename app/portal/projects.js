@@ -319,7 +319,7 @@ function SimulationAssistant({formRef}) {
     <button type="button" className="secondary" onClick={suggest} disabled={busy || !text.trim()}><Sparkles size={17} aria-hidden="true" /> {busy ? 'Preparando sugerencia…' : 'Sugerir con IA'}</button>
     <button type="button" className="secondary" disabled={busy} onClick={()=>apply({volume:100,rate:60,price:1000,cost:20000},true)}>Cargar cifras de ejemplo</button>
     {suggestion && <div className="simulation-suggestion" role="status">
-      {suggestion.source === 'guide' && <strong>Guía de NEXORA mientras la IA está fuera de servicio</strong>}
+      {suggestion.source === 'guide' && <strong>Guía de REBUSKA mientras la IA está fuera de servicio</strong>}
       <p>{suggestion.explanation}</p>
       {hasValues && <>
         <dl>{[['volume','Material al mes','kg'],['rate','Recuperación','%'],['price','Valor por kg','COP'],['cost','Gastos al mes','COP']].map(([key,label,unit])=>

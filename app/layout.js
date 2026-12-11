@@ -1,11 +1,11 @@
 import './styles.css';
 
 export const metadata = {
-  title: 'REBUSKA | Motor de oportunidades sostenibles',
-  description: 'Transforma desafíos empresariales en oportunidades de economía circular.',
+  title: 'REBUSKA | Mercado inteligente de economía circular',
+  description: 'Encuentra materiales, aprovecha recursos y conecta con aliados. Lo que tienes vale.',
   robots: { index: false, follow: false },
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/nexora-icon', apple: '/nexora-icon' },
+  icons: { icon: '/rebuska/favicon.ico', apple: '/rebuska/app_192.png' },
   appleWebApp: { capable: true, title: 'REBUSKA', statusBarStyle: 'black' },
 };
 

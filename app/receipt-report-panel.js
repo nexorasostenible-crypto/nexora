@@ -19,7 +19,7 @@ export default function ReceiptReportPanel({ receipt, suggestions, canDownload =
       const url = URL.createObjectURL(new Blob([bytes], { type }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'NEXORA-informe-de-ahorro.' + extension;
+      link.download = 'REBUSKA-informe-de-ahorro.' + extension;
       document.body.appendChild(link);
       link.click();
       link.remove();

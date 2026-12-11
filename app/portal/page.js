@@ -41,7 +41,7 @@ export default function MemberPortal() {
   if (!portal) return <main className="access-page"><section className="panel">
     <h1>Portal de la organización</h1>
     <p>{state.loading ? 'Cargando tu espacio…' : state.error ? 'No se pudo consultar el portal. Comprueba tu sesión.' : 'Tu cuenta necesita acceso a una organización.'}</p>
-    <a className="primary" href="/acceso">Ir al acceso de NEXORA</a>
+    <a className="primary" href="/acceso">Ir al acceso de REBUSKA</a>
   </section></main>;
 
   function updateImages(images) {
@@ -70,7 +70,7 @@ export default function MemberPortal() {
   return <div className="member-portal-shell">
     <main className="workspace member-workspace">
     <header className="member-top">
-      <div className="member-brand"><span className="mark small" aria-hidden="true"><i/><i/><i/></span><strong>NEXORA</strong></div>
+      <div className="member-brand"><img className="rebuska-member-logo" src="/rebuska/logo_horizontal.png" width={1132} height={340} alt="REBUSKA. Lo que tienes vale." /></div>
       <button className="secondary" onClick={signOut}>Cerrar sesión</button>
     </header>
     <OrganizationPortal item={portal} projects={portal.projects} standalone onMetricSelect={next => {

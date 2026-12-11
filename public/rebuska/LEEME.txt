@@ -1,0 +1,4 @@
+REBUSKA — Lo que tienes vale.
+Recursos PNG rasterizados extraídos de la propuesta gráfica. No son vectores ni tienen transparencia real. Los iconos ampliados se han remuestreado. Revisar legibilidad antes de producción.
+Paleta propuesta para interfaz: #008C65, #D8A579, #FFFFFF, #DDF8EC.
+Tipografía sugerida: Montserrat y Poppins.

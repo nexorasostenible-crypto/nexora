@@ -64,15 +64,11 @@ export function CredentialFields({ organization, session, adminEmail }) {
 function AccessLayout({ children }) {
   return <main className="login-layout">
     <div className="login-landscape">
-      <p>Decisiones sostenibles. Resultados que se pueden medir.</p>
-      <svg className="login-divider" viewBox="0 0 120 800" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M118 0 C56 84 15 180 23 334 C29 491 106 620 40 800 H120 V0 Z" fill="#151211" />
-        <path d="M118 0 C56 84 15 180 23 334 C29 491 106 620 40 800" fill="none" stroke="#b97950" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
-      </svg>
+      <img src="/rebuska/banner_acceso.png" width={660} height={185} alt="REBUSKA, plataforma inteligente de economía circular" />
     </div>
     <section className="login-content">
       <div className="login-inner">
-        <img className="login-logo" src="/nexora-logo-oficial.webp" alt="NEXORA. Motor inteligente de oportunidades sostenibles" width={1378} height={308} />
+        <img className="login-logo" src="/rebuska/logo_horizontal.png" alt="REBUSKA. Lo que tienes vale." width={1132} height={340} />
         {children}
       </div>
     </section>
@@ -164,7 +160,7 @@ export default function AccessForm() {
   return <AccessLayout>
     <h1>{mode === 'login' ? 'Inicia sesión' : mode === 'recover' ? 'Recupera tu contraseña' : 'Primer acceso de administración'}</h1>
     <p className="login-intro">{mode === 'login' ? 'Usa tu correo y tu contraseña.'
-      : mode === 'recover' ? 'Escribe el correo con el que entras a NEXORA.' : 'Verifica el correo autorizado para configurar tu acceso.'}</p>
+      : mode === 'recover' ? 'Escribe el correo con el que entras a REBUSKA.' : 'Verifica el correo autorizado para configurar tu acceso.'}</p>
     <form className="login-form" onSubmit={mode === 'login' ? authenticate : sendLink}>
       <label>Correo de acceso<input type="email" required autoComplete={mode === 'login' ? 'username' : 'email'}
         value={email} onChange={event => setEmail(event.target.value)} /></label>

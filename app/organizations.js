@@ -105,7 +105,7 @@ export function OrganizationForm({ current, draft, onDraft, onSave, onCancel, al
 
   return <dialog ref={dialogRef} className="organization-dialog" aria-labelledby="organization-dialog-title" onCancel={event=>{event.preventDefault();if(!busy && !analyzing)onCancel();}}><form className="organization-form" onSubmit={submit}>
     <header className="organization-dialog-header"><h2 id="organization-dialog-title">{current ? 'Editar organización o espacio' : 'Registrar organización o espacio'}</h2><button type="button" className="secondary" aria-label="Cerrar ventana" disabled={busy || analyzing} onClick={onCancel}>×</button></header>
-    <p>Solo el nombre y el tipo son obligatorios. No necesitas NIT, matrícula mercantil ni documentos para usar NEXORA. Puedes completar los demás datos más adelante.</p>
+    <p>Solo el nombre y el tipo son obligatorios. No necesitas NIT, matrícula mercantil ni documentos para usar REBUSKA. Puedes completar los demás datos más adelante.</p>
     <div className="organization-dialog-body"><details className="organization-optional"><summary>✨ Caracterización inteligente con IA (opcional)</summary>
       <p>Adjunta documentos para sugerir datos de la ficha. Los archivos se envían al proveedor de IA para analizarlos; no se guardan en la ficha. Elimina datos personales y confidenciales antes de subirlos.</p>
       <label>Documentos de caracterización<input type="file" multiple accept=".pdf,.docx,.xlsx,.txt,.csv,.md,image/jpeg,image/png,image/webp" disabled={analyzing} onChange={event=>{setDocuments(Array.from(event.target.files || []));setAnalysis(null);}} /></label>

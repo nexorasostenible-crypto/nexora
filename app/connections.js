@@ -54,7 +54,7 @@ export default function Connections({ initiative = {}, drafts = {}, updateDraft,
   return <div className="connections">
     <section id="partner-catalog">
       <h2>Portafolio de aliados</h2>
-      <p>NEXORA busca coincidencias en un directorio inicial, con cobertura principalmente en Cartagena. Puedes consultar la fuente de cada opción y confirmar si puede ayudarte.</p>
+      <p>REBUSKA busca coincidencias en un directorio inicial, con cobertura principalmente en Cartagena. Puedes consultar la fuente de cada opción y confirmar si puede ayudarte.</p>
       <div className="fields">
         <label>Buscar en el portafolio<input value={catalogQuery} onChange={event => setCatalogQuery(event.target.value)} placeholder="Nombre o tipo de ayuda" /></label>
         <label>Ciudad o zona<input value={catalogLocation} onChange={event => setCatalogLocation(event.target.value)} placeholder="Ej. Cartagena" /></label>
