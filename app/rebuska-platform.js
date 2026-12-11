@@ -306,6 +306,7 @@ function Recovery({ state, actor, mutate, session, query, reporting, setReportin
 }
 
 const pages = ['Inicio','Mapa de recuperación','Mercado del plástico','Mis operaciones'];
+const operationalProfiles = ['recycler', 'entrepreneur', 'buyer', 'collection', 'logistics'];
 
 export default function RebuskaPlatform() {
   const [state, setState] = useState(initialOperations);
@@ -371,6 +372,8 @@ export default function RebuskaPlatform() {
           if (result.role === 'operator') {
             setView('Mis operaciones');
             setSelectedArea('points');
+          } else if (operationalProfiles.includes(result.role)) {
+            setView(current => current === 'Inicio' ? 'Mis operaciones' : current);
           }
         }
         setIdentity({ actor: result.actor, role: result.role, canOperate: result.canOperate });
@@ -450,7 +453,21 @@ export default function RebuskaPlatform() {
   const requests = state.requests.filter((request) => !query || (request.material + ' ' + request.destination + ' ' + request.quality).toLowerCase().includes(query));
   const myReports = state.reports.filter((report) => profile === 'admin' || report.actor === actor || report.assignee === actor);
   const myRequests = state.requests.filter((request) => profile === 'admin' || request.actor === actor || request.pledges.some((pledge) => pledge.actor === actor) || (profile === 'logistics' && progress(request).committed === request.kg));
+  const waitingForDelivery = myRequests.filter(request => request.status === 'open' && !expired(request.deadline) && progress(request).committed >= request.kg);
+  const deliveries = myRequests.filter(request => ['delivery', 'complete', 'partial'].includes(request.status));
+  const operational = operationalProfiles.includes(profile);
+  const panelRequests = area === 'queue' ? waitingForDelivery : area === 'receipts' ? deliveries :
+    profile === 'buyer' ? myRequests.filter(request => request.status === 'open') : myRequests;
   const myLots = state.lots.filter((lot) => profile === 'admin' || lot.actor === actor);
+  const availableKg = myLots.reduce((sum, lot) => sum + Math.max(0, lot.kg - reserved(state, lot.id)), 0);
+  const myActiveRecoveries = myReports.filter(report => ['scheduled', 'active'].includes(report.status));
+  const overview = {
+    recycler: [['Mis recuperaciones', myActiveRecoveries.length, 'recoveries'], ['Material disponible', units(availableKg), 'stock'], ['Solicitudes con aporte', myRequests.length, 'orders']],
+    entrepreneur: [['Excedentes publicados', myLots.length, 'stock'], ['Material disponible', units(availableKg), 'stock'], ['Solicitudes con aporte', myRequests.length, 'orders']],
+    collection: [['Lotes registrados', myLots.length, 'stock'], ['Material disponible', units(availableKg), 'stock'], ['Acopios con aporte', myRequests.length, 'orders']],
+    buyer: [['Solicitudes abiertas', myRequests.filter(request => request.status === 'open' && !expired(request.deadline)).length, 'orders'], ['Recepciones por verificar', deliveries.filter(request => request.status === 'delivery').length, 'receipts'], ['Kilos verificados', units(deliveries.reduce((sum, request) => sum + progress(request).verified, 0)), 'receipts']],
+    logistics: [['Acopios por programar', waitingForDelivery.length, 'queue'], ['Entregas programadas', deliveries.filter(request => request.status === 'delivery').length, 'receipts'], ['Entregas verificadas', deliveries.filter(request => request.status !== 'delivery').length, 'receipts']],
+  };
   const citizen = Boolean(session && ready && profile === 'citizen');
   const currentView = citizen && view !== 'Mapa de recuperación' ? 'Mis operaciones' : view;
   const publicHome = authResolved && (!session || ready) && currentView === 'Inicio';
@@ -611,10 +628,36 @@ export default function RebuskaPlatform() {
         </details>}
         {((area === 'points' && (operator || profile === 'admin')) || (area === 'cards' && profile === 'admin')) && <RebuskaPoints area={area} state={state} actor={profile} operatorId={identity.actor} activeCode={activeCode} setActiveCode={setActiveCode} mutate={mutate} go={go} />}
         {operator && area === 'records' && !activeMember && <section className="rb-card"><p>Selecciona la tarjeta de la persona que estás atendiendo para consultar sus operaciones.</p><button className="rb-primary" onClick={() => setSelectedArea('points')}>Abrir atención y tarjetas</button></section>}
-        {profile !== 'citizen' && area === 'records' && (!operator || activeMember) && !myReports.length && !myRequests.length && !myLots.length && <p className="rb-empty">Aún no hay operaciones registradas en este espacio.</p>}
-        {profile !== 'citizen' && area === 'records' && myReports.length > 0 && <section className="rb-section"><h2>Reportes y recuperaciones</h2><div className="rb-grid">{myReports.map((report) => <ReportCard key={report.id} report={report} actor={actor} mutate={mutate} session={session} />)}</div></section>}
-        {profile !== 'citizen' && area === 'records' && myLots.length > 0 && <section className="rb-section"><h2>Material registrado</h2><div className="rb-grid">{myLots.map((lot) => <article className="rb-card" key={lot.id}><h3>{lot.material} · {units(lot.kg)}</h3><p>{units(reserved(state, lot.id))} comprometidos o verificados.</p><small>{lot.description} · {dateLabel(lot.date)}</small></article>)}</div></section>}
-        {profile !== 'citizen' && area === 'records' && myRequests.length > 0 && <section className="rb-section"><h2>Acopios, entregas y resultados</h2><div className="rb-grid">{myRequests.map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} operator={operator} operations />)}</div></section>}
+        {operational && area === 'records' && <section className="rb-section" aria-label="Resumen del perfil">
+          <h2>Resumen de trabajo</h2>
+          <div className="rb-grid">{overview[profile].map(([label, value, tab]) =>
+            <button className="rb-card rb-role-metric" type="button" key={label} onClick={() => openOperationsArea(tab)}>
+              <strong>{value}</strong><span>{label}</span><ArrowRight size={17} aria-hidden="true" />
+            </button>)}</div>
+        </section>}
+        {!operational && profile !== 'citizen' && area === 'records' && (!operator || activeMember) && !myReports.length && !myRequests.length && !myLots.length && <p className="rb-empty">Aún no hay operaciones registradas en este espacio.</p>}
+        {(area === 'recoveries' || (!operational && profile !== 'citizen' && area === 'records' && myReports.length > 0)) &&
+          <section className="rb-section">
+            <div className="rb-between"><h2>Reportes y recuperaciones</h2>{area === 'recoveries' && <button className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Explorar el mapa</button>}</div>
+            {!myReports.length ? <p className="rb-empty">Tus reportes y recuperaciones aparecerán aquí.</p> : <div className="rb-grid">{myReports.map(report => <ReportCard key={report.id} report={report} actor={actor} mutate={mutate} session={session} />)}</div>}
+          </section>}
+        {(area === 'stock' || (!operational && profile !== 'citizen' && area === 'records' && myLots.length > 0)) &&
+          <section className="rb-section">
+            <div className="rb-between"><h2>{layout.tabs.find(([key]) => key === area)?.[1] === 'Mis excedentes' ? 'Mis excedentes' : 'Material registrado'}</h2>
+              {area === 'stock' && <button className="rb-primary" onClick={() => openWorkspaceAction('publish')}>{profile === 'collection' ? 'Registrar lote' : 'Publicar material'}</button>}</div>
+            {!myLots.length ? <p className="rb-empty">Todavía no hay lotes registrados en este perfil.</p> : <div className="rb-grid">{myLots.map(lot => <article className="rb-card" key={lot.id}>
+              {lot.photo && <img className="rb-card-photo" src={lot.photo} alt={'Lote de ' + lot.material} />}
+              <h3>{lot.material} · {units(lot.kg)}</h3><p>{units(Math.max(0, lot.kg - reserved(state, lot.id)))} disponibles</p>
+              <small>{lot.operation} · {lot.description} · {dateLabel(lot.date)}</small>{lot.pickup && <p>Recogida: {lot.pickup}</p>}
+            </article>)}</div>}
+          </section>}
+        {(['orders', 'queue', 'receipts'].includes(area) || (!operational && profile !== 'citizen' && area === 'records' && myRequests.length > 0)) &&
+          <section className="rb-section">
+            <div className="rb-between"><h2>{operational ? layout.tabs.find(([key]) => key === area)?.[1] : 'Acopios, entregas y resultados'}</h2>
+              {area === 'orders' && <button className="rb-secondary" onClick={() => openWorkspaceAction(profile === 'buyer' ? 'request' : 'market')}>{profile === 'buyer' ? 'Publicar solicitud' : 'Ver solicitudes disponibles'}</button>}</div>
+            {!panelRequests.length ? <p className="rb-empty">{area === 'queue' ? 'Los acopios que completen la cantidad solicitada aparecerán aquí para programar su entrega.' : area === 'receipts' ? 'Las entregas programadas y verificadas aparecerán aquí.' : 'Aún no hay solicitudes o aportes en esta sección.'}</p> :
+              <div className="rb-grid">{panelRequests.map(request => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} operator={operator} operations />)}</div>}
+          </section>}
       </>}
     </main>
     {citizen && <p className="rb-photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Boats_in_La_Boquilla.jpg">Fotografía de Bernard Gagnon</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · Reencuadrada</p>}

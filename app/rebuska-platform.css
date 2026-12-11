@@ -685,3 +685,7 @@
 .rb-audit-table table { width: 100%; min-width: 550px; border-collapse: collapse; }
 .rb-audit-table :is(th,td) { padding: 9px 11px; border-bottom: 1px solid var(--rb-border); text-align: left; }
 .rb-audit-table th { background: var(--rb-pale); }
+
+.rb-app .rb-role-metric { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; color: var(--rb-ink); text-align: left; }
+.rb-role-metric strong { grid-column: 1 / -1; font-size: clamp(1.35rem, 3vw, 2rem); color: var(--rb-green); }
+.rb-app .rb-role-metric:hover { border-color: #92b6a5; background: var(--rb-pale); }
