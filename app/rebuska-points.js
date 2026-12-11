@@ -33,7 +33,7 @@ export function printPointDocument(title, rows, image) {
     card.append(qr);
   }
   const footer = doc.createElement('p');
-  footer.textContent = 'REBUSKA Puntos · Demostración del hackatón';
+  footer.textContent = 'REBUSKA Puntos';
   card.append(footer);
   const print = doc.createElement('button');
   print.textContent = 'Imprimir';
@@ -72,27 +72,27 @@ function PrintCard({ member }) {
 }
 
 function CatalogAdmin({ rewards, mutate }) {
-  return <details className="rb-details"><summary>Patrocinadores, presupuesto e inventario de prueba</summary>
+  return <details className="rb-details"><summary>Catálogo, patrocinadores e inventario</summary>
     <PointForm label="Agregar recompensa" onSubmit={fields => mutate('pointCatalog', fields)}>
       <div className="rb-fields">
         <label>Recompensa<input name="name" required maxLength={120} /></label>
-        <label>Patrocinador de prueba<input name="sponsor" required maxLength={120} /></label>
+        <label>Patrocinador<input name="sponsor" required maxLength={120} /></label>
         <label>Precio en puntos<input name="cost" type="number" min="1" required /></label>
-        <label>Costo unitario simulado (COP)<input name="unitCost" type="number" min="1" required /></label>
+        <label>Costo unitario (COP)<input name="unitCost" type="number" min="1" required /></label>
         <label>Unidades disponibles<input name="stock" type="number" min="0" required /></label>
-        <label>Presupuesto disponible de prueba (COP)<input name="budget" type="number" min="0" required /></label>
+        <label>Presupuesto disponible (COP)<input name="budget" type="number" min="0" required /></label>
       </div>
     </PointForm>
     {rewards.map(reward => <details className="rb-details" key={reward.id}><summary>{reward.name} · {reward.sponsor}</summary>
       <PointForm label="Actualizar disponibilidad" onSubmit={fields => mutate('pointBudget', { ...fields, rewardId: reward.id })}>
         <label>Unidades disponibles<input name="stock" type="number" min="0" required defaultValue={reward.stock} /></label>
-        <label>Presupuesto disponible de prueba (COP)<input name="budget" type="number" min="0" required defaultValue={reward.budget} /></label>
+        <label>Presupuesto disponible (COP)<input name="budget" type="number" min="0" required defaultValue={reward.budget} /></label>
       </PointForm>
     </details>)}
   </details>;
 }
 
-export default function RebuskaPoints({ state, actor, activeCode, setActiveCode, mutate, go }) {
+export default function RebuskaPoints({ state, actor, operatorId, activeCode, setActiveCode, mutate, go }) {
   const data = pointsData(state);
   const member = memberByCode(state, activeCode);
   const [lookup, setLookup] = useState('');
@@ -104,10 +104,10 @@ export default function RebuskaPoints({ state, actor, activeCode, setActiveCode,
   const entries = data.ledger.filter(entry => entry.code === member?.code);
   const [receipt, setReceipt] = useState(null);
   return <section className="rb-section" aria-label="REBUSKA Puntos">
-    <div><h2>REBUSKA Puntos</h2><p>Atención presencial y recompensas de demostración. Los puntos son adicionales al pago por el plástico.</p></div>
+    <div><h2>REBUSKA Puntos</h2><p>Atención presencial y recompensas patrocinadas. Los puntos son adicionales al pago por el plástico.</p></div>
     {actor === 'admin' && <>
       <CatalogAdmin rewards={data.rewards} mutate={mutate} />
-      <p>{data.members.length} tarjetas emitidas · {data.ledger.filter(entry => entry.points > 0).reduce((sum, entry) => sum + entry.points, 0)} puntos acreditados · {data.ledger.filter(entry => entry.points < 0).length} canjes simulados.</p>
+      <p>{data.members.length} tarjetas emitidas · {data.ledger.filter(entry => entry.points > 0).reduce((sum, entry) => sum + entry.points, 0)} puntos acreditados · {data.ledger.filter(entry => entry.points < 0).length} canjes registrados.</p>
     </>}
     {operator && <>
       <div className="rb-actions">
@@ -122,7 +122,7 @@ export default function RebuskaPoints({ state, actor, activeCode, setActiveCode,
           if (result) { setActiveCode(pointsData(result).members.at(-1).code); setReceipt(null); }
           return result;
         }}>
-          <p>Usa un nombre de demostración. En la operación presencial bastará el nombre y el consentimiento. La tarjeta solo contiene un identificador y el nombre impreso.</p>
+          <p>Usa un nombre patrocinadas. En la operación presencial bastará el nombre y el consentimiento. La tarjeta solo contiene un identificador y el nombre impreso.</p>
           <label>Nombre para la tarjeta<input name="name" required minLength={2} maxLength={120} /></label>
           <label className="rb-consent"><input type="checkbox" name="consent" required /> La persona autorizó el registro presencial para gestionar su tarjeta, los puntos y los canjes.</label>
         </PointForm>
@@ -130,7 +130,7 @@ export default function RebuskaPoints({ state, actor, activeCode, setActiveCode,
       <form className="rb-form rb-card" onSubmit={event => {
         event.preventDefault();
         const found = memberByCode(state, lookup);
-        if (found?.operator !== actor) { setError('Tarjeta inexistente o fuera de este punto de atención.'); setActiveCode(''); return; }
+        if (found?.operator !== operatorId) { setError('Tarjeta inexistente o fuera de este punto de atención.'); setActiveCode(''); return; }
         setError(''); setActiveCode(found.code); setReceipt(null);
       }}>
         <label>Escanear QR con lector o digitar código<input value={lookup} onChange={event => setLookup(event.target.value)} placeholder="RB-XXXXXXXXXXXX" required autoComplete="off" /></label>
@@ -149,9 +149,9 @@ export default function RebuskaPoints({ state, actor, activeCode, setActiveCode,
             <label>Referencia única de la jornada<input name="reference" required maxLength={120} /></label>
           </PointForm>
         </details>
-        <div className="rb-grid">{data.rewards.map(reward => <article className="rb-card" key={reward.id}>
+        <div className="rb-grid">{!data.rewards.length && <p>Aún no hay recompensas financiadas disponibles.</p>}{data.rewards.map(reward => <article className="rb-card" key={reward.id}>
           <h3>{reward.name}</h3><p>{reward.cost} puntos · {reward.sponsor}</p>
-          <small>{canRedeem(reward) ? reward.stock + ' unidades simuladas' : 'Sin disponibilidad simulada'}</small>
+          <small>{canRedeem(reward) ? reward.stock + ' unidades disponibles' : 'Sin disponibilidad'}</small>
           {canRedeem(reward) && balance >= reward.cost ? <details className="rb-details"><summary>Preparar canje</summary>
             <Redemption reward={reward} member={member} mutate={mutate} onReceipt={setReceipt} />
           </details> : balance < reward.cost && <small>Faltan {reward.cost - balance} puntos.</small>}
@@ -171,13 +171,13 @@ export default function RebuskaPoints({ state, actor, activeCode, setActiveCode,
 function Redemption({ reward, member, mutate, onReceipt }) {
   const [reference, setReference] = useState('');
   useEffect(() => { setReference(crypto.randomUUID()); }, []);
-  return <PointForm label="Registrar canje simulado" onSubmit={async fields => {
+  return <PointForm label="Registrar canje" onSubmit={async fields => {
     if (!reference) return false;
     const result = await mutate('pointRedeem', { ...fields, rewardId: reward.id, code: member.code, reference });
     if (result) { onReceipt(pointsData(result).ledger.find(entry => entry.reference === reference)); setReference(crypto.randomUUID()); }
     return result;
   }}>
-    <label className="rb-consent"><input type="checkbox" name="confirm" required /> La persona presentó la tarjeta y autorizó este canje de prueba.</label>
+    <label className="rb-consent"><input type="checkbox" name="confirm" required /> La persona presentó la tarjeta y autorizó este canje.</label>
   </PointForm>;
 }
 

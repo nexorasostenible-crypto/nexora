@@ -8,6 +8,7 @@
     "start": "next start -H 127.0.0.1"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "5.2.8",
     "@supabase/supabase-js": "^2.120.0",
     "@tesseract.js-data/spa": "1.0.0",
     "fflate": "^0.8.2",

@@ -78,3 +78,31 @@
 .rb-point-card code { overflow-wrap: anywhere; }
 .rb-app .rb-consent { display: flex; align-items: start; gap: 8px; }
 .rb-app .rb-consent input { width: 18px; min-height: 18px; flex: none; margin-top: 2px; }
+
+.rb-app, .login-layout {
+  font-family: 'Manrope Variable', system-ui, sans-serif;
+  font-weight: 520;
+}
+.rb-app h1, .login-inner h1 { font-weight: 820; letter-spacing: -.045em; }
+.rb-app h2 { font-weight: 800; letter-spacing: -.025em; }
+.rb-app h3 { font-weight: 760; letter-spacing: -.015em; }
+.rb-app .rb-primary, .rb-app .rb-secondary, .login-submit {
+  border-radius: 10px;
+  font-weight: 800;
+  letter-spacing: -.014em;
+  text-decoration: none;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.rb-app .rb-primary, .login-submit {
+  background: #075d49;
+  border: 1px solid #075d49;
+  color: #fff;
+  box-shadow: 0 2px 0 #043d31;
+}
+.rb-app .rb-primary:hover, .login-submit:hover { background: #087158; border-color: #087158; }
+.rb-app .rb-secondary { color: #075d49; border-color: #a9c7b8; }
+.rb-app .rb-secondary:hover { background: #e9f4ee; border-color: #247b61; }
+.rb-app .rb-nav button[aria-current=page] { box-shadow: inset 0 -2px #b77d57; }
+.rb-app .rb-search button { font-weight: 800; }
+.rb-app .rb-access { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border: 1px solid #d5e4dc; padding: 12px 15px; border-radius: 10px; background: #fff; }
+.rb-app .rb-access > p { color: #425d51; }

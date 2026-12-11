@@ -6,10 +6,9 @@ import LegalNotice from './legal-notice';
 import RebuskaPoints, { printPointDocument } from './rebuska-points';
 import { memberByCode } from '../lib/rebuska-points.mjs';
 import { getSupabase } from '../lib/supabase';
-import { actorName, distanceKm, expired, impact, initialOperations, isCollector, net, plastics, progress, reserved, roles, statuses, transact } from '../lib/rebuska-operations.mjs';
+import { actorName, distanceKm, expired, impact, initialOperations, isCollector, net, plastics, progress, reserved, roles, statuses } from '../lib/rebuska-operations.mjs';
 import './rebuska-platform.css';
 
-const storageKey = 'rebuska-hackathon-v1';
 const cartagena = { lat: 10.4005, lng: -75.5105 };
 const format = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
 const currency = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
@@ -17,7 +16,6 @@ const units = (n) => format.format(n) + ' kg';
 const money = (n) => currency.format(n);
 const localDate = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
 const dateLabel = (value) => value.slice(0, 10);
-const read = () => JSON.parse(localStorage.getItem(storageKey) ?? JSON.stringify(initialOperations));
 
 function PlasticSelect({ optional = false, value, name = 'material' }) {
   return <select name={name} required={!optional} defaultValue={value || ''}>
@@ -172,12 +170,12 @@ function RequestForm({ mutate, onDone }) {
   </section>;
 }
 
-function RequestCard({ request, state, actor, mutate, operator = false, operations = false }) {
+function RequestCard({ request, state, actor, role, mutate, operator = false, operations = false }) {
   const amounts = progress(request);
   const matching = state.lots.filter((lot) => lot.actor === actor && lot.material === request.material && lot.operation === request.operation && lot.price <= request.price && reserved(state, lot.id) < lot.kg);
-  const participants = [...new Set(request.pledges.map((pledge) => pledge.actor))];
+  const participantCount = request.participants ?? new Set(request.pledges.map((pledge) => pledge.actor)).size;
   const buyer = request.actor === actor;
-  const canCoordinate = buyer || actor === 'logistics';
+  const canCoordinate = buyer || role === 'logistics';
   const labels = { open: 'Recibiendo aportes', delivery: 'Entrega programada', complete: 'Solicitud completada', partial: 'Entrega parcial verificada' };
   return <article className="rb-card">
     <div className="rb-between"><h3>{request.material} · {units(request.kg)}</h3><span className="rb-tag">{labels[request.status]}</span></div>
@@ -186,7 +184,7 @@ function RequestCard({ request, state, actor, mutate, operator = false, operatio
     <p>Calidad: {request.quality}. Limpieza: {request.cleaning}.</p>
     <label>Avance del acopio <progress max={request.kg} value={amounts.committed} /></label>
     <p>{units(amounts.committed)} comprometidos · {units(amounts.verified)} verificados · {units(Math.max(0, request.kg - amounts.committed))} por comprometer.</p>
-    {participants.length > 0 && <small>Participantes: {participants.length}.</small>}
+    {participantCount > 0 && <small>Participantes: {participantCount}.</small>}
     {isCollector(actor) && request.status === 'open' && !expired(request.deadline) && matching.length > 0 && amounts.committed < request.kg && <details className="rb-details">
       <summary>Aportar al acopio</summary>
       <Form action="pledge" mutate={mutate} label="Comprometer aporte" extras={{ requestId: request.id }}>
@@ -200,11 +198,11 @@ function RequestCard({ request, state, actor, mutate, operator = false, operatio
       <label>Coordinación del transporte<input name="transport" required maxLength={300} placeholder="Responsable y punto de encuentro" /></label>
     </Form>}
     {operations && request.delivery && <p>Entrega: {request.delivery.date} · {request.delivery.transport}</p>}
-    {operations && request.pledges.filter((pledge) => canCoordinate || actor === 'admin' || pledge.actor === actor).map((pledge) => <section className="rb-inset" key={pledge.id}>
+    {operations && request.pledges.filter((pledge) => buyer || role === 'admin' || pledge.actor === actor).map((pledge) => <section className="rb-inset" key={pledge.id}>
       <strong>{actorName(pledge.actor)} · {units(pledge.kg)}</strong>
       <p>Precio acordado: {money(request.price)}/kg · Transporte: {money(pledge.transport)} · Descuentos: {money(pledge.discount ?? 0)}.</p>
-      <p>Beneficio neto estimado: <b>{money(net(request, pledge))}</b> · Pago anotado en la demo: <b>{money(pledge.paid)}</b>.</p>
-      {operator && pledge.paid > 0 && <button className="rb-secondary" type="button" onClick={() => printPointDocument('Comprobante de pago simulado', [actorName(pledge.actor), request.material + ' · ' + units(pledge.verifiedKg), 'Monto anotado: ' + money(pledge.paid), 'Referencia: ' + pledge.id])}>Imprimir comprobante de pago</button>}
+      <p>Beneficio neto estimado: <b>{money(net(request, pledge))}</b> · Pago registrado: <b>{money(pledge.paid)}</b>.</p>
+      {operator && pledge.paid > 0 && <button className="rb-secondary" type="button" onClick={() => printPointDocument('Comprobante de pago registrado', [actorName(pledge.actor), request.material + ' · ' + units(pledge.verifiedKg), 'Monto anotado: ' + money(pledge.paid), 'Referencia: ' + pledge.id])}>Imprimir comprobante de pago</button>}
       {pledge.verifiedKg !== null && <p>Peso verificado: {units(pledge.verifiedKg)} · Calidad: {pledge.quality}</p>}
       {buyer && request.status === 'delivery' && pledge.verifiedKg === null && <Form action="verify" mutate={mutate} label="Verificar aporte" extras={{ requestId: request.id, pledgeId: pledge.id }}>
         <label>Peso aceptado (kg)<Quantity min="0" max={pledge.kg} value={pledge.kg} /></label>
@@ -212,9 +210,9 @@ function RequestCard({ request, state, actor, mutate, operator = false, operatio
         <label className="rb-consent"><input type="checkbox" name="classified" /> Clasificación adecuada confirmada</label>
         <label>Descuento en COP<Quantity name="discount" min="0" value="0" /></label>
       </Form>}
-      {(buyer || (operator && pledge.actor === actor)) && pledge.verifiedKg !== null && request.operation === 'Venta' && <details className="rb-details"><summary>Anotar pago simulado</summary>
+      {(buyer || (operator && pledge.actor === actor)) && pledge.verifiedKg !== null && request.operation === 'Venta' && <details className="rb-details"><summary>Registrar pago recibido</summary>
         <Form action="payment" mutate={mutate} label="Guardar anotación" extras={{ requestId: request.id, pledgeId: pledge.id }}>
-          <label>Monto de prueba recibido en COP<Quantity name="paid" min="0" max={Math.round((pledge.verifiedKg*request.price-pledge.discount)*100)/100} value={pledge.paid} /></label>
+          <label>Monto recibido en COP<Quantity name="paid" min="0" max={Math.round((pledge.verifiedKg*request.price-pledge.discount)*100)/100} value={pledge.paid} /></label>
         </Form>
       </details>}
     </section>)}
@@ -233,7 +231,7 @@ function ReportCard({ report, actor, mutate, session, select }) {
     {isCollector(actor) && report.status === 'available' && report.access === 'Seguro desde espacio público' && <button className="rb-primary" onClick={() => mutate('reserve', { reportId: report.id })}>Programar recuperación</button>}
     {report.assignee === actor && report.status === 'scheduled' && <button className="rb-primary" onClick={() => mutate('start', { reportId: report.id })}>Iniciar recuperación</button>}
     {report.assignee === actor && report.status === 'active' && <details className="rb-details"><summary>Registrar plástico recuperado</summary><LotForm report={report} mutate={mutate} session={session} /></details>}
-    {['available','scheduled','active'].includes(report.status) && <details className="rb-details"><summary>Reportar peligro o acceso imposible</summary>
+    {(report.actor === actor || report.assignee === actor) && ['available','scheduled','active'].includes(report.status) && <details className="rb-details"><summary>Reportar peligro o acceso imposible</summary>
       <Form action="unsafe" mutate={mutate} label="Marcar como no disponible" extras={{ reportId: report.id }}>
         <label>Motivo<select name="access"><option>Peligroso</option><option>Inaccesible</option></select></label>
       </Form>
@@ -257,8 +255,8 @@ function Recovery({ state, actor, mutate, session, query, reporting, setReportin
   const bbox = [point.lng - .02, point.lat - .014, point.lng + .02, point.lat + .014].join(',');
   const map = 'https://www.openstreetmap.org/export/embed.html?' + new URLSearchParams({ bbox, layer: 'mapnik', ...(selected ? { marker: point.lat + ',' + point.lng } : {}) });
   return <>
-    <div className="rb-between"><h1>Mapa de recuperación</h1>{(actor === 'citizen' || isCollector(actor)) && <button className="rb-primary" onClick={() => setReporting(!reporting)}>{reporting ? 'Cerrar formulario' : 'Reportar plástico'}</button>}</div>
-    {reporting && (actor === 'citizen' || isCollector(actor)) && <ReportForm mutate={mutate} session={session} onDone={() => setReporting(false)} />}
+    <div className="rb-between"><h1>Mapa de recuperación</h1>{(actor?.startsWith('citizen:') || isCollector(actor)) && <button className="rb-primary" onClick={() => setReporting(!reporting)}>{reporting ? 'Cerrar formulario' : 'Reportar plástico'}</button>}</div>
+    {reporting && (actor?.startsWith('citizen:') || isCollector(actor)) && <ReportForm mutate={mutate} session={session} onDone={() => setReporting(false)} />}
     <section className="rb-card">
       <div className="rb-fields">
         <label>Tipo de plástico<select name="material" onChange={change}><option value="">Todos</option>{plastics.map((value) => <option key={value}>{value}</option>)}</select></label>
@@ -286,11 +284,12 @@ const pages = ['Inicio','Mapa de recuperación','Mercado del plástico','Mis ope
 
 export default function RebuskaPlatform() {
   const [state, setState] = useState(initialOperations);
-  const [profile, setProfile] = useState('citizen');
+  const [identity, setIdentity] = useState(null);
+  const profile = identity?.role;
   const [activeCode, setActiveCode] = useState('');
   const operator = profile === 'operator';
   const activeMember = operator ? memberByCode(state, activeCode) : null;
-  const actor = activeMember?.code ?? profile;
+  const actor = activeMember?.code ?? identity?.actor;
   const [view, setView] = useState('Inicio');
   const [reporting, setReporting] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -300,31 +299,45 @@ export default function RebuskaPlatform() {
   const [draftQuery, setDraftQuery] = useState('');
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const hydrate = () => {
-      try { setState(read()); setReady(true); }
-      catch { setFeedback({ error: true, text: 'No se pudo leer el registro local de la demo.' }); }
-    };
-    hydrate();
-    const sync = (event) => { if (event.key === storageKey) hydrate(); };
-    window.addEventListener('storage', sync);
     const auth = getSupabase()?.auth;
     const { data } = auth?.onAuthStateChange((_, current) => setSession(current)) ?? {};
-    return () => { window.removeEventListener('storage', sync); data?.subscription.unsubscribe(); };
+    return () => data?.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    setReady(false);
+    setIdentity(null);
+    setActiveCode('');
+    setState(initialOperations);
+    if (!session?.access_token) return;
+    setFeedback(null);
+    const controller = new AbortController();
+    fetch('/api/rebuska', { headers: { Authorization: 'Bearer ' + session.access_token }, signal: controller.signal })
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error);
+        setIdentity({ actor: result.actor, role: result.role });
+        setState(result.state);
+        setReady(true);
+      }).catch(error => {
+        if (!controller.signal.aborted) setFeedback({ error: true, text: error.message });
+      });
+    return () => controller.abort();
+  }, [session?.access_token]);
 
   async function mutate(action, fields) {
     if (!ready) return false;
     try {
-      const update = () => {
-        const next = transact(read(), profile, action, operator ? { ...fields, asCard: activeCode } : fields);
-        localStorage.setItem(storageKey, JSON.stringify(next));
-        setState(next);
-        return next;
-      };
-      if (!navigator.locks) throw Error('Usa un navegador con bloqueo de almacenamiento entre pestañas para registrar operaciones.');
-      const result = await navigator.locks.request(storageKey, update);
-      setFeedback(action === 'read' ? null : { error: false, text: 'Operación registrada en esta demostración.' });
-      return result;
+      const response = await fetch('/api/rebuska', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, fields: operator ? { ...fields, asCard: activeCode } : fields }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error);
+      setState(result.state);
+      setFeedback(action === 'read' ? null : { error: false, text: 'Operación guardada.' });
+      return result.state;
     } catch (error) {
       setFeedback({ error: true, text: error.message });
       return false;
@@ -340,17 +353,17 @@ export default function RebuskaPlatform() {
     window.scrollTo(0, 0);
   }
   const notices = state.notices.filter((notice) => notice.to === actor);
-  const metrics = impact(state);
+  const metrics = state.indicators ?? impact(state);
   const metricRows = [
     ['Plástico recuperado', units(metrics.recovered)], ['Entregado y verificado', units(metrics.verified)],
     ['Puntos atendidos', metrics.points], ['Recicladores con pago anotado', metrics.participants],
-    ['Ingresos anotados en la demo', money(metrics.income)], ['Solicitudes completadas', metrics.completed],
+    ['Ingresos registrados', money(metrics.income)], ['Solicitudes completadas', metrics.completed],
     ['Empresas con solicitudes', metrics.companies], ['Acopios colaborativos', metrics.pooled],
   ];
   const requests = state.requests.filter((request) => !query || (request.material + ' ' + request.destination + ' ' + request.quality).toLowerCase().includes(query));
-  const myReports = state.reports.filter((report) => actor === 'admin' || report.actor === actor || report.assignee === actor);
-  const myRequests = state.requests.filter((request) => actor === 'admin' || request.actor === actor || request.pledges.some((pledge) => pledge.actor === actor) || (actor === 'logistics' && progress(request).committed === request.kg));
-  const myLots = state.lots.filter((lot) => actor === 'admin' || lot.actor === actor);
+  const myReports = state.reports.filter((report) => profile === 'admin' || report.actor === actor || report.assignee === actor);
+  const myRequests = state.requests.filter((request) => profile === 'admin' || request.actor === actor || request.pledges.some((pledge) => pledge.actor === actor) || (profile === 'logistics' && progress(request).committed === request.kg));
+  const myLots = state.lots.filter((lot) => profile === 'admin' || lot.actor === actor);
   return <div className="rb-app">
     <header className="rb-header">
       <div className="rb-header-inner">
@@ -365,7 +378,7 @@ export default function RebuskaPlatform() {
             </div>
           </details>
           <details className="rb-popover"><summary>Perfil</summary><div className="rb-card">
-            <label>Perfil de demostración<select value={profile} onChange={(event) => { setProfile(event.target.value); setActiveCode(''); setReporting(false); setPublishing(false); setFeedback(null); }}>{Object.entries(roles).map(([key, role]) => <option key={key} value={key}>{role}</option>)}</select></label>
+            <p>{profile ? roles[profile] : 'Acceso a REBUSKA'}</p>
             {session ? <button className="rb-secondary" onClick={() => getSupabase()?.auth.signOut()}>Cerrar sesión de REBUSKA</button> : <a href="/acceso">Iniciar sesión con una cuenta existente</a>}
           </div></details>
         </div>
@@ -373,7 +386,7 @@ export default function RebuskaPlatform() {
       <nav className="rb-nav" aria-label="Navegación principal">{pages.map((destination) => <button type="button" key={destination} aria-current={view === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>
     </header>
     <main className="rb-main">
-      <p className="rb-demo"><strong>Demostración del hackatón.</strong> Perfiles y operaciones de prueba en este navegador. No registra recuperaciones, compras ni pagos reales.</p>
+      {!session && <div className="rb-access"><p>Accede con tu cuenta para consultar el mapa, operar lotes o atender en un punto REBUSKA.</p><a className="rb-primary" href="/acceso">Iniciar sesión</a></div>}
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
       {view === 'Inicio' && <>
         <section className="rb-banner">
@@ -381,34 +394,34 @@ export default function RebuskaPlatform() {
           <p>Conectamos el plástico recuperado con nuevas oportunidades.</p>
           <div className="rb-actions">
             <button className="rb-primary" onClick={() => {
-              if (!isCollector(actor) && actor !== 'citizen') setProfile('citizen');
+              if (!ready) { window.location.assign('/acceso'); return; }
               go('Mapa de recuperación'); setReporting(true);
             }}>Reportar plástico <ArrowRight size={18} /></button>
             <button className="rb-secondary" onClick={() => go('Mercado del plástico')}>Ver oportunidades</button>
           </div>
         </section>
         <section className="rb-section"><div className="rb-between"><h2>Puntos de recuperación recientes</h2><button className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Ver mapa</button></div>
-          {!state.reports.length && <p>Aún no hay puntos reportados en esta demostración.</p>}
+          {!state.reports.length && <p>Aún no hay puntos reportados registrados.</p>}
           <div className="rb-grid">{state.reports.slice(0, 3).map((report) => <article className="rb-card" key={report.id}>
             {report.photo && <img className="rb-card-photo" src={report.photo} alt={'Plástico en ' + report.location} />}
             <h3>{report.location}</h3><small>{statuses[report.status]} · ≈ {units(report.kg)}</small>
           </article>)}</div>
         </section>
         <section className="rb-section"><h2>Solicitudes de compra</h2>
-          {!state.requests.some((request) => request.operation === 'Venta' && request.status === 'open') && <p>Aún no hay solicitudes de compra abiertas en esta demostración.</p>}
-          <div className="rb-grid">{state.requests.filter((request) => request.operation === 'Venta' && request.status === 'open').slice(0, 3).map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} mutate={mutate} />)}</div>
+          {!state.requests.some((request) => request.operation === 'Venta' && request.status === 'open') && <p>Aún no hay solicitudes de compra abiertas registrados.</p>}
+          <div className="rb-grid">{state.requests.filter((request) => request.operation === 'Venta' && request.status === 'open').slice(0, 3).map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} />)}</div>
         </section>
-        <section className="rb-section"><h2>Impacto de la demostración</h2><div className="rb-metrics">{metricRows.map(([label, value]) => <article className="rb-card" key={label}><strong>{value}</strong><small>{label}</small></article>)}</div></section>
+        <section className="rb-section"><h2>Impacto de la recuperación</h2><div className="rb-metrics">{metricRows.map(([label, value]) => <article className="rb-card" key={label}><strong>{value}</strong><small>{label}</small></article>)}</div></section>
       </>}
       {operator && activeMember && view !== 'Mis operaciones' && <p className="rb-success">Atención activa: {activeMember.code}. <button className="rb-secondary" onClick={() => go('Mis operaciones')}>Volver a la tarjeta</button></p>}
       {view === 'Mapa de recuperación' && <Recovery state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
       {view === 'Mercado del plástico' && <>
-        <div className="rb-between"><h1>Mercado del plástico</h1>{(actor === 'buyer' || isCollector(actor)) && <button className="rb-primary" onClick={() => setPublishing(!publishing)}>{publishing ? 'Cerrar formulario' : actor === 'buyer' ? 'Publicar solicitud' : 'Publicar material'}</button>}</div>
-        {publishing && actor === 'buyer' && <RequestForm mutate={mutate} onDone={() => setPublishing(false)} />}
+        <div className="rb-between"><h1>Mercado del plástico</h1>{(profile === 'buyer' || isCollector(actor)) && <button className="rb-primary" onClick={() => setPublishing(!publishing)}>{publishing ? 'Cerrar formulario' : profile === 'buyer' ? 'Publicar solicitud' : 'Publicar material'}</button>}</div>
+        {publishing && profile === 'buyer' && <RequestForm mutate={mutate} onDone={() => setPublishing(false)} />}
         {publishing && isCollector(actor) && <LotForm mutate={mutate} onDone={() => setPublishing(false)} session={session} />}
         <section className="rb-section"><h2>Demanda industrial</h2>
           {!requests.some((request) => request.status === 'open' && !expired(request.deadline)) && <p>No hay solicitudes vigentes que coincidan.</p>}
-          <div className="rb-grid">{requests.filter((request) => request.status === 'open' && !expired(request.deadline)).map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} mutate={mutate} />)}</div>
+          <div className="rb-grid">{requests.filter((request) => request.status === 'open' && !expired(request.deadline)).map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} />)}</div>
         </section>
         <section className="rb-section"><h2>Material disponible</h2><div className="rb-grid">
           {state.lots.filter((lot) => lot.kg > reserved(state, lot.id) && (!query || (lot.material + ' ' + lot.description).toLowerCase().includes(query))).map((lot) => <article className="rb-card" key={lot.id}>
@@ -418,12 +431,18 @@ export default function RebuskaPlatform() {
         </section>
       </>}
       {view === 'Mis operaciones' && <>
-        <h1>Mis operaciones</h1><p>Perfil de demostración: {roles[profile]}.</p>
-        {(operator || profile === 'admin') && <RebuskaPoints state={state} actor={profile} activeCode={activeCode} setActiveCode={setActiveCode} mutate={mutate} go={go} />}
+        <h1>Mis operaciones</h1>
+        {profile === 'admin' && <details className="rb-details"><summary>Asignar perfil operativo</summary>
+          <Form action="assignRole" mutate={mutate} label="Guardar perfil">
+            <label>Correo de una cuenta confirmada<input name="email" type="email" required maxLength={254} /></label>
+            <label>Perfil autorizado<select name="role">{['citizen','recycler','collection','buyer','logistics','operator'].map(key => <option value={key} key={key}>{roles[key]}</option>)}</select></label>
+          </Form>
+        </details>}<p>{profile ? 'Perfil: ' + roles[profile] : 'Inicia sesión para consultar tus operaciones.'}</p>
+        {(operator || profile === 'admin') && <RebuskaPoints state={state} actor={profile} operatorId={identity.actor} activeCode={activeCode} setActiveCode={setActiveCode} mutate={mutate} go={go} />}
         {!myReports.length && !myRequests.length && !myLots.length && <p>Aún no tienes operaciones para este perfil.</p>}
         {myReports.length > 0 && <section className="rb-section"><h2>Reportes y recuperaciones</h2><div className="rb-grid">{myReports.map((report) => <ReportCard key={report.id} report={report} actor={actor} mutate={mutate} session={session} />)}</div></section>}
         {myLots.length > 0 && <section className="rb-section"><h2>Material registrado</h2><div className="rb-grid">{myLots.map((lot) => <article className="rb-card" key={lot.id}><h3>{lot.material} · {units(lot.kg)}</h3><p>{units(reserved(state, lot.id))} comprometidos o verificados.</p><small>{lot.description} · {dateLabel(lot.date)}</small></article>)}</div></section>}
-        {myRequests.length > 0 && <section className="rb-section"><h2>Acopios, entregas y resultados</h2><div className="rb-grid">{myRequests.map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} mutate={mutate} operator={operator} operations />)}</div></section>}
+        {myRequests.length > 0 && <section className="rb-section"><h2>Acopios, entregas y resultados</h2><div className="rb-grid">{myRequests.map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} operator={operator} operations />)}</div></section>}
       </>}
     </main>
     <footer className="rb-footer"><LegalNotice /><span>REBUSKA · Cartagena</span></footer>

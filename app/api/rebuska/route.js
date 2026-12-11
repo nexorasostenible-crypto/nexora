@@ -1,0 +1,100 @@
+import { accessClients, accessResponse } from '../../../lib/access-server';
+import { impact, progress, reserved, transact } from '../../../lib/rebuska-operations.mjs';
+
+export const runtime = 'nodejs';
+const roles = ['citizen', 'recycler', 'collection', 'buyer', 'logistics', 'operator'];
+
+async function identity(request) {
+  const clients = accessClients();
+  if (!clients) return { response: accessResponse({ error: 'El acceso no está configurado.' }, 503) };
+  const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
+  if (!token) return { response: accessResponse({ error: 'Inicia sesión para acceder a REBUSKA.' }, 401) };
+  const { data, error } = await clients.auth.auth.getUser(token);
+  if (error || !data.user?.email_confirmed_at) return { response: accessResponse({ error: 'Verifica tu sesión y tu correo.' }, 401) };
+  const { id, email } = data.user;
+  const administrator = email?.trim().toLowerCase() === clients.adminEmail;
+  const assigned = await clients.admin.from('rebuska_roles').select('role').eq('user_id', id).maybeSingle();
+  if (assigned.error) return { response: accessResponse({ error: 'No se pudieron verificar los permisos.' }, 503) };
+  const role = administrator ? 'admin' : assigned.data?.role ?? 'citizen';
+  return { db: clients.admin, role, actor: role + ':' + id, id };
+}
+
+async function read(db) {
+  return db.from('rebuska_workspace').select('revision,data').eq('id', true).single();
+}
+
+function visible(state, { actor, role }) {
+  const admin = role === 'admin';
+  const members = state.points.members.filter(member => admin || member.operator === actor);
+  const mine = new Set([actor, ...members.map(member => member.code)]);
+  const reportActor = (value) => mine.has(value) || admin ? value : null;
+  return {
+    reports: state.reports.map(report => ({ ...report, actor: reportActor(report.actor), assignee: reportActor(report.assignee) })),
+    lots: state.lots.map(lot => ({ ...lot, actor: reportActor(lot.actor), reservedKg: reserved(state, lot.id) })),
+    requests: state.requests.map(request => ({
+      ...request,
+      actor: reportActor(request.actor),
+      totals: progress(request),
+      participants: new Set(request.pledges.map(pledge => pledge.actor)).size,
+      delivery: admin || request.actor === actor || role === 'logistics' || request.pledges.some(pledge => mine.has(pledge.actor)) ? request.delivery : undefined,
+      pledges: request.pledges.filter(pledge => admin || request.actor === actor || mine.has(pledge.actor)),
+    })),
+    notices: state.notices.filter(notice => mine.has(notice.to)),
+    points: {
+      members,
+      ledger: state.points.ledger.filter(entry => admin || mine.has(entry.code)),
+      rewards: state.points.rewards.map(reward => admin ? reward : {
+        id: reward.id, name: reward.name, sponsor: reward.sponsor, cost: reward.cost, stock: reward.stock,
+        funded: reward.budget >= reward.unitCost,
+      }),
+    },
+    indicators: impact(state),
+  };
+}
+
+function output(row, user) {
+  return accessResponse({ state: visible(row, user), role: user.role, actor: user.actor });
+}
+
+export async function GET(request) {
+  const user = await identity(request);
+  if (user.response) return user.response;
+  const { data, error } = await read(user.db);
+  return error ? accessResponse({ error: 'No se pudieron cargar las operaciones.' }, 503) : output(data.data, user);
+}
+
+export async function POST(request) {
+  const user = await identity(request);
+  if (user.response) return user.response;
+  if (Number(request.headers.get('content-length')) > 350000) return accessResponse({ error: 'La solicitud es demasiado grande.' }, 413);
+  const raw = await request.text();
+  if (raw.length > 350000) return accessResponse({ error: 'La solicitud es demasiado grande.' }, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return accessResponse({ error: 'Solicitud inválida.' }, 400); }
+  if (typeof body?.action !== 'string' || !body.fields || typeof body.fields !== 'object' || Array.isArray(body.fields)) {
+    return accessResponse({ error: 'Solicitud inválida.' }, 400);
+  }
+
+  if (body.action === 'assignRole') {
+    if (user.role !== 'admin' || !roles.includes(body.fields.role) || typeof body.fields.email !== 'string' || body.fields.email.length > 254) {
+      return accessResponse({ error: 'La asignación requiere permisos de administrador y un perfil válido.' }, 403);
+    }
+    const { data, error } = await user.db.rpc('rebuska_assign_role', { account_email: body.fields.email, account_role: body.fields.role });
+    if (error || !data) return accessResponse({ error: 'La cuenta debe existir y tener correo confirmado.' }, 400);
+    return GET(request);
+  }
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const row = await read(user.db);
+    if (row.error) return accessResponse({ error: 'No se pudo cargar la operación.' }, 503);
+    let next;
+    try { next = transact(row.data.data, user.actor, body.action, body.fields); }
+    catch (error) { return accessResponse({ error: error.message }, 422); }
+    const saved = await user.db.from('rebuska_workspace').update({
+      data: next, revision: row.data.revision + 1,
+    }).eq('id', true).eq('revision', row.data.revision).select('revision');
+    if (saved.error) return accessResponse({ error: 'No se pudo guardar la operación.' }, 503);
+    if (saved.data.length) return output(next, user);
+  }
+  return accessResponse({ error: 'Otra operación actualizó el registro. Inténtalo de nuevo.' }, 409);
+}

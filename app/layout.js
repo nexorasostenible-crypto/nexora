@@ -1,4 +1,5 @@
 import './styles.css';
+import '@fontsource-variable/manrope';
 
 export const metadata = {
   title: 'REBUSKA | Recuperación y mercado del plástico de Cartagena',
