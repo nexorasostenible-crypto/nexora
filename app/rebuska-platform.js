@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Bell, LocateFixed, Search, MapPin, Package, CreditCard, ChartNoAxesColumnIncreasing } from 'lucide-react';
 import AccountAdmin from './rebuska-account-admin';
 import RebuskaCarousel from './rebuska-carousel';
+import MarketPreview from './rebuska-market-preview';
 import RecoveryMap from './rebuska-recovery-map';
 import { localities, sectors } from '../lib/rebuska-territory.mjs';
 import PointsGuide from './rebuska-benefits-card';
@@ -450,7 +451,8 @@ export default function RebuskaPlatform() {
       <nav className="rb-nav" aria-label="Navegación principal">{pages.map((destination) => <button type="button" key={destination} aria-current={view === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>
     </header>
     <main className="rb-main">
-      {!session && !['Inicio','Mapa de recuperación'].includes(view) && <AccessGate heading={view} />}
+      {!session && view === 'Mis operaciones' && <AccessGate heading={view} />}
+      {!session && view === 'Mercado del plástico' && <MarketPreview query={query} />}
       {session && !ready && !['Inicio','Mapa de recuperación'].includes(view) && !feedback && <p role="status">Cargando las herramientas de tu perfil…</p>}
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
       {view === 'Inicio' && <>
