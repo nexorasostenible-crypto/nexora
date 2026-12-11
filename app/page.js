@@ -518,25 +518,57 @@ export default function Home() {
       <LegalNotice key={userId} session={session} cloud={cloud} accepted={false} onAccepted={setLegalAcceptedUser} />
     </section></main>;
   }
-  return <div className={view === 'Inicio' ? 'shell reference-shell' : 'shell'}>
-    <aside className="sidebar nexora-sidebar">
+  return <div className={portalId ? 'shell' : view === 'Inicio' ? 'shell rebuska-market-shell rebuska-market-home' : 'shell rebuska-market-shell'}>
+    {!portalId && <header className="rebuska-header">
+      <div className="rebuska-header-inner">
+        <div className="rebuska-header-top">
+          <button type="button" className="rebuska-header-brand" onClick={() => go('Inicio')} aria-label="REBUSKA, inicio">
+            <img src="/rebuska/logo_claro.png" width={312} height={133} alt="REBUSKA. Lo que tienes vale." />
+          </button>
+          {accessAction}
+        </div>
+        <nav className="rebuska-header-nav" aria-label="Navegación principal">
+          {[
+            ['NEXORA Circular', 'Mercado'], ['NEXORA Scan', 'Escanear'],
+            ['Circular IA', 'Registrar material'], ['Mi ecosistema', 'Mis ecosistemas'],
+          ].map(([key, label]) => <button key={key} type="button" onClick={() => go(key)} aria-current={view === key ? 'page' : undefined}>{label}</button>)}
+          <details className="rebuska-header-more">
+            <summary>Más <ChevronRight size={15} aria-hidden="true" /></summary>
+            <div className="rebuska-header-menu">
+              {[
+                ['Trazabilidad', 'Trazabilidad'], ['Escanea y ahorra', 'Agua y energía'],
+                ['Buscar', 'Buscar oportunidades'], ['Generar', 'Generar ideas'],
+                ['Conectar', 'Aliados'], ['Simular', 'Simular'],
+                ['Monitorear', 'Seguimiento'], ['NEXORA Business', 'Planes y membresías'],
+                ['Acerca de', 'Cómo funciona'],
+              ].map(([key, label]) => <button key={key} type="button" aria-current={view === key ? 'page' : undefined} onClick={event => {
+                event.currentTarget.closest('details').open = false;
+                go(key);
+              }}>{label}</button>)}
+            </div>
+          </details>
+        </nav>
+      </div>
+    </header>}
+
+    {portalId && <aside className="sidebar nexora-sidebar">
       <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="REBUSKA, inicio"><img src="/rebuska/logo_horizontal.png" width={1132} height={340} alt="" /></button>
       <p className="sidebar-tagline">Motor inteligente de oportunidades sostenibles</p>
       <nav aria-label="Navegación principal">{(portalId?[["",destinations]]:[["Principal",destinations.filter(([k])=>["Inicio","Mi ecosistema"].includes(k))],["Economía circular",destinations.filter(([k])=>["NEXORA Circular","NEXORA Scan","Circular IA","Trazabilidad"].includes(k))],["Herramientas",destinations.filter(([k])=>["Buscar","Generar","Conectar","Simular","Monitorear","Escanea y ahorra"].includes(k))],["Negocio",destinations.filter(([k])=>k==="NEXORA Business")]]).map(([group,items])=><div key={group} style={{display:"grid",gap:3,marginBottom:10}}>{group&&<small style={{padding:"6px 12px",color:"#cbbba9",fontSize:11,letterSpacing:".06em",textTransform:"uppercase"}}>{group}</small>}{items.map(([label, Icon]) =>
         <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}>{moduleIcons[label] ? <img className="rebuska-nav-icon" src={`/rebuska/modulo_${moduleIcons[label]}.png`} width={108} height={94} alt="" /> : <Icon size={19} aria-hidden="true" />}<span>{label === 'Mi ecosistema' && !portalId ? 'Mis ecosistemas' : moduleLabels[label] || label}</span></button>
       )}</div>)}</nav>
       <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
-    </aside>
-    {!(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de REBUSKA" current={view} onSelect={go}
+    </aside>}
+    {portalId && !(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de REBUSKA" current={view} onSelect={go}
       items={destinations.filter(([key])=>['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key)).map(([key,Icon])=>
         [key,Icon,key==='NEXORA Circular'?'Mercado':key==='NEXORA Scan'?'Scan':key==='Mi ecosistema'?'Ecosistemas':key])}
       more={destinations.filter(([key])=>!['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key)).map(([key, Icon])=>[key, Icon, moduleLabels[key] || key])} />}
-    {view === 'Inicio' && <ReferenceHome accessAction={accessAction} go={go} chooseTopic={chooseHomeTopic} challenge={challenge}
-      setChallenge={setChallenge} onSearch={() => search(challenge)} functions={functions} loaded={loaded} busy={busy} error={signOutError || error || localError} />}
+    {view === 'Inicio' && <ReferenceHome go={go} challenge={challenge}
+      setChallenge={setChallenge} onSearch={() => search(challenge)} loaded={loaded} busy={busy} error={signOutError || error || localError} />}
 
     <main>
-      <header className="top"><span>Economía circular paso a paso</span><div className="header-actions">
-        {accessAction}<button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Cómo funciona</button></div></header>
+      {portalId && <header className="top"><span>Economía circular paso a paso</span><div className="header-actions">
+        {accessAction}<button onClick={() => go('Acerca de')}><CircleHelp size={17} /> Cómo funciona</button></div></header>}
       {localError && <p className="error" role="alert">{localError}</p>}
       {signOutError && <p className="error" role="alert">{signOutError}</p>}
       {view === 'Inicio' ? <>
@@ -909,6 +941,9 @@ export default function Home() {
         </article>}
       </section>}
     </main>
+    {!portalId && <footer className="rebuska-market-footer">
+      <LegalNotice key={userId || 'guest'} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser} />
+    </footer>}
     {(!portalId || organization || isHotelDemo) && <AssistantChat
       key={JSON.stringify([userId, portalId, organization?.initiativeId, active?.initiativeId])}
       organization={isHotelDemo ? { name: 'Hotel Bahía Circular', type: 'Hotel', environmentalGoal: 'Aprovechar los restos de comida' } : organization?.organization}

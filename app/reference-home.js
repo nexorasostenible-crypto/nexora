@@ -1,18 +1,38 @@
-import {ArrowRight,BriefcaseBusiness} from 'lucide-react';
-export default function ReferenceHome({accessAction,go,challenge,setChallenge,onSearch,loaded,busy,error}){
-const tasks=[
-  ['NEXORA Circular','market','Explorar el mercado','Consulta materiales recuperados y encuentra formas de aprovecharlos.'],
-  ['NEXORA Scan','scan','Identificar un material','Toma una foto y descubre cómo aprovecharlo.'],
-  ['Circular IA','ia','Registrar una recolección','Crea una ficha de material recuperado.'],
-  ['Trazabilidad','conecta','Consultar mis materiales','Revisa lotes, compradores y entregas.'],
-  ['Escanea y ahorra','agua_energia','Analizar agua y energía','Consulta opciones de ahorro a partir de tus recibos.'],
-  ['Mi ecosistema','emprende','Gestionar mi organización','Organiza proyectos y recursos sostenibles.'],
+import { ArrowRight, Search } from 'lucide-react';
+
+const tasks = [
+  ['NEXORA Circular', 'market', 'Explorar el mercado', 'Consulta los materiales recuperados.'],
+  ['NEXORA Scan', 'scan', 'Identificar un material', 'Usa una foto para saber cómo aprovecharlo.'],
+  ['Circular IA', 'ia', 'Registrar una recolección', 'Crea una ficha de material recuperado.'],
+  ['Trazabilidad', 'conecta', 'Consultar mis materiales', 'Revisa lotes, compradores y entregas.'],
+  ['Escanea y ahorra', 'agua_energia', 'Analizar agua y energía', 'Encuentra opciones de ahorro en tus recibos.'],
+  ['Mi ecosistema', 'emprende', 'Gestionar mi organización', 'Organiza proyectos y recursos sostenibles.'],
 ];
-return <main className="reference-home" style={{padding:'clamp(16px,3vw,40px)',background:'radial-gradient(ellipse at 100% 0%,#0d4a39 0%,#092b23 48%)',color:'#ffffff',minHeight:'100vh',boxSizing:'border-box'}}>
-<style jsx>{`.nx-clean{max-width:1120px;margin:auto;display:grid;gap:24px}.nx-clean h1,.nx-clean h2,.nx-clean p{margin:0}.nx-clean .task-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.nx-clean .welcome{position:relative;isolation:isolate;overflow:hidden;min-height:290px;border-radius:22px;border:1px solid #806047;display:grid;align-content:center;gap:15px;padding:clamp(24px,4vw,48px);background:radial-gradient(ellipse at 90% 35%,#0e6a51 0%,transparent 48%),linear-gradient(120deg,#062b22,#0d4a39)}.nx-clean .task:nth-child(2n){background:linear-gradient(145deg,#124638,#12362e)}.nx-clean .task:nth-child(2n+1){background:linear-gradient(145deg,#2b3b2b,#12362e)}.nx-clean .task{display:grid;text-align:left;gap:12px;padding:22px;background:#12362e;border:1px solid #44483a;border-radius:16px;color:#ffffff;cursor:pointer;font:inherit;min-height:160px}.nx-clean .task:hover,.nx-clean .task:focus-visible{border-color:#d8a579;background:#2c3025}.nx-clean .muted{color:#c9c9bd;line-height:1.5}.nx-clean .action{background:#d8a579;color:#21170e;border:0;border-radius:10px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer}.nx-clean .action:disabled{opacity:.6}.nx-clean input{width:100%;min-width:0;background:#092b23;border:1px solid #626658;color:#fff;border-radius:10px;padding:14px;font:inherit;box-sizing:border-box}.nx-clean .searchrow{display:flex;flex-wrap:wrap;gap:10px}.nx-clean .searchrow input{flex:1 1 240px}.nx-clean .toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.nx-clean .plain{background:transparent;border:0;color:#e4bd9c;cursor:pointer;font:inherit;text-align:left;padding:10px 0}.nx-clean button:focus-visible{outline:2px solid #e4bd9c;outline-offset:3px}`}</style>
-<div className="nx-clean"><div className="toprow"><span className="muted">Inicio / REBUSKA</span><div style={{display:'flex',gap:14,alignItems:'center'}}>{accessAction}<button className="plain" onClick={()=>go('Acerca de')}>Cómo funciona</button></div></div>
-<section className="welcome"><img className="rebuska-hero-logo" src="/rebuska/logo_horizontal.png" width={1132} height={340} alt="REBUSKA. Lo que tienes vale." /><h1 style={{fontSize:'clamp(28px,4vw,44px)',lineHeight:1.15}}>Mercado inteligente de economía circular</h1><p className="muted">Explora materiales recuperados, registra lo que puedes aprovechar y conecta con aliados.</p><div><button className="action" onClick={()=>go('NEXORA Circular')}>Explorar el mercado <ArrowRight size={17} style={{verticalAlign:'middle'}}/></button></div></section>
-<section style={{display:'grid',gap:14}}><h2 style={{fontSize:23}}>Explora tus oportunidades</h2><div className="task-grid">{tasks.map(([key,icon,title,desc])=><button className="task" key={key} onClick={()=>go(key)}><img className="rebuska-tool-icon" src={`/rebuska/modulo_${icon}.png`} width={108} height={94} alt="" /><strong style={{fontSize:18}}>{title}</strong><span className="muted">{desc}</span><ArrowRight size={18} color="#d8a579"/></button>)}</div></section>
-<section style={{display:'grid',gap:12,borderTop:'1px solid #44483a',paddingTop:22}}><h2 style={{fontSize:22}}>¿Tienes otro desafío sostenible?</h2><p className="muted">Busca ideas para ahorrar agua, energía o aprovechar recursos.</p><form className="searchrow" onSubmit={e=>{e.preventDefault();onSearch()}}><input aria-label="Describe tu desafío" placeholder="Ej. Quiero reducir los residuos de mi negocio" value={challenge} onChange={e=>setChallenge(e.target.value)} required maxLength={1500}/><button className="action" disabled={busy||!loaded}>{busy?'Analizando…':'Buscar ideas'}</button></form>{error&&<p role="alert">{error}</p>}</section>
-<div className="toprow" style={{borderTop:'1px solid #44483a',paddingTop:12}}><button className="plain" onClick={()=>go('NEXORA Circular')}>Ver resumen circular →</button><button className="plain" onClick={()=>go('NEXORA Business')}><BriefcaseBusiness size={17} style={{verticalAlign:'middle'}}/> Planes y membresías →</button></div></div></main>
+
+export default function ReferenceHome({ go, challenge, setChallenge, onSearch, loaded, busy, error }) {
+  return <main className="reference-home rebuska-market-content">
+    <section className="rebuska-market-intro">
+      <h1>Mercado inteligente de economía circular</h1>
+      <p>Explora materiales recuperados, registra lo que puedes aprovechar y conecta con aliados.</p>
+      <form className="rebuska-market-search" onSubmit={event => { event.preventDefault(); onSearch(); }}>
+        <label>
+          <Search size={21} aria-hidden="true" />
+          <input aria-label="Describe el material o el reto que quieres resolver" placeholder="Ej. Quiero aprovechar restos de madera" value={challenge}
+            onChange={event => setChallenge(event.target.value)} required maxLength={1500} />
+        </label>
+        <button disabled={busy || !loaded}>{busy ? 'Analizando…' : 'Buscar ideas'}</button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+    </section>
+    <section className="rebuska-market-options" aria-labelledby="rebuska-market-options-title">
+      <h2 id="rebuska-market-options-title">¿Qué quieres hacer?</h2>
+      <div className="rebuska-market-grid">
+        {tasks.map(([key, icon, title, description]) => <button type="button" key={key} onClick={() => go(key)}>
+          <img src={`/rebuska/modulo_${icon}.png`} width={108} height={94} alt="" />
+          <span><strong>{title}</strong><small>{description}</small></span>
+          <ArrowRight size={17} aria-hidden="true" />
+        </button>)}
+      </div>
+    </section>
+  </main>;
 }
