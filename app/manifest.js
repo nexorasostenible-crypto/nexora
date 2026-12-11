@@ -3,11 +3,11 @@ export default function manifest() {
     id: '/',
     name: 'REBUSKA',
     short_name: 'REBUSKA',
-    description: 'Mercado inteligente de economía circular. Lo que tienes vale.',
+    description: 'Conectamos el plástico recuperado con nuevas oportunidades.',
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#062b22',
+    background_color: '#f8faf8',
     theme_color: '#008c65',
     icons: [
       { src: '/rebuska/app_192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

@@ -124,7 +124,7 @@ export default function AccessForm() {
       if (!response.ok) throw new Error(data.error);
       const { error } = await client.auth.setSession(data.session);
       if (error) throw new Error('No se pudo abrir la sesión.');
-      window.location.assign(data.role === 'admin' ? '/?vista=ecosistema' : '/portal');
+      window.location.assign('/');
     } catch (error) {
       setNotice(error.message || 'No pudimos iniciar sesión. Intenta de nuevo.');
     } finally {
@@ -143,7 +143,7 @@ export default function AccessForm() {
       const origin = window.location.origin;
       const { error } = firstAccess
         ? await client.auth.signInWithOtp({
-          email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: `${origin}/?vista=ecosistema` },
+          email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: `${origin}/` },
         })
         : await client.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${origin}/acceso/restablecer` });
       if (error) throw new Error(firstAccess ? 'No se pudo enviar el enlace. Usa el correo autorizado de administración.'

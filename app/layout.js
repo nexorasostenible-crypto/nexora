@@ -1,8 +1,8 @@
 import './styles.css';
 
 export const metadata = {
-  title: 'REBUSKA | Mercado inteligente de economía circular',
-  description: 'Encuentra materiales, aprovecha recursos y conecta con aliados. Lo que tienes vale.',
+  title: 'REBUSKA | Recuperación y mercado del plástico de Cartagena',
+  description: 'Conectamos el plástico recuperado con nuevas oportunidades.',
   robots: { index: false, follow: false },
   manifest: '/manifest.webmanifest',
   icons: { icon: '/rebuska/favicon.ico', apple: '/rebuska/app_192.png' },
