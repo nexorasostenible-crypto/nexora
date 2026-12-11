@@ -578,3 +578,30 @@
 .rb-listing-questions { border-top: 1px solid var(--rb-border); padding-top: 12px; }
 .rb-listing-questions summary { cursor: pointer; font-weight: 650; }
 .rb-listing-dialog { overflow: auto; }
+
+.rb-listing-dialog { width: min(1080px, calc(100% - 28px)); max-height: min(900px, calc(100dvh - 28px)); }
+.rb-listing-dialog :is(h2,h3,p) { overflow-wrap: anywhere; }
+.rb-listing-toolbar { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--rb-border); padding-bottom: 12px; }
+.rb-listing-share { overflow-wrap: anywhere; }
+.rb-listing-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(265px, 1fr); gap: clamp(16px, 3vw, 30px); align-items: start; }
+.rb-listing-main, .rb-listing-gallery, .rb-listing-panel, .rb-listing-description { display: grid; min-width: 0; gap: 12px; }
+.rb-listing-panel { padding: clamp(14px, 2.5vw, 25px); border: 1px solid #ccdfd4; border-radius: 12px; background: #f5faf7; }
+.rb-listing-price { color: #0e624c; font-size: clamp(1.1rem, 2vw, 1.45rem); }
+.rb-listing-specs { display: grid; gap: 9px; margin: 0; padding: 10px 0; border-block: 1px solid var(--rb-border); }
+.rb-listing-specs dt { display: flex; align-items: center; gap: 6px; font-size: .83rem; color: var(--rb-muted); }
+.rb-listing-specs dd { margin: 3px 0 0; font-weight: 650; }
+.rb-listing-gallery .rb-listing-preview { aspect-ratio: 4 / 3; max-height: 410px; }
+.rb-listing-thumbnails { display: flex; flex-wrap: wrap; gap: 8px; }
+.rb-listing-thumbnails button { width: 64px; height: 54px; padding: 2px; background: white; border: 1px solid var(--rb-border); border-radius: 7px; }
+.rb-listing-thumbnails button[aria-pressed=true] { border: 2px solid #178067; }
+.rb-listing-thumbnails img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+.rb-listing-placeholder { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 140px; background: #edf5ef; border-radius: 9px; }
+.rb-listing-photo-fields { display: grid; gap: 10px; border: 1px solid var(--rb-border); border-radius: 8px; padding: 12px; min-width: 0; }
+@media (max-width: 700px) {
+  .rb-listing-layout, .rb-listing-main { display: contents; }
+  .rb-listing-gallery { order: 1; }
+  .rb-listing-panel { order: 2; }
+  .rb-listing-description { order: 3; }
+  .rb-listing-main > .rb-listing-questions { order: 4; }
+  .rb-listing-dialog { width: calc(100% - 16px); }
+}

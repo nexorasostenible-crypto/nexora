@@ -19,12 +19,15 @@ export default function AccountPage() {
   const [feedback, setFeedback] = useState(null);
   const [email, setEmail] = useState('');
   const [shown, setShown] = useState(false);
+  const [sharedId, setSharedId] = useState('');
   const [destination, setDestination] = useState('operaciones');
   const [requestedProfile, setRequestedProfile] = useState(options[0]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const target = params.get('destino');
+    const listing = params.get('publicacion');
+    if (listing && /^[a-f0-9-]{36}$/i.test(listing)) setSharedId(listing);
     if (['mapa','operaciones','publicar'].includes(target)) setDestination(target);
     const role = params.get('perfil');
     if (options.includes(role)) setRequestedProfile(role);
@@ -33,7 +36,7 @@ export default function AccountPage() {
     if (params.get('cambio') === 'confirmado') setFeedback({ text: 'Contraseña actualizada. Ya puedes entrar.' });
   }, []);
 
-  const returnPath = destination ? '/?destino=' + destination : '/';
+  const returnPath = sharedId ? '/?publicacion=' + sharedId : '/?destino=' + destination;
 
   function open(next) {
     setMode(next);

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-export default function PhotoField({ onPhoto, description = 'Foto del plástico', required = false, onPending, allowCapture = false }) {
+export default function PhotoField({ onPhoto, description = 'Foto del plástico', required = false, onPending, allowCapture = false, maxEncodedLength = 260000 }) {
   const [image, setImage] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -28,8 +28,9 @@ export default function PhotoField({ onPhoto, description = 'Foto del plástico'
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
-      const result = canvas.toDataURL('image/jpeg', 0.72);
-      if (result.length > 260000) throw Error('La fotografía todavía es demasiado grande.');
+      let result = canvas.toDataURL('image/jpeg', 0.72);
+      if (result.length > maxEncodedLength) result = canvas.toDataURL('image/jpeg', 0.5);
+      if (result.length > maxEncodedLength) throw Error('La fotografía todavía es demasiado grande.');
       setImage(result);
       setError('');
       onPhoto(result);

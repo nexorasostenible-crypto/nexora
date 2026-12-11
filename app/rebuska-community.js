@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Handshake, MapPin, Plus, Sparkles } from 'lucide-react';
 import CommunityExampleCards from './rebuska-community-examples';
 import ListingDetail, { listingTerms } from './rebuska-listing-detail';
@@ -9,9 +9,9 @@ import PhotoField from './rebuska-photo-field';
 import { canTakeCommunity, communityKinds, plastics, roles } from '../lib/rebuska-operations.mjs';
 
 const labels = { open: 'Disponible', coordinating: 'En coordinación', completed: 'Entrega o apoyo confirmado', closed: 'Cerrada' };
-const filters = [['open', 'Explorar solicitudes'], ['own', 'Mis publicaciones'], ['joined', 'Mis coordinaciones'], ['allies', 'Aliados']];
+const filters = [['open', 'Explorar solicitudes'], ['own', 'Mis publicaciones'], ['joined', 'Mis coordinaciones'], ['saved', 'Guardadas'], ['allies', 'Aliados']];
 
-function CommunityPost({ post, profile, mutate, onCoordinate }) {
+function CommunityPost({ post, profile, mutate, onCoordinate, saved, onSave, autoOpen }) {
   const [message, setMessage] = useState('');
   const [responding, setResponding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -38,11 +38,15 @@ function CommunityPost({ post, profile, mutate, onCoordinate }) {
     <div className="rb-between"><small>{communityKinds[post.kind].title}</small><span className="rb-tag">{labels[post.status]}</span></div>
     <p className="rb-community-zone"><MapPin size={16} aria-hidden="true" /> {location}</p>
     <strong>{listingTerms(post.kind, post.budgetCop)}</strong>
-    <ListingDetail title={post.title} photo={post.photo} alt={post.title} kind={post.kind} details={location} budgetCop={post.budgetCop} onClose={() => setResponding(false)}>
-    <p>{post.description}</p>
+    <ListingDetail title={post.title} photo={post.photo} photos={post.photos} alt={post.title} kind={post.kind} details={location} budgetCop={post.budgetCop}
+      status={labels[post.status]} material={post.material} kg={post.kg} zone={post.zone}
+      saved={saved} onSave={onSave} shareHref={'/?publicacion=' + encodeURIComponent(post.id)} autoOpen={autoOpen}
+      description={<p>{post.description}</p>}
+      questions={<ListingQuestions questions={post.questions ?? []} own={post.own} open={post.status === 'open' || (post.own && post.status === 'coordinating')} send={send} busy={busy} />}
+      onClose={() => setResponding(false)}>
+
     {!post.own && !post.joined && <p>El punto exacto de encuentro se comparte al iniciar la coordinación.</p>}
     {message && <p role="status">{message}</p>}
-    <ListingQuestions questions={post.questions ?? []} own={post.own} open={post.status === 'open' || (post.own && post.status === 'coordinating')} send={send} busy={busy} />
     {(post.own || post.joined) && <div className="rb-community-coordination">
       <strong>Coordinación privada</strong>
       <p>{post.meeting}</p>
@@ -69,20 +73,39 @@ function CommunityPost({ post, profile, mutate, onCoordinate }) {
   </article>;
 }
 
-export default function Community({ posts, profile, mutate, onReport, token, initialPublishing = false }) {
-  const [filter, setFilter] = useState('open');
+export default function Community({ posts, profile, mutate, onReport, token, actor, sharedId, initialPublishing = false }) {
+  const [filter, setFilter] = useState(sharedId ? 'shared' : 'open');
+  const [saved, setSaved] = useState([]);
+  const savedKey = 'rebuska:guardadas:' + actor;
+  useEffect(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem(savedKey) ?? '[]');
+      setSaved(Array.isArray(value) ? value : []);
+    } catch {
+      setSaved([]);
+    }
+  }, [savedKey]);
+
+  function toggleSaved(id) {
+    const next = saved.includes(id) ? saved.filter(item => item !== id) : [...saved, id];
+    setSaved(next);
+    try { localStorage.setItem(savedKey, JSON.stringify(next)); } catch {}
+  }
   const [coordinationNotice, setCoordinationNotice] = useState('');
   const [sampleTaken, setSampleTaken] = useState(false);
   const [publishing, setPublishing] = useState(initialPublishing);
   const [kind, setKind] = useState('need');
   const [busy, setBusy] = useState(false);
-  const [photo, setPhoto] = useState('');
-  const [photoPending, setPhotoPending] = useState(false);
+  const [photos, setPhotos] = useState({});
+  const [photoPending, setPhotoPending] = useState({});
+  const processingPhoto = Object.values(photoPending).some(Boolean);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [draft, setDraft] = useState(null);
   const [draftError, setDraftError] = useState('');
   const [drafting, setDrafting] = useState(false);
+
+  const renderPost = post => <CommunityPost key={post.id} post={post} profile={profile} mutate={mutate} saved={saved.includes(post.id)} onSave={() => toggleSaved(post.id)} autoOpen={filter === 'shared' && post.id === sharedId} onCoordinate={() => { setCoordinationNotice('Propuesta enviada. Revisa aquí el punto de encuentro y tu mensaje.'); setFilter('joined'); }} />;
 
   async function suggest() {
     setDrafting(true);
@@ -104,18 +127,23 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
     }
   }
 
-  const shown = posts.filter(post => filter === 'open' ? post.status === 'open' : post[filter]);
-  const empty = { open: 'No hay solicitudes comunitarias abiertas en este momento.', own: 'Todavía no has publicado solicitudes ni ofrecido material.', joined: 'Aquí aparecerán las publicaciones en las que participes.' };
+  const shown = posts.filter(post => {
+    if (filter === 'open') return post.status === 'open';
+    if (filter === 'shared') return post.id === sharedId;
+    if (filter === 'saved') return saved.includes(post.id);
+    return post[filter];
+  });
+  const empty = { open: 'No hay solicitudes comunitarias abiertas en este momento.', own: 'Todavía no has publicado solicitudes ni ofrecido material.', joined: 'Aquí aparecerán las publicaciones en las que participes.', saved: 'Todavía no tienes publicaciones guardadas disponibles.', shared: 'Esta publicación ya no está disponible para tu perfil.' };
 
   async function publish(event) {
     event.preventDefault();
-    if (photoPending) return;
+    if (processingPhoto) return;
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     try {
-      if (await mutate('communityPublish', { ...fields, photo })) {
+      if (await mutate('communityPublish', { ...fields, photos: Object.values(photos).filter(Boolean) })) {
         setPublishing(false);
-        setPhoto('');
+        setPhotos({});
         setTitle('');
         setDescription('');
         setDraft(null);
@@ -132,7 +160,7 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
       <h2><Handshake size={23} aria-hidden="true" /> {onReport ? 'Publicaciones de la comunidad' : 'Solicitudes y aliados'}</h2>
       <div className="rb-actions">
       {onReport && <button className="rb-secondary" onClick={onReport}><MapPin size={17} aria-hidden="true" /> Reportar plástico</button>}
-      {profile === 'citizen' && <button className="rb-primary" onClick={() => { if (publishing) setPhoto(''); setPublishing(!publishing); }} disabled={photoPending} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
+      {profile === 'citizen' && <button className="rb-primary" onClick={() => { if (publishing) setPhotos({}); setPublishing(!publishing); }} disabled={processingPhoto} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
       </div>
     </div>
     {publishing && <form className="rb-form rb-card" onSubmit={publish}>
@@ -160,9 +188,14 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
         <label>Cantidad aproximada (kg)<input name="kg" required type="number" min="0.01" step="0.01" /></label>
       </div>}
       {kind !== 'offer' && <label>Presupuesto total en COP (opcional)<input name="budgetCop" type="number" min="0" max="100000000" step="1" placeholder="Escribe 0 si buscas una donación o un apoyo voluntario" /></label>}
-      <PhotoField allowCapture description="Elegir foto (opcional)" onPhoto={setPhoto} onPending={setPhotoPending} />
+      <fieldset className="rb-listing-photo-fields">
+        <legend>Fotos de la publicación (hasta 3)</legend>
+        {[0, 1, 2].map(index => <PhotoField key={index} allowCapture={index === 0} description={index === 0 ? 'Elegir foto principal' : 'Elegir foto ' + (index + 1)}
+          maxEncodedLength={95000} onPhoto={image => setPhotos(current => ({ ...current, [index]: image }))}
+          onPending={pending => setPhotoPending(current => ({ ...current, [index]: pending }))} />)}
+      </fieldset>
       <label>Instrucciones privadas de coordinación<textarea name="meeting" required maxLength={600} placeholder="Indica un horario y un punto público seguro. Se comparte con quien coordine contigo." /></label>
-      <button className="rb-primary" disabled={busy || drafting || photoPending}>Publicar</button>
+      <button className="rb-primary" disabled={busy || drafting || processingPhoto}>Publicar</button>
     </form>}
     <div className="rb-actions" role="group" aria-label="Filtrar solicitudes comunitarias">
       {filters.filter(([key]) => key !== 'own' || profile === 'citizen').map(([key, label]) => <button type="button" className="rb-secondary" aria-pressed={filter === key} key={key} onClick={() => setFilter(key)}>{label}</button>)}
@@ -184,10 +217,14 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
         <p>Apoyo en jornadas de limpieza y atención de puntos críticos.</p>
         <a href="https://www.pacaribe.com/gestion-social/" target="_blank" rel="noreferrer">Consultar gestión social</a>
       </article>
+    </div> : filter === 'saved' ? <div className="rb-section">
+      {shown.length ? <div className="rb-grid">{shown.map(renderPost)}</div> : null}
+      {saved.some(id => typeof id === 'string' && id.startsWith('ejemplo-')) ? <><small>Datos de prueba</small><CommunityExampleCards view="saved" saved={saved} onSave={toggleSaved} /></> :
+        !shown.length && <p className="rb-empty">{empty.saved}</p>}
     </div> : shown.length
-      ? <div className="rb-grid">{shown.map(post => <CommunityPost key={post.id} post={post} profile={profile} mutate={mutate} onCoordinate={() => { setCoordinationNotice('Propuesta enviada. Revisa aquí el punto de encuentro y tu mensaje.'); setFilter('joined'); }} />)}</div>
-      : (profile === 'citizen' && !publishing)
-        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards view={filter} taken={sampleTaken} onAccept={kg => { setSampleTaken(kg); setCoordinationNotice('Propuesta de prueba registrada. Aquí puedes consultar el siguiente paso.'); setFilter('joined'); }} /></div>
+      ? <div className="rb-grid">{shown.map(renderPost)}</div>
+      : (profile === 'citizen' && !publishing && ['open','own','joined'].includes(filter))
+        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards view={filter} taken={sampleTaken} saved={saved} onSave={toggleSaved} onAccept={kg => { setSampleTaken(kg); setCoordinationNotice('Propuesta de prueba registrada. Aquí puedes consultar el siguiente paso.'); setFilter('joined'); }} /></div>
         : <p className="rb-empty">{empty[filter]}</p>}
   </section>;
 }
