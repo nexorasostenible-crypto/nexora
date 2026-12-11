@@ -175,7 +175,7 @@ function RequestForm({ mutate, onDone }) {
 function RequestCard({ request, state, actor, mutate, operator = false, operations = false }) {
   const amounts = progress(request);
   const matching = state.lots.filter((lot) => lot.actor === actor && lot.material === request.material && lot.operation === request.operation && lot.price <= request.price && reserved(state, lot.id) < lot.kg);
-  const participants = [...new Set(request.pledges.map((pledge) => actorName(pledge.actor)))];
+  const participants = [...new Set(request.pledges.map((pledge) => pledge.actor))];
   const buyer = request.actor === actor;
   const canCoordinate = buyer || actor === 'logistics';
   const labels = { open: 'Recibiendo aportes', delivery: 'Entrega programada', complete: 'Solicitud completada', partial: 'Entrega parcial verificada' };
@@ -186,7 +186,7 @@ function RequestCard({ request, state, actor, mutate, operator = false, operatio
     <p>Calidad: {request.quality}. Limpieza: {request.cleaning}.</p>
     <label>Avance del acopio <progress max={request.kg} value={amounts.committed} /></label>
     <p>{units(amounts.committed)} comprometidos · {units(amounts.verified)} verificados · {units(Math.max(0, request.kg - amounts.committed))} por comprometer.</p>
-    {participants.length > 0 && <small>Participantes: {participants.join(', ')}.</small>}
+    {participants.length > 0 && <small>Participantes: {participants.length}.</small>}
     {isCollector(actor) && request.status === 'open' && !expired(request.deadline) && matching.length > 0 && amounts.committed < request.kg && <details className="rb-details">
       <summary>Aportar al acopio</summary>
       <Form action="pledge" mutate={mutate} label="Comprometer aporte" extras={{ requestId: request.id }}>
