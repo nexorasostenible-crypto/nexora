@@ -1,51 +1,11 @@
-import { Search, Recycle, ArrowRight } from 'lucide-react';
-import { topics } from './module-tools';
-
-const topicBounds = [[305, 231], [548, 230], [790, 216], [1018, 232], [1262, 227], [1501, 221]];
-const toolBounds = [[305, 276], [595, 269], [880, 267], [1162, 272], [1448, 274]];
-
-const navigationWidth = 269;
-const artworkWidth = 1752 - navigationWidth;
-
-function area(x, y, width, height) {
-  return { left: `${(x - navigationWidth) / artworkWidth * 100}%`, top: `${y / 898 * 100}%`, width: `${width / artworkWidth * 100}%`, height: `${height / 898 * 100}%` };
-}
-
-function PanelButton({ label, onClick, bounds }) {
-  return <button type="button" className="reference-control" style={area(...bounds)} onClick={onClick}>
-    <span className="reference-label">{label}</span>
-  </button>;
-}
-
-export default function ReferenceHome({ accessAction, go, chooseTopic, challenge, setChallenge, onSearch, functions, loaded, busy, error }) {
-  return <main className="reference-home">
-    <section aria-label="Economía circular inteligente" style={{margin:'12px 16px',padding:'16px',border:'1px solid #a77b58',borderRadius:16,background:'linear-gradient(120deg,#34271d,#23321c)',color:'#f5eee6',display:'flex',flexWrap:'wrap',alignItems:'center',gap:14}}><Recycle size={32} color="#b9d89a"/><div style={{flex:'1 1 200px'}}><small style={{color:'#e7b38d'}}>ECONOMÍA CIRCULAR INTELIGENTE</small><h2 style={{margin:'4px 0',fontSize:22}}>NEXORA Circular</h2><p style={{margin:0}}>Recupera plástico, conecta con la industria y genera oportunidades.</p></div><button type="button" onClick={()=>go('NEXORA Circular')} style={{background:'#d5a17c',color:'#21170e',border:0,borderRadius:12,padding:'12px 18px',fontWeight:700,display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}>Abrir Circular <ArrowRight size={18}/></button></section>
-    <div className="reference-art">
-      <img src="/nexora-panel-referencia.webp" alt="" width={1752} height={898} fetchPriority="high" />
-      <h1 className="reference-label">NEXORA · Motor inteligente de oportunidades sostenibles</h1>
-      <div className="reference-links">{accessAction}<button type="button" onClick={() => go('Acerca de')}>Cómo funciona</button></div>
-      <form onSubmit={event => { event.preventDefault(); onSearch(); }}>
-        <label className="reference-search" style={area(783, 195, 770, 50)}>
-          <Search aria-hidden="true" />
-          <input aria-label="Describe tu desafío empresarial" value={challenge} onChange={event => setChallenge(event.target.value)}
-            placeholder="En una escuela sobran alimentos después del almuerzo. ¿Cómo podemos aprovecharlos?" maxLength={1500} required disabled={!loaded} />
-        </label>
-        <button className="reference-control reference-submit" style={area(1048, 251, 219, 46)} disabled={busy || !loaded}>
-          <span className={busy ? 'reference-busy' : 'reference-label'}>{busy ? 'Analizando…' : 'Buscar ideas'}</span>
-        </button>
-      </form>
-      <section aria-label="Explora por tema">{topics.map(([, title, prompt], index) =>
-        <PanelButton key={title} label={title} bounds={[topicBounds[index][0], 357, topicBounds[index][1], 62]} onClick={() => chooseTopic(prompt)} />)}
-      </section>
-      <section aria-label="Oportunidades y ecosistemas">
-        <PanelButton label="Explorar oportunidades" bounds={[304, 436, 686, 160]} onClick={() => go('Buscar')} />
-        <PanelButton label="Abrir Mi ecosistema" bounds={[1009, 436, 713, 160]} onClick={() => go('Mi ecosistema')} />
-      </section>
-      <section aria-label="Herramientas para profundizar">{functions.map(([label, , description], index) =>
-        <PanelButton key={label} label={`${label}. ${description}`} bounds={[toolBounds[index][0], 646, toolBounds[index][1], 105]} onClick={() => go(label)} />)}
-      </section>
-      <p className="reference-label">Impacto ambiental, beneficio económico e impacto social.</p>
-    </div>
-    {error && <p className="reference-error error" role="alert">{error}</p>}
-  </main>;
+import {ScanLine,Recycle,ArrowRight,Network,BriefcaseBusiness,Search,Layers3} from 'lucide-react';
+export default function ReferenceHome({accessAction,go,challenge,setChallenge,onSearch,loaded,busy,error}){
+const tasks=[['NEXORA Scan',ScanLine,'Identificar un residuo','Toma una foto y descubre cómo aprovecharlo.'],['Circular IA',Recycle,'Registrar una recolección','Crea una ficha de material recuperado.'],['Trazabilidad',Network,'Consultar mis materiales','Revisa lotes, compradores y entregas.'],['Mi ecosistema',Layers3,'Gestionar mi organización','Organiza proyectos y recursos sostenibles.']];
+return <main className="reference-home" style={{padding:'clamp(16px,3vw,40px)',background:'#171914',color:'#f5eee6',minHeight:'100vh',boxSizing:'border-box'}}>
+<style jsx>{`.nx-clean{max-width:1120px;margin:auto;display:grid;gap:28px}.nx-clean h1,.nx-clean h2,.nx-clean p{margin:0}.nx-clean .task-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.nx-clean .task{display:grid;text-align:left;gap:12px;padding:22px;background:#22251e;border:1px solid #44483a;border-radius:16px;color:#f5eee6;cursor:pointer;font:inherit;min-height:160px}.nx-clean .task:hover,.nx-clean .task:focus-visible{border-color:#d5a17c;background:#2c3025}.nx-clean .muted{color:#c9c9bd;line-height:1.5}.nx-clean .action{background:#d5a17c;color:#21170e;border:0;border-radius:10px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer}.nx-clean .action:disabled{opacity:.6}.nx-clean input{width:100%;min-width:0;background:#171914;border:1px solid #626658;color:#fff;border-radius:10px;padding:14px;font:inherit;box-sizing:border-box}.nx-clean .searchrow{display:flex;flex-wrap:wrap;gap:10px}.nx-clean .searchrow input{flex:1 1 240px}.nx-clean .toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.nx-clean .plain{background:transparent;border:0;color:#e4bd9c;cursor:pointer;font:inherit;text-align:left;padding:10px 0}.nx-clean button:focus-visible{outline:2px solid #e4bd9c;outline-offset:3px}`}</style>
+<div className="nx-clean"><div className="toprow"><span className="muted">Inicio / NEXORA</span><div style={{display:'flex',gap:14,alignItems:'center'}}>{accessAction}<button className="plain" onClick={()=>go('Acerca de')}>Cómo funciona</button></div></div>
+<section style={{display:'grid',gap:12,padding:'24px 0'}}><span style={{color:'#b9d89a',fontSize:14}}>ECONOMÍA CIRCULAR · INTELIGENCIA ARTIFICIAL</span><h1 style={{fontSize:'clamp(28px,4vw,44px)',lineHeight:1.15}}>Convierte residuos en oportunidades.</h1><p className="muted">Identifica materiales, recupera su valor y conecta con la economía circular.</p><div><button className="action" onClick={()=>go('NEXORA Scan')}>Identificar un material <ArrowRight size={17} style={{verticalAlign:'middle'}}/></button></div></section>
+<section style={{display:'grid',gap:14}}><h2 style={{fontSize:23}}>¿Qué quieres hacer hoy?</h2><div className="task-grid">{tasks.map(([key,Icon,title,desc])=><button className="task" key={key} onClick={()=>go(key)}><Icon size={28} color="#d5a17c"/><strong style={{fontSize:18}}>{title}</strong><span className="muted">{desc}</span><ArrowRight size={18} color="#d5a17c"/></button>)}</div></section>
+<section style={{display:'grid',gap:12,borderTop:'1px solid #44483a',paddingTop:22}}><h2 style={{fontSize:22}}>¿Tienes otro desafío sostenible?</h2><p className="muted">Busca ideas para ahorrar agua, energía o aprovechar recursos.</p><form className="searchrow" onSubmit={e=>{e.preventDefault();onSearch()}}><input aria-label="Describe tu desafío" placeholder="Ej. Quiero reducir los residuos de mi negocio" value={challenge} onChange={e=>setChallenge(e.target.value)} required maxLength={1500}/><button className="action" disabled={busy||!loaded}>{busy?'Analizando…':'Buscar ideas'}</button></form>{error&&<p role="alert">{error}</p>}</section>
+<div className="toprow" style={{borderTop:'1px solid #44483a',paddingTop:12}}><button className="plain" onClick={()=>go('NEXORA Circular')}>Ver resumen circular →</button><button className="plain" onClick={()=>go('NEXORA Business')}><BriefcaseBusiness size={17} style={{verticalAlign:'middle'}}/> Planes y membresías →</button></div></div></main>
 }
