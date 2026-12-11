@@ -488,7 +488,7 @@ export default function Home() {
     go('Buscar');
   }
 
-  if (!authReady) return <main className="access-page"><p role="status">Abriendo NEXORA…</p></main>;
+  if (!authReady) return <main className="access-page"><p role="status">Abriendo REBUSKA…</p></main>;
 
   if (session && !legalAccepted) {
     if (legalLookup?.userId !== userId) return <main className="access-page"><p role="status">Verificando tu acceso…</p></main>;
@@ -503,14 +503,14 @@ export default function Home() {
   }
   return <div className={view === 'Inicio' ? 'shell reference-shell' : 'shell'}>
     <aside className="sidebar nexora-sidebar">
-      <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /><span>NEXORA</span></button>
+      <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="REBUSKA, inicio"><Mark small /><span>REBUSKA</span></button>
       <p className="sidebar-tagline">Motor inteligente de oportunidades sostenibles</p>
       <nav aria-label="Navegación principal">{(portalId?[["",destinations]]:[["Principal",destinations.filter(([k])=>["Inicio","Mi ecosistema"].includes(k))],["Economía circular",destinations.filter(([k])=>["NEXORA Circular","NEXORA Scan","Circular IA","Trazabilidad"].includes(k))],["Herramientas",destinations.filter(([k])=>["Buscar","Generar","Conectar","Simular","Monitorear","Escanea y ahorra"].includes(k))],["Negocio",destinations.filter(([k])=>k==="NEXORA Business")]]).map(([group,items])=><div key={group} style={{display:"grid",gap:3,marginBottom:10}}>{group&&<small style={{padding:"6px 12px",color:"#cbbba9",fontSize:11,letterSpacing:".06em",textTransform:"uppercase"}}>{group}</small>}{items.map(([label, Icon]) =>
         <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}><Icon size={19} aria-hidden="true" /><span>{label === 'Mi ecosistema' && !portalId ? 'Mis ecosistemas' : label}</span></button>
       )}</div>)}</nav>
       <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
     </aside>
-    {!(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de NEXORA" current={view} onSelect={go}
+    {!(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de REBUSKA" current={view} onSelect={go}
       items={destinations.filter(([key])=>['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key)).map(([key,Icon])=>
         [key,Icon,key==='NEXORA Circular'?'Circular':key==='NEXORA Scan'?'Scan':key==='Escanea y ahorra'?'Escanear':key==='Mi ecosistema'?'Ecosistemas':key])}
       more={destinations.filter(([key])=>!['Inicio','NEXORA Circular','NEXORA Scan','Mi ecosistema'].includes(key))} />}
@@ -526,14 +526,14 @@ export default function Home() {
         <section className="hero">
           <div className="city" aria-hidden="true" />
           <div className="hero-inner">
-            <div className="hero-brand"><Mark /><h1>NEXORA</h1></div>
+            <div className="hero-brand"><Mark /><h1>REBUSKA</h1></div>
             <p className="tagline">Motor inteligente de oportunidades sostenibles</p>
             <p className="intro-copy">Cuéntanos qué sobra, qué se desperdicia o qué te cuesta aprovechar.</p>
             {searchForm}
           </div>
         </section>
         <SearchTopics onChoose={chooseHomeTopic} />
-        <section className="nx-home-paths"><article><Search size={28}/><h2>Resuelve una problemática</h2><p>Descubre una propuesta integral desde una sola búsqueda.</p><button className="primary" onClick={()=>go("Buscar")}>Explorar oportunidades <ArrowRight size={18}/></button></article><article><Network size={28}/><h2>Gestiona tu ecosistema</h2><p>Organiza proyectos, conexiones, impacto y seguimiento en tu espacio personalizado.</p><button className="secondary" onClick={()=>go("Mi ecosistema")}>Abrir Mi ecosistema <ArrowRight size={18}/></button></article></section><h2 className="nx-tools-title">Herramientas para profundizar</h2><section className="tools" aria-label="Funciones de NEXORA">{functions.map(([label, Icon, description]) =>
+        <section className="nx-home-paths"><article><Search size={28}/><h2>Resuelve una problemática</h2><p>Descubre una propuesta integral desde una sola búsqueda.</p><button className="primary" onClick={()=>go("Buscar")}>Explorar oportunidades <ArrowRight size={18}/></button></article><article><Network size={28}/><h2>Gestiona tu ecosistema</h2><p>Organiza proyectos, conexiones, impacto y seguimiento en tu espacio personalizado.</p><button className="secondary" onClick={()=>go("Mi ecosistema")}>Abrir Mi ecosistema <ArrowRight size={18}/></button></article></section><h2 className="nx-tools-title">Herramientas para profundizar</h2><section className="tools" aria-label="Funciones de REBUSKA">{functions.map(([label, Icon, description]) =>
           <button className="tool-card" key={label} onClick={() => go(label)}><Icon size={29} strokeWidth={1.65} /><strong>{label}</strong><span>{description}</span></button>
         )}</section>
         <section className="impact" aria-label="Dimensiones de impacto">
@@ -577,9 +577,9 @@ export default function Home() {
         {view === 'Escanea y ahorra' && <ReceiptSavings key={String(userId || 'invitado') + ':' + String(scopedId || 'general')} storageScope={String(userId || 'invitado') + ':' + String(scopedId || 'general')} />}
         {view === 'Buscar' && <section className="nx-focus">
           {!result ? <div className="nx-focus-welcome"><Mark/><h1>¿Qué necesitas solucionar?</h1><p>Transforma tu necesidad en una oportunidad sostenible.</p>{searchForm}</div> : <>
-            <div className="nx-focus-top"><span>NEXORA · Asesor sostenible</span><button className="secondary" onClick={()=>{update(previous=>({...previous,activeId:null}));setChallenge('');}}>Nueva consulta</button></div>
+            <div className="nx-focus-top"><span>REBUSKA · Asesor sostenible</span><button className="secondary" onClick={()=>{update(previous=>({...previous,activeId:null}));setChallenge('');}}>Nueva consulta</button></div>
             <div className="nx-question">{submitted}</div>
-            <article className="nx-answer"><div className="nx-eyebrow"><Leaf size={16}/> NEXORA</div>
+            <article className="nx-answer"><div className="nx-eyebrow"><Leaf size={16}/> REBUSKA</div>
               <p className="nx-answer-lead">{result.summary}</p>
               {(result.solutions||[]).map(([title,detail],i)=><section key={i}><h3>{i+1}. {title}</h3><p style={{whiteSpace:'pre-line'}}>{detail}</p></section>)}
               {result.providerFallback && <small role="status">{result.notice}</small>}
@@ -773,7 +773,7 @@ export default function Home() {
             </div>}
             {view !== 'Conectar' && <><h2>Quién podría ayudarte</h2>
               <div className="ecosystem" aria-label="Actores potenciales del ecosistema">
-                <div className="hub"><Mark small /><strong>NEXORA</strong></div>
+                <div className="hub"><Mark small /><strong>REBUSKA</strong></div>
                 <div className="ecosystem-actors">{result.partners.map((partner, index) => <div key={index}><Network size={18} />{partner}</div>)}</div>
               </div><h2>Ideas para resolver tu reto</h2><div className="result-grid">{result.solutions.map(([title, detail], index) => <article key={index}><Layers3 size={21} /><h3>{title}</h3><p>{detail}</p><button className="secondary" onClick={() => saveInitiative({ solution: { title, detail } })} aria-pressed={active.solution?.title === title}>{active.solution?.title === title ? 'Solución elegida' : 'Usar esta idea'}</button></article>)}</div></>}
             {view === 'Generar' && active.solution && <form className="fields" key={active.initiativeId} onSubmit={event => {
@@ -804,7 +804,7 @@ export default function Home() {
         {view === 'Simular' && <ImpactDemo />}
         {view === 'Simular' && scopedId && !active && <div className="panel"><p>Elige una necesidad de este espacio para guardar la simulación con el proyecto.</p></div>}
         {view === 'Simular' && (!scopedId || active) && <div className="panel">
-          <p>Escribe tus mejores estimaciones. NEXORA calcula cuánto material podrías aprovechar y cuánto dinero quedaría al mes después de pagar los costos.</p>
+          <p>Escribe tus mejores estimaciones. REBUSKA calcula cuánto material podrías aprovechar y cuánto dinero quedaría al mes después de pagar los costos.</p>
           {!Object.values(scenario).some(Boolean) && <button type="button" className="secondary" onClick={() => setScenario({
             volume: '1000', rate: '60', saving: '2000', cost: '200000', participants: '8',
           })}>Usar números de ejemplo</button>}
@@ -881,6 +881,6 @@ export default function Home() {
     {(!portalId || organization || isHotelDemo) && <AssistantChat
       key={JSON.stringify([userId, portalId, organization?.initiativeId, active?.initiativeId])}
       organization={isHotelDemo ? { name: 'Hotel Bahía Circular', type: 'Hotel', environmentalGoal: 'Aprovechar los restos de comida' } : organization?.organization}
-      project={isHotelDemo ? undefined : active} space="Administración de NEXORA" />}
+      project={isHotelDemo ? undefined : active} space="Administración de REBUSKA" />}
   </div>;
 }
