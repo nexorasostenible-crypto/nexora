@@ -13,7 +13,7 @@ const actions = {
 };
 
 export const workspaces = {
-  admin: { title: 'Administración general', intro: 'Autoriza cuentas, gestiona el programa de puntos y supervisa las operaciones.', Icon: ShieldCheck, tabs: [['accounts','Accesos y perfiles'],['points','Catálogo de puntos'],['records','Operaciones']], actions: ['map','market'] },
+  admin: { title: 'Administración general', intro: 'Autoriza cuentas, gestiona el programa de puntos y supervisa las operaciones.', Icon: ShieldCheck, tabs: [['accounts','Accesos y perfiles'],['cards','Tarjetas REBUSKA'],['points','Catálogo de puntos'],['records','Operaciones']], actions: ['map','market'] },
   operator: { title: 'Punto de atención', intro: 'Inscribe recicladores, consulta sus tarjetas y registra operaciones en su nombre.', Icon: CreditCard, tabs: [['points','Atención y tarjetas'],['records','Operaciones de la tarjeta']], actions: ['map','market'] },
   citizen: { title: 'Mis reportes', intro: 'Ubica y reporta plástico para que un equipo pueda organizar su recuperación.', Icon: MapPin, tabs: [['records','Mis reportes']], actions: ['report','map'] },
   recycler: { title: 'Espacio del reciclador', intro: 'Encuentra lugares de recuperación, registra material y aporta a solicitudes industriales.', Icon: Package, tabs: [['records','Mi actividad']], actions: ['map','report','publish','market'] },
@@ -36,6 +36,7 @@ const roleTasks = {
   },
   admin: {
     accounts: ['Revisar solicitudes de cuenta', 'Aprobar o rechazar accesos', 'Asignar perfiles a cuentas confirmadas'],
+    cards: ['Emitir tarjetas QR con consentimiento y asignarlas a un operador', 'Consultar tarjetas por código y volver a imprimirlas', 'Consultar el saldo de puntos de una tarjeta'],
     points: ['Registrar recompensas y patrocinadores', 'Actualizar el presupuesto y el inventario disponible', 'Consultar indicadores del programa de puntos'],
     records: ['Consultar reportes, lotes y solicitudes registradas', 'Revisar el avance del acopio y los resultados de las entregas'],
   },

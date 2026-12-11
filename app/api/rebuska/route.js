@@ -86,11 +86,23 @@ export async function POST(request) {
     return GET(request);
   }
 
+  let fields = body.fields;
+  if (body.action === 'pointEnroll' && user.role === 'admin') {
+    const email = typeof fields.operatorEmail === 'string' ? fields.operatorEmail.trim().toLowerCase() : '';
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return accessResponse({ error: 'Indica el correo del operador que atenderá esta tarjeta.' }, 422);
+    }
+    const found = await user.db.rpc('rebuska_resolve_operator', { account_email: email });
+    if (found.error) return accessResponse({ error: 'No se pudo verificar el operador.' }, 503);
+    if (!found.data) return accessResponse({ error: 'El correo debe pertenecer a un operador autorizado con cuenta confirmada.' }, 422);
+    fields = { ...fields, operator: 'operator:' + found.data };
+  }
+
   for (let attempt = 0; attempt < 6; attempt++) {
     const row = await read(user.db);
     if (row.error) return accessResponse({ error: 'No se pudo cargar la operación.' }, 503);
     let next;
-    try { next = transact(row.data.data, user.actor, body.action, body.fields); }
+    try { next = transact(row.data.data, user.actor, body.action, fields); }
     catch (error) { return accessResponse({ error: error.message }, 422); }
     const saved = await user.db.from('rebuska_workspace').update({
       data: next, revision: row.data.revision + 1,

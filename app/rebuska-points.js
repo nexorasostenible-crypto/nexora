@@ -125,37 +125,39 @@ function CatalogAdmin({ rewards, mutate }) {
   </details>;
 }
 
-export default function RebuskaPoints({ state, actor, operatorId, activeCode, setActiveCode, mutate, go }) {
+export default function RebuskaPoints({ area, state, actor, operatorId, activeCode, setActiveCode, mutate, go }) {
   const data = pointsData(state);
   const member = memberByCode(state, activeCode);
   const [lookup, setLookup] = useState('');
   const [error, setError] = useState('');
   const operator = actor === 'operator';
+  const adminCards = actor === 'admin' && area === 'cards';
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
   const daily = state.reports.filter(report => new Date(report.date).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }) === today);
   const balance = member ? pointsBalance(state, member.code) : 0;
   const entries = data.ledger.filter(entry => entry.code === member?.code);
   const [receipt, setReceipt] = useState(null);
   return <section className="rb-section" aria-label="REBUSKA Puntos">
-    <div><h2>REBUSKA Puntos</h2><p>Atención presencial y recompensas patrocinadas. Los puntos son adicionales al pago por el plástico.</p></div>
-    {actor === 'admin' && <>
+    <div><h2>{adminCards ? 'Emisión y consulta de tarjetas' : 'REBUSKA Puntos'}</h2><p>{adminCards ? 'Emite una tarjeta con QR y asígnala al punto que atenderá al reciclador. Puedes consultar y reimprimir tarjetas existentes.' : 'Atención presencial y recompensas patrocinadas. Los puntos son adicionales al pago por el plástico.'}</p></div>
+    {actor === 'admin' && !adminCards && <>
       <CatalogAdmin rewards={data.rewards} mutate={mutate} />
       <p>{data.members.length} tarjetas emitidas · {data.ledger.filter(entry => entry.points > 0).reduce((sum, entry) => sum + entry.points, 0)} puntos acreditados · {data.ledger.filter(entry => entry.points < 0).length} canjes registrados.</p>
     </>}
-    {operator && <>
-      <div className="rb-actions">
+    {(operator || adminCards) && <>
+      {operator && <div className="rb-actions">
         <button type="button" className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Consultar oportunidades</button>
         <button type="button" className="rb-secondary" onClick={() => printPointDocument('Reportes de recuperación · ' + today,
           daily.length ? daily.map(report => report.location + ' · ' + (report.material || 'Tipo sin identificar') + ' · ≈ ' + report.kg + ' kg · ' + statuses[report.status] + ' · ' + report.access) : ['Sin reportes de recuperación de hoy.']
         )}>Imprimir reportes del día</button>
-      </div>
+      </div>}
       <details className="rb-details"><summary>Inscribir reciclador presencialmente</summary>
         <PointForm label="Registrar tarjeta" onSubmit={async fields => {
           const result = await mutate('pointEnroll', fields);
           if (result) { setActiveCode(pointsData(result).members.at(-1).code); setReceipt(null); }
           return result;
         }}>
-          <p>Usa un nombre patrocinadas. En la operación presencial bastará el nombre y el consentimiento. La tarjeta solo contiene un identificador y el nombre impreso.</p>
+          <p>Registra el nombre con autorización del reciclador. El QR contiene únicamente el identificador de su tarjeta.</p>
+          {adminCards && <label>Correo del operador a cargo<input name="operatorEmail" type="email" required maxLength={254} /></label>}
           <label>Nombre para la tarjeta<input name="name" required minLength={2} maxLength={120} /></label>
           <label className="rb-consent"><input type="checkbox" name="consent" required /> La persona autorizó el registro presencial para gestionar su tarjeta, los puntos y los canjes.</label>
         </PointForm>
@@ -163,7 +165,7 @@ export default function RebuskaPoints({ state, actor, operatorId, activeCode, se
       <form className="rb-form rb-card" onSubmit={event => {
         event.preventDefault();
         const found = memberByCode(state, lookup);
-        if (found?.operator !== operatorId) { setError('Tarjeta inexistente o fuera de este punto de atención.'); setActiveCode(''); return; }
+        if (!found || (!adminCards && found.operator !== operatorId)) { setError('Tarjeta inexistente o fuera de este punto de atención.'); setActiveCode(''); return; }
         setError(''); setActiveCode(found.code); setReceipt(null);
       }}>
         <label>Escanear QR con lector o digitar código<input value={lookup} onChange={event => setLookup(event.target.value)} placeholder="RB-XXXXXXXXXXXX" required autoComplete="off" /></label>
@@ -173,6 +175,7 @@ export default function RebuskaPoints({ state, actor, operatorId, activeCode, se
       {member && <div className="rb-card" key={member.code}>
         <PrintCard member={member} />
         <h3>Saldo disponible: {balance} puntos</h3>
+        {operator && <>
         <div className="rb-actions">
           <button className="rb-secondary" type="button" onClick={() => go('Mercado del plástico')}>Gestionar material y acopios</button>
           <button className="rb-secondary" type="button" onClick={() => { setActiveCode(''); setReceipt(null); }}>Cerrar atención</button>
@@ -196,6 +199,7 @@ export default function RebuskaPoints({ state, actor, operatorId, activeCode, se
           <span>{entry.concept} · {entry.points > 0 ? '+' : ''}{entry.points} puntos · {entry.date.slice(0, 10)}</span>
           <button type="button" className="rb-secondary" onClick={() => printEntry(member, entry)}>Imprimir movimiento</button>
         </div>)}
+        </>}
       </div>}
     </>}
   </section>;
