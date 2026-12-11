@@ -278,3 +278,12 @@
     padding-inline: clamp(30px, 3.1vw, 68px);
   }
 }
+
+.rb-workspace-head { display: grid; gap: 18px; padding: clamp(17px, 3vw, 32px); border: 1px solid var(--rb-border); border-left: 4px solid var(--rb-copper); border-radius: 14px; background: linear-gradient(110deg,#eaf5ee,#fff 76%); }
+.rb-workspace-heading { display: flex; gap: 13px; align-items: start; }
+.rb-workspace-heading > .rb-path-icon { flex: none; }
+.rb-workspace-heading p { color: var(--rb-muted); margin-top: 5px; }
+.rb-app .rb-workspace-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; overflow: visible; }
+.rb-app .rb-workspace-tabs button { margin: 0; min-height: 42px; background: #fff; border: 1px solid var(--rb-border); color: #075d49; padding: 7px 11px; border-radius: 8px; font-weight: 750; }
+.rb-app .rb-workspace-tabs button[aria-current=page], .rb-app .rb-workspace-tabs button:hover { background: #e3f3e9; border-color: #a8c9b8; }
+.rb-app .rb-access-gate { max-width: 720px; gap: 14px; }

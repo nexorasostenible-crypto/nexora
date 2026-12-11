@@ -5,6 +5,7 @@ import { ArrowRight, Bell, LocateFixed, Search, MapPin, Package, CreditCard, Cha
 import AccountAdmin from './rebuska-account-admin';
 import RebuskaCarousel from './rebuska-carousel';
 import PointsGuide from './rebuska-benefits-card';
+import { AccessGate, WorkspaceHeader, workspaces } from './rebuska-workspace';
 import LegalNotice from './legal-notice';
 import RebuskaPoints, { printPointDocument } from './rebuska-points';
 import { memberByCode } from '../lib/rebuska-points.mjs';
@@ -295,6 +296,7 @@ export default function RebuskaPlatform() {
   const activeMember = operator ? memberByCode(state, activeCode) : null;
   const actor = activeMember?.code ?? identity?.actor;
   const [view, setView] = useState('Inicio');
+  const [selectedArea, setSelectedArea] = useState(null);
   const [reporting, setReporting] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [session, setSession] = useState(null);
@@ -356,6 +358,17 @@ export default function RebuskaPlatform() {
     setFeedback(null);
     window.scrollTo(0, 0);
   }
+  function openWorkspaceAction(action) {
+    if (action === 'map' || action === 'report') {
+      go('Mapa de recuperación');
+      if (action === 'report') setReporting(true);
+    } else {
+      go('Mercado del plástico');
+      if (action === 'publish' || action === 'request') setPublishing(true);
+    }
+  }
+  const layout = workspaces[profile];
+  const area = layout?.tabs.some(([key]) => key === selectedArea) ? selectedArea : layout?.tabs[0]?.[0];
   const notices = state.notices.filter((notice) => notice.to === actor);
   const metrics = state.indicators ?? impact(state);
   const metricRows = [
@@ -392,7 +405,8 @@ export default function RebuskaPlatform() {
       <nav className="rb-nav" aria-label="Navegación principal">{pages.map((destination) => <button type="button" key={destination} aria-current={view === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>
     </header>
     <main className="rb-main">
-      {!session && view !== 'Inicio' && <div className="rb-access"><p>Accede con tu cuenta para consultar el mapa, operar lotes o atender en un punto REBUSKA.</p><div className="rb-actions"><a className="rb-primary" href="/cuenta">Iniciar sesión</a><a className="rb-secondary" href="/cuenta?modo=solicitud">Solicitar cuenta</a></div></div>}
+      {!session && view !== 'Inicio' && <AccessGate heading={view} />}
+      {session && !ready && view !== 'Inicio' && !feedback && <p role="status">Cargando las herramientas de tu perfil…</p>}
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
       {view === 'Inicio' && <>
         <section className="rb-banner rb-banner-editorial">
@@ -453,8 +467,8 @@ export default function RebuskaPlatform() {
         </section>
       </>}
       {operator && activeMember && view !== 'Mis operaciones' && <p className="rb-success">Atención activa: {activeMember.code}. <button className="rb-secondary" onClick={() => go('Mis operaciones')}>Volver a la tarjeta</button></p>}
-      {view === 'Mapa de recuperación' && <Recovery state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
-      {view === 'Mercado del plástico' && <>
+      {ready && view === 'Mapa de recuperación' && <Recovery state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
+      {ready && view === 'Mercado del plástico' && <>
         <div className="rb-between"><h1>Mercado del plástico</h1>{(profile === 'buyer' || profile === 'entrepreneur' || isCollector(actor)) && <button className="rb-primary" onClick={() => setPublishing(!publishing)}>{publishing ? 'Cerrar formulario' : profile === 'buyer' ? 'Publicar solicitud' : 'Publicar material'}</button>}</div>
         {publishing && profile === 'buyer' && <RequestForm mutate={mutate} onDone={() => setPublishing(false)} />}
         {publishing && (profile === 'entrepreneur' || isCollector(actor)) && <LotForm mutate={mutate} onDone={() => setPublishing(false)} session={session} />}
@@ -469,27 +483,21 @@ export default function RebuskaPlatform() {
           </article>)}</div>
         </section>
       </>}
-      {view === 'Mis operaciones' && <>
-        <h1>Mis operaciones</h1>
-        {profile === 'admin' && <AccountAdmin token={session.access_token} />}
-        {profile === 'entrepreneur' && <section className="rb-card">
-          <h2>Excedentes de plástico</h2><p>Publica el plástico de tu actividad y consulta solicitudes de empresas transformadoras.</p>
-          <div className="rb-actions">
-            <button className="rb-primary" onClick={() => { go('Mercado del plástico'); setPublishing(true); }}>Publicar un lote de plástico</button>
-            <button className="rb-secondary" onClick={() => go('Mercado del plástico')}>Consultar demanda industrial</button>
-          </div>
-        </section>}
-        {profile === 'admin' && <details className="rb-details"><summary>Asignar perfil operativo</summary>
+      {ready && layout && view === 'Mis operaciones' && <>
+        <WorkspaceHeader layout={layout} area={area} onArea={setSelectedArea} onAction={openWorkspaceAction} />
+        {profile === 'admin' && area === 'accounts' && <AccountAdmin token={session.access_token} />}
+        {profile === 'admin' && area === 'accounts' && <details className="rb-details"><summary>Asignar perfil operativo</summary>
           <Form action="assignRole" mutate={mutate} label="Guardar perfil">
             <label>Correo de una cuenta confirmada<input name="email" type="email" required maxLength={254} /></label>
             <label>Perfil autorizado<select name="role">{['citizen','recycler','entrepreneur','collection','buyer','logistics','operator'].map(key => <option value={key} key={key}>{roles[key]}</option>)}</select></label>
           </Form>
-        </details>}<p>{profile ? 'Perfil: ' + roles[profile] : 'Inicia sesión para consultar tus operaciones.'}</p>
-        {(operator || profile === 'admin') && <RebuskaPoints state={state} actor={profile} operatorId={identity.actor} activeCode={activeCode} setActiveCode={setActiveCode} mutate={mutate} go={go} />}
-        {!myReports.length && !myRequests.length && !myLots.length && <p>Aún no tienes operaciones para este perfil.</p>}
-        {myReports.length > 0 && <section className="rb-section"><h2>Reportes y recuperaciones</h2><div className="rb-grid">{myReports.map((report) => <ReportCard key={report.id} report={report} actor={actor} mutate={mutate} session={session} />)}</div></section>}
-        {myLots.length > 0 && <section className="rb-section"><h2>Material registrado</h2><div className="rb-grid">{myLots.map((lot) => <article className="rb-card" key={lot.id}><h3>{lot.material} · {units(lot.kg)}</h3><p>{units(reserved(state, lot.id))} comprometidos o verificados.</p><small>{lot.description} · {dateLabel(lot.date)}</small></article>)}</div></section>}
-        {myRequests.length > 0 && <section className="rb-section"><h2>Acopios, entregas y resultados</h2><div className="rb-grid">{myRequests.map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} operator={operator} operations />)}</div></section>}
+        </details>}
+        {area === 'points' && (operator || profile === 'admin') && <RebuskaPoints state={state} actor={profile} operatorId={identity.actor} activeCode={activeCode} setActiveCode={setActiveCode} mutate={mutate} go={go} />}
+        {operator && area === 'records' && !activeMember && <section className="rb-card"><p>Selecciona la tarjeta de la persona que estás atendiendo para consultar sus operaciones.</p><button className="rb-primary" onClick={() => setSelectedArea('points')}>Abrir atención y tarjetas</button></section>}
+        {area === 'records' && (!operator || activeMember) && !myReports.length && !myRequests.length && !myLots.length && <p className="rb-empty">Aún no hay operaciones registradas en este espacio.</p>}
+        {area === 'records' && myReports.length > 0 && <section className="rb-section"><h2>Reportes y recuperaciones</h2><div className="rb-grid">{myReports.map((report) => <ReportCard key={report.id} report={report} actor={actor} mutate={mutate} session={session} />)}</div></section>}
+        {area === 'records' && myLots.length > 0 && <section className="rb-section"><h2>Material registrado</h2><div className="rb-grid">{myLots.map((lot) => <article className="rb-card" key={lot.id}><h3>{lot.material} · {units(lot.kg)}</h3><p>{units(reserved(state, lot.id))} comprometidos o verificados.</p><small>{lot.description} · {dateLabel(lot.date)}</small></article>)}</div></section>}
+        {area === 'records' && myRequests.length > 0 && <section className="rb-section"><h2>Acopios, entregas y resultados</h2><div className="rb-grid">{myRequests.map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} operator={operator} operations />)}</div></section>}
       </>}
     </main>
     <footer className="rb-site-footer"><div className="rb-footer">
