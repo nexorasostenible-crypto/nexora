@@ -59,10 +59,6 @@ export function CitizenHeader({ onReport, onMap }) {
   return <section className="rb-citizen-hero" aria-labelledby="rb-citizen-title">
     <figure className="rb-citizen-photo">
       <img src="/rebuska/ciudadano-la-boquilla.webp" alt="Embarcaciones en La Boquilla, Cartagena de Indias" width="1500" height="1000" />
-      <figcaption>
-        <span><MapPin size={15} aria-hidden="true" /> La Boquilla, Cartagena</span>
-        <small><a href="https://commons.wikimedia.org/wiki/File:Boats_in_La_Boquilla.jpg">Bernard Gagnon</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · Foto reencuadrada</small>
-      </figcaption>
     </figure>
     <div className="rb-citizen-hero-copy">
       <h1 id="rb-citizen-title">Mi espacio ciudadano</h1>

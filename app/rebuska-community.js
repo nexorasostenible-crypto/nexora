@@ -47,7 +47,7 @@ function CommunityPost({ post, profile, mutate }) {
   </article>;
 }
 
-export default function Community({ posts, profile, mutate }) {
+export default function Community({ posts, profile, mutate, onReport }) {
   const [filter, setFilter] = useState('open');
   const [publishing, setPublishing] = useState(false);
   const [kind, setKind] = useState('need');
@@ -71,8 +71,11 @@ export default function Community({ posts, profile, mutate }) {
 
   return <section className="rb-section rb-citizen-tracking rb-community">
     <div className="rb-between rb-citizen-tracking-head">
-      <h2><Handshake size={23} aria-hidden="true" /> Solicitudes y aliados</h2>
+      <h2><Handshake size={23} aria-hidden="true" /> {onReport ? 'Publicaciones de la comunidad' : 'Solicitudes y aliados'}</h2>
+      <div className="rb-actions">
+      {onReport && <button className="rb-secondary" onClick={onReport}><MapPin size={17} aria-hidden="true" /> Reportar plástico</button>}
       {profile === 'citizen' && <button className="rb-primary" onClick={() => setPublishing(!publishing)} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
+      </div>
     </div>
     {publishing && <form className="rb-form rb-card" onSubmit={publish}>
       <label>¿Qué necesitas publicar?<select name="kind" value={kind} onChange={event => setKind(event.target.value)}>

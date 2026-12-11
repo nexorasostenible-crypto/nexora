@@ -22,6 +22,7 @@ const cartagena = { lat: 10.4005, lng: -75.5105 };
 const format = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
 const currency = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 const units = (n) => format.format(n) + ' kg';
+const reportWeight = (kg) => kg == null ? 'Peso por estimar' : '≈ ' + units(kg);
 const money = (n) => currency.format(n);
 const localDate = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
 const dateLabel = (value) => value.slice(0, 10);
@@ -102,44 +103,46 @@ function Scan({ image, session }) {
   </details>;
 }
 
-function Form({ action, mutate, children, extras = {}, onDone, label }) {
+function Form({ action, mutate, children, extras = {}, onDone, label, disabled = false }) {
   return <form className="rb-form" onSubmit={async (event) => {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     if (await mutate(action, { ...fields, ...extras })) onDone?.();
-  }}>{children}<button className="rb-primary">{label}</button></form>;
+  }}>{children}<button className="rb-primary" disabled={disabled}>{label}</button></form>;
 }
 
-function ReportForm({ mutate, session, onDone, mapPoint }) {
+function ReportForm({ mutate, session, onDone, mapPoint, compact }) {
   const [image, setImage] = useState('');
   const [point, setPoint] = useState(() => mapPoint ?? { lat: '', lng: '' });
   useEffect(() => { if (mapPoint) setPoint(mapPoint); }, [mapPoint]);
   const [geoError, setGeoError] = useState('');
-  return <section className="rb-card">
+  return <section id={compact ? 'rb-citizen-report-form' : undefined} className={compact ? 'rb-card rb-report-compact' : 'rb-card'}>
     <h2>Reportar plástico</h2>
     <p>Reporta desde un lugar seguro. Marca como peligroso o inaccesible cualquier punto que requiera intervención autorizada.</p>
-    <Form action="report" mutate={mutate} label="Guardar reporte" extras={{ photo: image }} onDone={onDone}>
+    <Form action="report" mutate={mutate} label="Guardar reporte" disabled={compact && (!image || point.lat === '')} extras={{ photo: image, ...(compact ? point : {}) }} onDone={onDone}>
       <PhotoField required onPhoto={setImage} />
       <label>Lugar<input name="location" required placeholder="Ej. playa o sector de Cartagena" maxLength={150} /></label>
-      <label>Localidad, si la conoces<select name="locality" defaultValue=""><option value="">Por identificar</option>{Object.entries(localities).map(([key, item]) => <option key={key} value={key}>{item.title}</option>)}</select></label>
+      {!compact && <><label>Localidad, si la conoces<select name="locality" defaultValue=""><option value="">Por identificar</option>{Object.entries(localities).map(([key, item]) => <option key={key} value={key}>{item.title}</option>)}</select></label>
       <div className="rb-fields">
         <label>Latitud<input name="lat" type="number" step="any" min="10" max="11" required value={point.lat} onChange={(event) => setPoint({ ...point, lat: event.target.value })} /></label>
         <label>Longitud<input name="lng" type="number" step="any" min="-76" max="-74" required value={point.lng} onChange={(event) => setPoint({ ...point, lng: event.target.value })} /></label>
-      </div>
-      <button type="button" className="rb-secondary" onClick={() => {
+      </div></>}
+      <div className="rb-actions"><button type="button" className="rb-secondary" onClick={() => {
         setGeoError('');
-        if (!navigator.geolocation) { setGeoError('Ubicación no disponible. Puedes escribir las coordenadas.'); return; }
+        if (!navigator.geolocation) { setGeoError('Ubicación no disponible. Puedes ' + (compact ? 'marcar el punto en el mapa.' : 'escribir las coordenadas.')); return; }
         navigator.geolocation.getCurrentPosition(({ coords }) => setPoint({ lat: coords.latitude, lng: coords.longitude }),
-          () => setGeoError('No se pudo obtener la ubicación. Puedes escribir las coordenadas.'), { timeout: 8000 });
+          () => setGeoError('No se pudo obtener la ubicación. Puedes ' + (compact ? 'marcar el punto en el mapa.' : 'escribir las coordenadas.')), { timeout: 8000 });
       }}><LocateFixed size={18} /> Usar mi ubicación</button>
+      {compact && <a className="rb-secondary" href="#rb-report-map"><MapPin size={17} aria-hidden="true" /> Marcar en el mapa</a>}</div>
+      {compact && <p role="status">{point.lat !== '' ? 'Ubicación seleccionada' : 'Selecciona la ubicación del punto.'}</p>}
       {geoError && <p role="status">{geoError}</p>}
-      <label>Descripción<textarea name="description" required maxLength={600} /></label>
-      <div className="rb-fields">
+      <label>{compact ? 'Nota (opcional)' : 'Descripción'}<textarea name="description" rows={compact ? 2 : undefined} required={!compact} maxLength={600} /></label>
+      {!compact && <div className="rb-fields">
         <label>Tipo de plástico<PlasticSelect optional /></label>
         <label>Cantidad aproximada (kg)<Quantity /></label>
-      </div>
+      </div>}
       <label>Condiciones de acceso<select name="access" required defaultValue=""><option value="">Selecciona las condiciones</option><option>Seguro desde espacio público</option><option>Peligroso</option><option>Inaccesible</option></select></label>
-      <Scan key={image} image={image} session={session} />
+      {!compact && <Scan key={image} image={image} session={session} />}
     </Form>
   </section>;
 }
@@ -236,7 +239,7 @@ function ReportCard({ report, actor, mutate, session, select }) {
     {report.photo && <img className="rb-card-photo" src={report.photo} alt={'Plástico reportado en ' + report.location} />}
     <div className="rb-between"><h3>{report.location}</h3><span className="rb-tag">{statuses[report.status]}</span></div>
     <p>{report.description}</p>
-    <small>{report.material || 'Tipo sin identificar'} · ≈ {units(report.kg)} · {dateLabel(report.date)}</small>
+    <small>{report.material || 'Tipo sin identificar'} · {reportWeight(report.kg)} · {dateLabel(report.date)}</small>
     <p>Acceso: {report.access}</p>
     {report.access !== 'Seguro desde espacio público' && <p className="rb-warning">No ingreses ni intentes recuperarlo. Informa a la autoridad o al operador competente.</p>}
     {select && <button type="button" className="rb-secondary" onClick={() => select(report)}>Ver en el mapa</button>}
@@ -259,7 +262,8 @@ function Recovery({ state, actor, mutate, session, query, reporting, setReportin
   const [position, setPosition] = useState(null);
   const [draft, setDraft] = useState(null);
   const [geoError, setGeoError] = useState('');
-  const canReport = actor?.startsWith('citizen:') || isCollector(actor);
+  const citizen = actor?.startsWith('citizen:');
+  const canReport = citizen || isCollector(actor);
   const change = (event) => setFilter({ ...filter, [event.target.name]: event.target.value });
   const rows = state.reports.filter((report) =>
     (!locality || report.locality === locality) &&
@@ -273,7 +277,8 @@ function Recovery({ state, actor, mutate, session, query, reporting, setReportin
       {canReport ? <button className="rb-primary" onClick={() => { setDraft(null); setReporting(!reporting); }}>{reporting ? 'Cerrar formulario' : 'Reportar plástico'}</button> :
       !session && <a className="rb-primary" href="/cuenta">Entrar para reportar</a>}
     </div>
-    <section className="rb-recovery-board">
+    {reporting && canReport && <ReportForm mutate={mutate} session={session} compact={citizen} mapPoint={draft} onDone={() => { setDraft(null); setReporting(false); onReportSaved?.(); }} />}
+    <section id="rb-report-map" className="rb-recovery-board">
       <div className="rb-recovery-toolbar">
         <label>Localidad<select value={locality} onChange={event => { setLocality(event.target.value); setSelectedId(null); setFocus(null); }}>
           <option value="">Toda Cartagena</option>{Object.entries(localities).map(([key, item]) => <option value={key} key={key}>{item.title}</option>)}
@@ -288,7 +293,10 @@ function Recovery({ state, actor, mutate, session, query, reporting, setReportin
         <div className="rb-recovery-canvas">
           <RecoveryMap reports={rows} locality={locality} focus={focus} draft={reporting ? draft : null}
             onSelect={setSelectedId} onPick={reporting && canReport ? ({ lat, lng }) => {
-              if (lat >= 10 && lat <= 11 && lng >= -76 && lng <= -74) setDraft({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
+              if (lat >= 10 && lat <= 11 && lng >= -76 && lng <= -74) {
+                setDraft({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
+                if (citizen) document.getElementById('rb-citizen-report-form')?.scrollIntoView({ block: 'start' });
+              }
             } : undefined} />
           <div className="rb-recovery-legend"><span>Marcador sólido: reporte</span><span>Círculo de color: referencia territorial</span></div>
           <div className="rb-recovery-legend" aria-label="Colores de las localidades">
@@ -308,7 +316,7 @@ function Recovery({ state, actor, mutate, session, query, reporting, setReportin
               !rows.length ? <p>{state.reports.length ? 'No hay reportes con estos filtros. Los sectores siguen disponibles para orientarte.' : 'Aún no hay reportes registrados. Los círculos del mapa sirven de referencia para ubicarte.'}</p> :
               <><p>{rows.length} {rows.length === 1 ? 'reporte encontrado' : 'reportes encontrados'}</p><ul>
                 {rows.map(report => <li key={report.id}><button type="button" onClick={() => { setSelectedId(report.id); setFocus(report); }}>
-                  <strong>{report.location}</strong><small>{statuses[report.status]} · {report.material || 'Sin clasificar'} · {units(report.kg)}</small>
+                  <strong>{report.location}</strong><small>{statuses[report.status]} · {report.material || 'Sin clasificar'} · {reportWeight(report.kg)}</small>
                 </button></li>)}
               </ul></>}
           </>}
@@ -329,7 +337,6 @@ function Recovery({ state, actor, mutate, session, query, reporting, setReportin
         {geoError && <p role="status">{geoError}</p>}
       </details>
     </section>
-    {reporting && canReport && <ReportForm mutate={mutate} session={session} mapPoint={draft} onDone={() => { setDraft(null); setReporting(false); onReportSaved?.(); }} />}
   </>;
 }
 
@@ -467,7 +474,7 @@ export default function RebuskaPlatform() {
         </div>
       </div>
       {authResolved && (!session || ready) && <nav className="rb-nav" aria-label="Navegación principal">{citizen ? <>
-        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'records' ? 'page' : undefined} onClick={() => openCitizenArea('records')}>Mis reportes</button>
+        <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'records' ? 'page' : undefined} onClick={() => openCitizenArea('records')}>Inicio ciudadano</button>
         <button type="button" aria-current={currentView === 'Mapa de recuperación' ? 'page' : undefined} onClick={() => go('Mapa de recuperación')}>Mapa de recuperación</button>
         <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'community' ? 'page' : undefined} onClick={() => openCitizenArea('community')}>Solicitudes y aliados</button>
         <button type="button" aria-current={currentView === 'Mis operaciones' && area === 'updates' ? 'page' : undefined} onClick={() => openCitizenArea('updates')}>Novedades</button>
@@ -521,7 +528,7 @@ export default function RebuskaPlatform() {
           <h2 id="rb-activity-title">Actividad reciente</h2>
           <div className="rb-activity-grid">
             <article className="rb-card rb-activity"><div className="rb-between"><h3>Puntos de recuperación</h3><button className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Ver mapa</button></div>
-              {state.reports.length ? <ul>{state.reports.slice(0, 3).map(report => <li key={report.id}><strong>{report.location}</strong><small>{statuses[report.status]} · ≈ {units(report.kg)}</small></li>)}</ul> :
+              {state.reports.length ? <ul>{state.reports.slice(0, 3).map(report => <li key={report.id}><strong>{report.location}</strong><small>{statuses[report.status]} · {reportWeight(report.kg)}</small></li>)}</ul> :
                 <p className="rb-empty">Aquí aparecerán los puntos a medida que se registren reportes.</p>}
             </article>
             <article className="rb-card rb-activity"><div className="rb-between"><h3>Solicitudes de compra</h3><button className="rb-secondary" onClick={() => go('Mercado del plástico')}>Ver mercado</button></div>
@@ -555,6 +562,7 @@ export default function RebuskaPlatform() {
         </section>
       </>}
       {session && ready && layout && currentView === 'Mis operaciones' && <>
+        {citizen && area === 'records' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} onReport={() => openWorkspaceAction('report')} />}
         {citizen ? (area === 'records' && <CitizenHeader onReport={() => openWorkspaceAction('report')} onMap={() => go('Mapa de recuperación')} />) :
           <WorkspaceHeader layout={layout} area={area} onArea={setSelectedArea} onAction={openWorkspaceAction} />}
         {area === 'community' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} />}
@@ -578,6 +586,7 @@ export default function RebuskaPlatform() {
         {profile !== 'citizen' && area === 'records' && myRequests.length > 0 && <section className="rb-section"><h2>Acopios, entregas y resultados</h2><div className="rb-grid">{myRequests.map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} operator={operator} operations />)}</div></section>}
       </>}
     </main>
+    {citizen && <p className="rb-photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Boats_in_La_Boquilla.jpg">Fotografía de Bernard Gagnon</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · Reencuadrada</p>}
     <footer className="rb-site-footer"><div className="rb-footer">
       <div><strong>REBUSKA</strong><p>Recuperación y aprovechamiento del plástico en Cartagena.</p></div>
       <div className="rb-actions">{!session && <a href="/cuenta?modo=solicitud">Solicitar cuenta</a>}<LegalNotice /></div>

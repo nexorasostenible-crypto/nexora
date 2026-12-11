@@ -532,3 +532,10 @@
 .rb-community .rb-actions [aria-pressed=true] { background: #e4f2ea; border-color: #6aa891; }
 .rb-community-post .rb-tag { background: #e4f2ea; color: #15533f; }
 .rb-community-coordination { padding: 12px; border-inline-start: 3px solid #b17650; background: #faf2e9; overflow-wrap: anywhere; }
+
+.rb-report-compact { width: min(100%, 720px); justify-self: start; scroll-margin-top: 20px; }
+#rb-report-map { scroll-margin-top: 20px; }
+.rb-app .rb-photo-credit { padding: 0 clamp(14px, 3.4vw, 38px) 12px; text-align: right; font-size: .75rem; color: var(--rb-muted); }
+.rb-photo-credit a { color: inherit; }
+.rb-community-post { border-top: 3px solid #2b8063; }
+.rb-community-post h3 { font-size: 1.18rem; }

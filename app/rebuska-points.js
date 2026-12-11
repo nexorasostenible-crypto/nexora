@@ -161,7 +161,7 @@ export default function RebuskaPoints({ area, state, actor, operatorId, activeCo
       {operator && <div className="rb-actions">
         <button type="button" className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Consultar oportunidades</button>
         <button type="button" className="rb-secondary" onClick={() => printPointDocument('Reportes de recuperación · ' + today,
-          daily.length ? daily.map(report => report.location + ' · ' + (report.material || 'Tipo sin identificar') + ' · ≈ ' + report.kg + ' kg · ' + statuses[report.status] + ' · ' + report.access) : ['Sin reportes de recuperación de hoy.']
+          daily.length ? daily.map(report => report.location + ' · ' + (report.material || 'Tipo sin identificar') + ' · ' + (report.kg == null ? 'Peso por estimar' : '≈ ' + report.kg + ' kg') + ' · ' + statuses[report.status] + ' · ' + report.access) : ['Sin reportes de recuperación de hoy.']
         )}>Imprimir reportes del día</button>
       </div>}
       <details className="rb-details"><summary>Generar tarjeta con QR</summary>
