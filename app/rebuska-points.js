@@ -205,6 +205,12 @@ export default function RebuskaPoints({ area, state, actor, operatorId, activeCo
         <h3>Perfil del reciclador</h3>
         <PrintCard member={member} />
         <h3>Saldo disponible: {balance} puntos</h3>
+        {operator && (member.linked ? <p>Tarjeta vinculada a la cuenta del reciclador.</p> : <details className="rb-details"><summary>Vincular cuenta para consultar el saldo</summary>
+          <PointForm label="Vincular tarjeta" onSubmit={fields => mutate('pointLinkAccount', { ...fields, code: member.code })}>
+            <label>Correo registrado del reciclador<input name="recyclerEmail" type="email" required maxLength={254} /></label>
+            <label className="rb-consent"><input name="confirm" type="checkbox" required /> El titular presentó su tarjeta y autorizó vincularla a ese correo.</label>
+          </PointForm>
+        </details>)}
         {operator && <>
         <div className="rb-actions">
           <button className="rb-secondary" type="button" onClick={() => go('Mercado del plástico')}>Gestionar material y acopios</button>

@@ -42,9 +42,9 @@ async function read(db) {
   return db.from('rebuska_workspace').select('revision,data').eq('id', true).single();
 }
 
-function visible(state, { actor, role }) {
+function visible(state, { actor, role, id }) {
   const admin = role === 'admin';
-  const members = state.points.members.filter(member => admin || member.operator === actor);
+  const members = state.points.members.filter(member => admin || member.operator === actor || (role === 'recycler' && id && member.accountId === id));
   const mine = new Set([actor, ...members.map(member => member.code)]);
   const reportActor = (value) => mine.has(value) || admin ? value : null;
   const community = (state.community ?? [])
@@ -80,7 +80,9 @@ function visible(state, { actor, role }) {
     })),
     notices: state.notices.filter(notice => mine.has(notice.to)),
     points: {
-      members,
+      members: members.map(({ accountId, ...member }) => role === 'recycler'
+        ? { code: member.code, name: member.name }
+        : { ...member, linked: Boolean(accountId) }),
       ledger: state.points.ledger.filter(entry => admin || mine.has(entry.code)),
       rewards: state.points.rewards.map(reward => admin ? reward : {
         id: reward.id, name: reward.name, sponsor: reward.sponsor, cost: reward.cost, stock: reward.stock,
@@ -187,6 +189,18 @@ export async function POST(request) {
   }
 
   let fields = body.fields;
+  if (body.action === 'pointLinkAccount') {
+    if (user.role !== 'operator') return accessResponse({ error: 'Solo el operador del punto puede vincular la tarjeta.' }, 403);
+    const email = typeof fields.recyclerEmail === 'string' ? fields.recyclerEmail.trim().toLowerCase() : '';
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || fields.confirm !== 'on') {
+      return accessResponse({ error: 'Indica el correo del reciclador y confirma su autorización.' }, 422);
+    }
+    const found = await user.db.rpc('rebuska_resolve_recycler', { account_email: email });
+    if (found.error) return accessResponse({ error: 'No se pudo verificar la cuenta del reciclador.' }, 503);
+    if (!found.data) return accessResponse({ error: 'El correo debe corresponder a una cuenta confirmada de reciclador.' }, 422);
+    fields = { code: fields.code, confirm: fields.confirm, accountId: found.data };
+  }
+
   if (body.action === 'pointEnroll' && user.role === 'admin') {
     const email = typeof fields.operatorEmail === 'string' ? fields.operatorEmail.trim().toLowerCase() : '';
     if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

@@ -14,6 +14,7 @@ import { localities, sectors } from '../lib/rebuska-territory.mjs';
 import PointsGuide from './rebuska-benefits-card';
 import { AccessGate, WorkspaceHeader, workspaces } from './rebuska-workspace';
 import LegalNotice from './legal-notice';
+import RecyclerBenefits from './rebuska-recycler-benefits';
 import RebuskaPoints, { printPointDocument } from './rebuska-points';
 import { memberByCode } from '../lib/rebuska-points.mjs';
 import { getSupabase } from '../lib/supabase';
@@ -641,6 +642,7 @@ export default function RebuskaPlatform() {
             <label>Perfil o permiso autorizado<select name="role">{['citizen','recycler','entrepreneur','collection','buyer','logistics','operator'].map(key => <option value={key} key={key}>{key === 'operator' ? 'Permitir atención en punto REBUSKA' : roles[key]}</option>)}<option value="operator_revoke">Retirar permiso de atención</option></select></label>
           </Form>
         </details>}
+        {recyclerWorkspace && area === 'benefits' && <RecyclerBenefits state={state} />}
         {((area === 'points' && (operator || profile === 'admin')) || (area === 'cards' && profile === 'admin')) && <RebuskaPoints area={area} state={state} actor={profile} operatorId={identity.actor} activeCode={activeCode} setActiveCode={setActiveCode} mutate={mutate} go={go} />}
         {operator && area === 'records' && !activeMember && <section className="rb-card"><p>Selecciona la tarjeta de la persona que estás atendiendo para consultar sus operaciones.</p><button className="rb-primary" onClick={() => setSelectedArea('points')}>Abrir atención y tarjetas</button></section>}
         {operational && area === 'records' && <section className="rb-section" aria-label="Resumen del perfil">
