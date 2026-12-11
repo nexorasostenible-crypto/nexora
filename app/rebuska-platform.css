@@ -415,3 +415,55 @@
   .rb-app .rb-profile-options button { font-size: .8rem; padding-inline: 7px; }
   .rb-profile-options svg { display: none; }
 }
+
+.rb-profile-guide { scroll-margin-top: 20px; gap: 16px; }
+.rb-profile-directory-intro { display: grid; gap: 4px; }
+.rb-profile-directory-intro p { color: var(--rb-muted); }
+.rb-profile-directory { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+.rb-app .rb-profile-choice {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 34px 14px 14px;
+  border: 1px solid #cfe0d6;
+  border-radius: 12px;
+  background: #fff;
+  color: #17382e;
+  text-align: left;
+}
+.rb-app .rb-profile-choice:hover { border-color: #50937c; background: #f3faf6; }
+.rb-app .rb-profile-choice[aria-pressed=true] { border-color: #27755d; background: #eaf5ee; box-shadow: inset 0 3px #1b805f; }
+.rb-profile-choice strong { overflow-wrap: anywhere; line-height: 1.28; }
+.rb-profile-choice small { line-height: 1.4; }
+.rb-profile-choice-icon, .rb-profile-detail-icon {
+  display: grid; place-items: center; width: 39px; height: 39px; border-radius: 10px;
+  color: #08644c; background: #e7f4ec;
+}
+.rb-profile-choice[data-role="operator"] .rb-profile-choice-icon,
+.rb-profile-choice[data-role="admin"] .rb-profile-choice-icon { color: #8b4a28; background: #faf0e7; }
+.rb-profile-choice-arrow { position: absolute; inset: 13px 12px auto auto; color: #21765b; }
+.rb-profile-detail { border: 1px solid #cfe0d6; border-radius: 15px; overflow: hidden; background: #fff; }
+.rb-profile-detail-head {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px;
+  padding: clamp(15px,2.5vw,26px); background: #f0f7f2; border-bottom: 1px solid #dbe8df;
+}
+.rb-profile-detail-head h3 { font-size: clamp(1.16rem,2vw,1.5rem); margin-bottom: 3px; }
+.rb-profile-detail-head p { color: var(--rb-muted); }
+.rb-profile-detail-head .rb-primary { justify-self: start; }
+.rb-profile-detail-body { display: grid; gap: 13px; padding: clamp(15px,2.5vw,26px); }
+.rb-profile-detail-body ul { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.rb-profile-detail-body li { display: flex; align-items: start; gap: 7px; border: 1px solid #dce8e0; border-radius: 9px; padding: 10px; }
+.rb-profile-detail-body li svg { flex: none; margin-top: 2px; color: #107255; }
+.rb-profile-note { color: var(--rb-muted); font-size: .88rem; }
+@media (max-width: 950px) {
+  .rb-profile-directory { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .rb-profile-detail-head { grid-template-columns: auto minmax(0,1fr); }
+  .rb-profile-detail-head .rb-primary { grid-column: 1 / -1; }
+  .rb-profile-detail-body ul { grid-template-columns: minmax(0,1fr); }
+  .rb-app .rb-profile-choice { padding: 11px 24px 11px 11px; }
+  .rb-profile-choice-arrow { right: 7px; }
+}

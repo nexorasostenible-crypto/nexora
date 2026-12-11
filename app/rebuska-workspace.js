@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { roles } from '../lib/rebuska-operations.mjs';
-import { ArrowRight, BriefcaseBusiness, ClipboardList, CreditCard, Factory, MapPin, Package, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight, Check, BriefcaseBusiness, ClipboardList, CreditCard, Factory, MapPin, Package, ShieldCheck, Truck } from 'lucide-react';
 
 const actions = {
   map: ['Explorar el mapa', MapPin],
@@ -41,34 +41,62 @@ const roleTasks = {
   },
 };
 
+const directory = [
+  ['citizen', 'Reporta puntos con plástico.'],
+  ['recycler', 'Recupera material y aporta kilos.'],
+  ['entrepreneur', 'Publica excedentes de plástico.'],
+  ['buyer', 'Compra y verifica material.'],
+  ['collection', 'Recibe y consolida lotes.'],
+  ['logistics', 'Coordina transporte y entregas.'],
+  ['operator', 'Atiende a recicladores y emite tarjetas.'],
+  ['admin', 'Gestiona accesos y operaciones.'],
+];
+
 export function ProfileGuide() {
   const [role, setRole] = useState('citizen');
   const [tab, setTab] = useState('records');
   const layout = workspaces[role];
   const area = roleTasks[role][tab] ? tab : layout.tabs[0][0];
   const { Icon } = layout;
+  function select(key) {
+    setRole(key);
+    setTab(workspaces[key].tabs[0][0]);
+    if (window.matchMedia('(max-width: 720px)').matches) {
+      requestAnimationFrame(() => document.getElementById('rb-profile-detail')?.scrollIntoView({ block: 'nearest' }));
+    }
+  }
+
   return <section className="rb-section rb-profile-guide" id="perfiles" aria-labelledby="rb-profiles-title">
-    <h2 id="rb-profiles-title">Explora los perfiles de REBUSKA</h2>
-    <p>Elige un perfil para ver las secciones y acciones que tendrá al entrar. Esta vista previa usa ejemplos de navegación y los datos de las operaciones permanecen privados.</p>
-    <div className="rb-profile-guide-grid">
-      <div className="rb-profile-options" aria-label="Perfiles de REBUSKA">
-        {['citizen','recycler','entrepreneur','buyer','collection','logistics','operator','admin'].map(key => <button type="button"
-          className="rb-secondary" key={key} aria-pressed={role === key}
-          onClick={() => { setRole(key); setTab(workspaces[key].tabs[0][0]); }}>
-          {roles[key]}<ArrowRight size={16} aria-hidden="true" />
-        </button>)}
+    <div className="rb-profile-directory-intro">
+      <h2 id="rb-profiles-title">Encuentra tu perfil en REBUSKA</h2>
+      <p>Selecciona cómo quieres participar para ver las herramientas que tendrás al iniciar sesión.</p>
+    </div>
+    <div className="rb-profile-directory" role="group" aria-label="Elegir perfil de REBUSKA">
+      {directory.map(([key, description]) => {
+        const RoleIcon = workspaces[key].Icon;
+        return <button type="button" className="rb-profile-choice" key={key} data-role={key}
+          aria-pressed={role === key} aria-controls="rb-profile-detail" onClick={() => select(key)}>
+          <span className="rb-profile-choice-icon"><RoleIcon size={21} aria-hidden="true" /></span>
+          <strong>{roles[key]}</strong>
+          <small>{description}</small>
+          <span className="rb-profile-choice-arrow">{role === key ? <Check size={15} aria-hidden="true" /> : <ArrowRight size={15} aria-hidden="true" />}</span>
+        </button>;
+      })}
+    </div>
+    <article className="rb-profile-detail" id="rb-profile-detail" aria-labelledby="rb-profile-detail-title">
+      <div className="rb-profile-detail-head">
+        <span className="rb-profile-detail-icon"><Icon size={24} aria-hidden="true" /></span>
+        <div><h3 id="rb-profile-detail-title">{layout.title}</h3><p>{layout.intro}</p></div>
+        {role !== 'admin' && <a className="rb-primary" href={'/cuenta?modo=solicitud&destino=operaciones&perfil=' + role}>Solicitar este perfil <ArrowRight size={16} aria-hidden="true" /></a>}
       </div>
-      <article className="rb-card rb-profile-demo">
-        <span className="rb-path-icon"><Icon size={23} aria-hidden="true" /></span>
-        <h3>{layout.title}</h3><p>{layout.intro}</p>
-        {layout.tabs.length > 1 && <nav className="rb-workspace-tabs" aria-label="Secciones de ejemplo">
+      <div className="rb-profile-detail-body">
+        {layout.tabs.length > 1 && <nav className="rb-workspace-tabs" aria-label="Secciones del perfil seleccionado">
           {layout.tabs.map(([key,label]) => <button type="button" key={key} onClick={() => setTab(key)} aria-current={area === key ? 'page' : undefined}>{label}</button>)}
         </nav>}
-        <ul>{roleTasks[role][area].map(task => <li key={task}>{task}</li>)}</ul>
-        {role === 'recycler' && <small>Si no tienes correo o celular, el operador puede atenderte con tu tarjeta física. <a href="/#rebuska-puntos">Cómo funciona la tarjeta</a></small>}
-        {role !== 'admin' && <a className="rb-primary" href={'/cuenta?modo=solicitud&destino=operaciones&perfil=' + role}>Solicitar este perfil <ArrowRight size={16} aria-hidden="true" /></a>}
-      </article>
-    </div>
+        <ul>{roleTasks[role][area].map(task => <li key={task}><Check size={17} aria-hidden="true" /><span>{task}</span></li>)}</ul>
+        {role === 'recycler' && <p className="rb-profile-note">También puedes participar presencialmente con tu tarjeta. <a href="/#rebuska-puntos">Cómo funciona</a></p>}
+      </div>
+    </article>
   </section>;
 }
 
