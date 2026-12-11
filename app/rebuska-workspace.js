@@ -15,7 +15,7 @@ const actions = {
 export const workspaces = {
   admin: { title: 'Administración general', intro: 'Autoriza cuentas, gestiona el programa de puntos y supervisa las operaciones.', Icon: ShieldCheck, tabs: [['accounts','Accesos y perfiles'],['cards','Tarjetas REBUSKA'],['points','Catálogo de puntos'],['records','Operaciones']], actions: ['map','market'] },
   operator: { title: 'Punto de atención', intro: 'Inscribe recicladores, consulta sus tarjetas y registra operaciones en su nombre.', Icon: CreditCard, tabs: [['points','Atención y tarjetas'],['records','Operaciones de la tarjeta']], actions: ['map','market'] },
-  citizen: { title: 'Mis reportes', intro: 'Ubica y reporta plástico para que un equipo pueda organizar su recuperación.', Icon: MapPin, tabs: [['records','Mis reportes']], actions: ['report','map'] },
+  citizen: { title: 'Mis reportes', intro: 'Ubica y reporta plástico para que un equipo pueda organizar su recuperación.', Icon: MapPin, tabs: [['records','Mis reportes'],['updates','Novedades']], actions: ['report','map'] },
   recycler: { title: 'Espacio del reciclador', intro: 'Encuentra lugares de recuperación, registra material y aporta a solicitudes industriales.', Icon: Package, tabs: [['records','Mi actividad']], actions: ['map','report','publish','market'] },
   entrepreneur: { title: 'Excedentes de mi actividad', intro: 'Publica el plástico que genera tu actividad y consulta la demanda de las empresas transformadoras.', Icon: BriefcaseBusiness, tabs: [['records','Mis lotes y aportes']], actions: ['publish','market'] },
   buyer: { title: 'Compras industriales', intro: 'Solicita plástico, revisa los aportes de cada lote y verifica la recepción.', Icon: Factory, tabs: [['records','Solicitudes y recepciones']], actions: ['request','market'] },
@@ -24,7 +24,7 @@ export const workspaces = {
 };
 
 const roleTasks = {
-  citizen: { records: ['Consultar el mapa de recuperación', 'Reportar plástico con foto y ubicación', 'Seguir el estado de mis reportes'] },
+  citizen: { records: ['Consultar el mapa de recuperación', 'Reportar plástico con foto y ubicación', 'Seguir el estado de mis reportes'], updates: ['Ver avisos sobre mis reportes y su recuperación'] },
   recycler: { records: ['Consultar y programar puntos de recuperación', 'Registrar plástico recuperado o material disponible', 'Aportar a un pedido y consultar el peso verificado y el pago registrado'] },
   entrepreneur: { records: ['Publicar excedentes de plástico para venta o donación', 'Indicar tipo, cantidad y lugar de recogida', 'Consultar solicitudes industriales y revisar mis aportes'] },
   buyer: { records: ['Publicar solicitudes de compra con cantidad y requisitos', 'Revisar los aportes que completan el pedido', 'Confirmar peso y calidad y anotar el pago realizado'] },

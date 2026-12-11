@@ -473,3 +473,15 @@
 .rb-app .rb-qr-upload:focus-within { outline: 2px solid #0a805f; outline-offset: 3px; }
 .rb-qr-upload input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .rb-qr-video { display: block; width: min(100%, 360px); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: #142b24; }
+
+.rb-citizen-statuses { display: grid; grid-template-columns: repeat(5,minmax(0, 1fr)); gap: 9px; }
+.rb-app .rb-citizen-status { display: grid; justify-items: start; gap: 4px; min-width: 0; padding: 12px; border: 1px solid var(--rb-border); border-radius: 10px; background: #fff; color: #17382e; text-align: left; }
+.rb-citizen-status strong { color: #075d49; font-size: 1.4rem; }
+.rb-app .rb-citizen-status[aria-pressed=true] { background: #e8f4ed; border-color: #6aa891; }
+.rb-citizen-empty { justify-items: start; }
+.rb-citizen-safety, .rb-citizen-update { display: flex; align-items: flex-start; gap: 9px; }
+.rb-citizen-safety { padding: 10px 12px; background: #f8eee3; border-radius: 9px; color: #65412a; }
+.rb-citizen-safety svg, .rb-citizen-update svg { flex-shrink: 0; }
+@media (max-width: 720px) {
+  .rb-citizen-statuses { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
