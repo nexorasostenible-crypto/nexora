@@ -287,3 +287,20 @@
 .rb-app .rb-workspace-tabs button { margin: 0; min-height: 42px; background: #fff; border: 1px solid var(--rb-border); color: #075d49; padding: 7px 11px; border-radius: 8px; font-weight: 750; }
 .rb-app .rb-workspace-tabs button[aria-current=page], .rb-app .rb-workspace-tabs button:hover { background: #e3f3e9; border-color: #a8c9b8; }
 .rb-app .rb-access-gate { max-width: 720px; gap: 14px; }
+
+.rb-app .rb-main.rb-account { width: min(100%, 600px); padding: clamp(16px, 4vw, 30px); gap: 15px; }
+.rb-account-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rb-account-brand img { display: block; width: clamp(120px, 32vw, 160px); height: auto; }
+.rb-account-back { display: inline-flex; align-items: center; gap: 5px; font-size: .88rem; }
+.rb-app .rb-account-card { gap: 14px; padding: clamp(16px, 4vw, 27px); }
+.rb-account-card h1 { font-size: clamp(1.55rem, 6vw, 2.15rem); }
+.rb-account-switch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; padding: 4px; border-radius: 9px; background: #eaf3ee; }
+.rb-account-switch button { background: transparent; color: #184639; border: 1px solid transparent; border-radius: 7px; min-height: 42px; padding: 5px; font-weight: 800; }
+.rb-account-switch button[aria-pressed=true] { background: #fff; border-color: #c0d8cb; color: #075d49; }
+.rb-account-card .rb-form .rb-primary { justify-content: center; width: 100%; }
+.rb-account-password { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px; }
+.rb-account-password button, .rb-account-text { min-height: 40px; background: transparent; border: 0; color: #075d49; }
+.rb-account-card .rb-account-text { justify-self: start; padding: 0; text-decoration: underline; font-weight: 760; text-align: left; }
+.rb-account-help summary { cursor: pointer; color: #075d49; }
+.rb-account-help a { display: block; margin-top: 7px; }
+.rb-account-in-person { color: var(--rb-muted); font-size: .88rem; }
