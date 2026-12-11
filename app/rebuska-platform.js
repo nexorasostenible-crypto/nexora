@@ -545,9 +545,10 @@ export default function RebuskaPlatform() {
           onFocus={report => { go('Mapa de recuperación'); setMapReport(report); }} />}
 
         {profile === 'admin' && area === 'accounts' && <AccountAdmin token={session.access_token} />}
-        {profile === 'admin' && area === 'accounts' && <details className="rb-details"><summary>Asignar perfil operativo</summary>
+        {profile === 'admin' && area === 'accounts' && <details className="rb-details"><summary>Cambiar el perfil de una cuenta activa</summary>
+          <p>Usa esta opción cuando la persona ya haya activado y confirmado su cuenta. Para un acceso nuevo, revisa primero <strong>Solicitudes de cuenta</strong>.</p>
           <Form action="assignRole" mutate={mutate} label="Guardar perfil">
-            <label>Correo de una cuenta confirmada<input name="email" type="email" required maxLength={254} /></label>
+            <label>Correo de una cuenta confirmada<input name="email" type="email" autoComplete="off" required maxLength={254} /></label>
             <label>Perfil autorizado<select name="role">{['citizen','recycler','entrepreneur','collection','buyer','logistics','operator'].map(key => <option value={key} key={key}>{roles[key]}</option>)}</select></label>
           </Form>
         </details>}

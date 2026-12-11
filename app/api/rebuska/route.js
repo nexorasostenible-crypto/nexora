@@ -18,7 +18,7 @@ async function identity(request) {
   const approved = await clients.admin.from('rebuska_account_requests').select('requested_role').eq('email', email.toLowerCase()).eq('status', 'approved').maybeSingle();
   if (approved.error) return { response: accessResponse({ error: 'No se pudo consultar el perfil.' }, 503) };
   const role = administrator ? 'admin' : assigned.data?.role ?? approved.data?.requested_role ?? 'citizen';
-  return { db: clients.admin, role, actor: role + ':' + id, id };
+  return { db: clients.admin, role, actor: role + ':' + id, id, adminEmail: clients.adminEmail };
 }
 
 async function read(db) {
@@ -81,8 +81,11 @@ export async function POST(request) {
     if (user.role !== 'admin' || !roles.includes(body.fields.role) || typeof body.fields.email !== 'string' || body.fields.email.length > 254) {
       return accessResponse({ error: 'La asignación requiere permisos de administrador y un perfil válido.' }, 403);
     }
-    const { data, error } = await user.db.rpc('rebuska_assign_role', { account_email: body.fields.email, account_role: body.fields.role });
-    if (error || !data) return accessResponse({ error: 'La cuenta debe existir y tener correo confirmado.' }, 400);
+    const email = body.fields.email.trim().toLowerCase();
+    if (email === user.adminEmail) return accessResponse({ error: 'Este correo corresponde a Administración general. Usa otra cuenta confirmada para asignar el perfil operativo.' }, 422);
+    const { data, error } = await user.db.rpc('rebuska_assign_role', { account_email: email, account_role: body.fields.role });
+    if (error) return accessResponse({ error: 'No se pudo guardar el perfil en el servidor. Inténtalo de nuevo.' }, 503);
+    if (!data) return accessResponse({ error: 'El correo aún no tiene una cuenta confirmada. Si solicitó acceso, revisa su solicitud y espera a que confirme el registro.' }, 422);
     return GET(request);
   }
 
