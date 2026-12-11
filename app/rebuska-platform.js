@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowRight, Bell, LocateFixed, Search, MapPin, Package, CreditCard, ChartNoAxesColumnIncreasing } from 'lucide-react';
+import { ArrowRight, Bell, ChevronDown, LocateFixed, Search, MapPin, Package, CreditCard, ChartNoAxesColumnIncreasing, UserRound } from 'lucide-react';
 import AccountAdmin from './rebuska-account-admin';
 import RebuskaCarousel from './rebuska-carousel';
 import MarketPreview from './rebuska-market-preview';
@@ -467,7 +467,11 @@ export default function RebuskaPlatform() {
               {notices.some((notice) => !notice.read) && <button className="rb-secondary" onClick={() => mutate('read')}>Marcar como leídas</button>}
             </div>
           </details>}
-          <details className="rb-popover"><summary>Perfil</summary><div className="rb-card">
+          <details className={'rb-popover' + (profile ? ' rb-role-menu' : '')}>
+            <summary aria-label={profile ? 'Opciones de cuenta del perfil ' + roles[profile] : undefined}>
+              {profile ? <><UserRound size={17} aria-hidden="true" /><span>{roles[profile]}</span><ChevronDown size={15} aria-hidden="true" /></> : 'Perfil'}
+            </summary>
+            <div className="rb-card">
             <p>{profile ? roles[profile] : 'Acceso a REBUSKA'}</p>
             {session ? <button className="rb-secondary" onClick={() => getSupabase()?.auth.signOut()}>Cerrar sesión de REBUSKA</button> : <a href="/cuenta">Iniciar sesión o solicitar cuenta</a>}
           </div></details>

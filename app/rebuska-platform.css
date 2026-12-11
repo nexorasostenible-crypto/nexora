@@ -539,3 +539,13 @@
 .rb-photo-credit a { color: inherit; }
 .rb-community-post { border-top: 3px solid #2b8063; }
 .rb-community-post h3 { font-size: 1.18rem; }
+
+.rb-app .rb-header .rb-role-menu > summary {
+  min-height: 42px; padding: 7px 10px; gap: 7px;
+  background: #edf6ef; border: 1px solid #bad8c7; color: #124d3c;
+}
+.rb-role-menu > summary svg { flex: none; }
+.rb-role-menu > summary span { line-height: 1.2; overflow-wrap: anywhere; }
+@media (max-width: 660px) {
+  .rb-app .rb-header .rb-role-menu > summary { max-width: 48vw; padding-inline: 6px; gap: 4px; font-size: .8rem; }
+}
