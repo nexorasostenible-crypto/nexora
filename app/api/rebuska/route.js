@@ -2,7 +2,7 @@ import { accessClients, accessResponse } from '../../../lib/access-server';
 import { impact, progress, reserved, transact } from '../../../lib/rebuska-operations.mjs';
 
 export const runtime = 'nodejs';
-const roles = ['citizen', 'recycler', 'collection', 'buyer', 'logistics', 'operator'];
+const roles = ['citizen', 'recycler', 'collection', 'buyer', 'logistics', 'operator', 'entrepreneur'];
 
 async function identity(request) {
   const clients = accessClients();
@@ -15,7 +15,9 @@ async function identity(request) {
   const administrator = email?.trim().toLowerCase() === clients.adminEmail;
   const assigned = await clients.admin.from('rebuska_roles').select('role').eq('user_id', id).maybeSingle();
   if (assigned.error) return { response: accessResponse({ error: 'No se pudieron verificar los permisos.' }, 503) };
-  const role = administrator ? 'admin' : assigned.data?.role ?? 'citizen';
+  const approved = await clients.admin.from('rebuska_account_requests').select('requested_role').eq('email', email.toLowerCase()).eq('status', 'approved').maybeSingle();
+  if (approved.error) return { response: accessResponse({ error: 'No se pudo consultar el perfil.' }, 503) };
+  const role = administrator ? 'admin' : assigned.data?.role ?? approved.data?.requested_role ?? 'citizen';
   return { db: clients.admin, role, actor: role + ':' + id, id };
 }
 

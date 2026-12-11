@@ -106,3 +106,12 @@
 .rb-app .rb-search button { font-weight: 800; }
 .rb-app .rb-access { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border: 1px solid #d5e4dc; padding: 12px 15px; border-radius: 10px; background: #fff; }
 .rb-app .rb-access > p { color: #425d51; }
+
+.rb-banner-editorial { grid-template-columns: minmax(0, 1.1fr) minmax(240px, .9fr); align-items: center; gap: clamp(18px, 4vw, 42px); }
+.rb-banner-copy { display: grid; gap: 12px; }
+.rb-banner-photo { display: block; width: 100%; height: clamp(155px, 25vw, 290px); object-fit: cover; border-radius: 12px; }
+.rb-app .rb-account { max-width: 690px; }
+@media (max-width: 650px) {
+  .rb-banner-editorial { grid-template-columns: minmax(0, 1fr); }
+  .rb-banner-photo { height: 160px; }
+}

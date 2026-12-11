@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ArrowRight, Bell, LocateFixed, Search } from 'lucide-react';
+import AccountAdmin from './rebuska-account-admin';
 import LegalNotice from './legal-notice';
 import RebuskaPoints, { printPointDocument } from './rebuska-points';
 import { memberByCode } from '../lib/rebuska-points.mjs';
@@ -145,6 +146,7 @@ function LotForm({ report, mutate, onDone, session }) {
         <label>Modalidad<select name="operation"><option>Venta</option><option>Donación</option></select></label>
         <label>Precio mínimo por kg en COP<input name="price" type="number" min="0" step=".01" defaultValue="0" required /></label>
       </div>
+      <label>Lugar de entrega o recogida<input name="pickup" maxLength={180} /></label>
       <label>Características, separación y limpieza<textarea name="description" required maxLength={600} /></label>
       <Scan key={image} image={image} session={session} />
     </Form>
@@ -185,7 +187,7 @@ function RequestCard({ request, state, actor, role, mutate, operator = false, op
     <label>Avance del acopio <progress max={request.kg} value={amounts.committed} /></label>
     <p>{units(amounts.committed)} comprometidos · {units(amounts.verified)} verificados · {units(Math.max(0, request.kg - amounts.committed))} por comprometer.</p>
     {participantCount > 0 && <small>Participantes: {participantCount}.</small>}
-    {isCollector(actor) && request.status === 'open' && !expired(request.deadline) && matching.length > 0 && amounts.committed < request.kg && <details className="rb-details">
+    {(isCollector(actor) || role === 'entrepreneur') && request.status === 'open' && !expired(request.deadline) && matching.length > 0 && amounts.committed < request.kg && <details className="rb-details">
       <summary>Aportar al acopio</summary>
       <Form action="pledge" mutate={mutate} label="Comprometer aporte" extras={{ requestId: request.id }}>
         <label>Mi lote compatible<select name="lotId" required>{matching.map((lot) => <option value={lot.id} key={lot.id}>{lot.material} · {units(lot.kg - reserved(state, lot.id))} disponibles</option>)}</select></label>
@@ -379,26 +381,27 @@ export default function RebuskaPlatform() {
           </details>
           <details className="rb-popover"><summary>Perfil</summary><div className="rb-card">
             <p>{profile ? roles[profile] : 'Acceso a REBUSKA'}</p>
-            {session ? <button className="rb-secondary" onClick={() => getSupabase()?.auth.signOut()}>Cerrar sesión de REBUSKA</button> : <a href="/acceso">Iniciar sesión con una cuenta existente</a>}
+            {session ? <button className="rb-secondary" onClick={() => getSupabase()?.auth.signOut()}>Cerrar sesión de REBUSKA</button> : <a href="/cuenta">Iniciar sesión o solicitar cuenta</a>}
           </div></details>
         </div>
       </div>
       <nav className="rb-nav" aria-label="Navegación principal">{pages.map((destination) => <button type="button" key={destination} aria-current={view === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>
     </header>
     <main className="rb-main">
-      {!session && <div className="rb-access"><p>Accede con tu cuenta para consultar el mapa, operar lotes o atender en un punto REBUSKA.</p><a className="rb-primary" href="/acceso">Iniciar sesión</a></div>}
+      {!session && <div className="rb-access"><p>Accede con tu cuenta para consultar el mapa, operar lotes o atender en un punto REBUSKA.</p><div className="rb-actions"><a className="rb-primary" href="/cuenta">Iniciar sesión</a><a className="rb-secondary" href="/cuenta?modo=solicitud">Solicitar cuenta</a></div></div>}
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
       {view === 'Inicio' && <>
-        <section className="rb-banner">
-          <h1>El plástico tiene una segunda oportunidad</h1>
+        <section className="rb-banner rb-banner-editorial">
+          <div className="rb-banner-copy"><h1>El plástico tiene una segunda oportunidad</h1>
           <p>Conectamos el plástico recuperado con nuevas oportunidades.</p>
           <div className="rb-actions">
             <button className="rb-primary" onClick={() => {
-              if (!ready) { window.location.assign('/acceso'); return; }
+              if (!ready) { window.location.assign('/cuenta'); return; }
               go('Mapa de recuperación'); setReporting(true);
             }}>Reportar plástico <ArrowRight size={18} /></button>
             <button className="rb-secondary" onClick={() => go('Mercado del plástico')}>Ver oportunidades</button>
           </div>
+          </div><img className="rb-banner-photo" src="/rebuska/plastico-recuperado.webp" width="720" height="480" alt="Botellas de plástico recuperadas y separadas para su aprovechamiento" />
         </section>
         <section className="rb-section"><div className="rb-between"><h2>Puntos de recuperación recientes</h2><button className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Ver mapa</button></div>
           {!state.reports.length && <p>Aún no hay puntos reportados registrados.</p>}
@@ -416,9 +419,9 @@ export default function RebuskaPlatform() {
       {operator && activeMember && view !== 'Mis operaciones' && <p className="rb-success">Atención activa: {activeMember.code}. <button className="rb-secondary" onClick={() => go('Mis operaciones')}>Volver a la tarjeta</button></p>}
       {view === 'Mapa de recuperación' && <Recovery state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
       {view === 'Mercado del plástico' && <>
-        <div className="rb-between"><h1>Mercado del plástico</h1>{(profile === 'buyer' || isCollector(actor)) && <button className="rb-primary" onClick={() => setPublishing(!publishing)}>{publishing ? 'Cerrar formulario' : profile === 'buyer' ? 'Publicar solicitud' : 'Publicar material'}</button>}</div>
+        <div className="rb-between"><h1>Mercado del plástico</h1>{(profile === 'buyer' || profile === 'entrepreneur' || isCollector(actor)) && <button className="rb-primary" onClick={() => setPublishing(!publishing)}>{publishing ? 'Cerrar formulario' : profile === 'buyer' ? 'Publicar solicitud' : 'Publicar material'}</button>}</div>
         {publishing && profile === 'buyer' && <RequestForm mutate={mutate} onDone={() => setPublishing(false)} />}
-        {publishing && isCollector(actor) && <LotForm mutate={mutate} onDone={() => setPublishing(false)} session={session} />}
+        {publishing && (profile === 'entrepreneur' || isCollector(actor)) && <LotForm mutate={mutate} onDone={() => setPublishing(false)} session={session} />}
         <section className="rb-section"><h2>Demanda industrial</h2>
           {!requests.some((request) => request.status === 'open' && !expired(request.deadline)) && <p>No hay solicitudes vigentes que coincidan.</p>}
           <div className="rb-grid">{requests.filter((request) => request.status === 'open' && !expired(request.deadline)).map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} />)}</div>
@@ -426,16 +429,24 @@ export default function RebuskaPlatform() {
         <section className="rb-section"><h2>Material disponible</h2><div className="rb-grid">
           {state.lots.filter((lot) => lot.kg > reserved(state, lot.id) && (!query || (lot.material + ' ' + lot.description).toLowerCase().includes(query))).map((lot) => <article className="rb-card" key={lot.id}>
             {lot.photo && <img className="rb-card-photo" src={lot.photo} alt={'Lote de ' + lot.material} />}
-            <h3>{lot.material} · {units(lot.kg - reserved(state, lot.id))}</h3><p>{lot.description}</p><small>{lot.operation} · {money(lot.price)}/kg</small>
+            <h3>{lot.material} · {units(lot.kg - reserved(state, lot.id))}</h3><p>{lot.description}</p>{lot.pickup && <small>Entrega o recogida: {lot.pickup}</small>}<small>{lot.operation} · {money(lot.price)}/kg</small>
           </article>)}</div>
         </section>
       </>}
       {view === 'Mis operaciones' && <>
         <h1>Mis operaciones</h1>
+        {profile === 'admin' && <AccountAdmin token={session.access_token} />}
+        {profile === 'entrepreneur' && <section className="rb-card">
+          <h2>Excedentes de plástico</h2><p>Publica el plástico de tu actividad y consulta solicitudes de empresas transformadoras.</p>
+          <div className="rb-actions">
+            <button className="rb-primary" onClick={() => { go('Mercado del plástico'); setPublishing(true); }}>Publicar un lote de plástico</button>
+            <button className="rb-secondary" onClick={() => go('Mercado del plástico')}>Consultar demanda industrial</button>
+          </div>
+        </section>}
         {profile === 'admin' && <details className="rb-details"><summary>Asignar perfil operativo</summary>
           <Form action="assignRole" mutate={mutate} label="Guardar perfil">
             <label>Correo de una cuenta confirmada<input name="email" type="email" required maxLength={254} /></label>
-            <label>Perfil autorizado<select name="role">{['citizen','recycler','collection','buyer','logistics','operator'].map(key => <option value={key} key={key}>{roles[key]}</option>)}</select></label>
+            <label>Perfil autorizado<select name="role">{['citizen','recycler','entrepreneur','collection','buyer','logistics','operator'].map(key => <option value={key} key={key}>{roles[key]}</option>)}</select></label>
           </Form>
         </details>}<p>{profile ? 'Perfil: ' + roles[profile] : 'Inicia sesión para consultar tus operaciones.'}</p>
         {(operator || profile === 'admin') && <RebuskaPoints state={state} actor={profile} operatorId={identity.actor} activeCode={activeCode} setActiveCode={setActiveCode} mutate={mutate} go={go} />}
