@@ -82,10 +82,9 @@ export default function AccountPage() {
   }
 
   return <div className="rb-app rb-account-scene"><main className="rb-main rb-account">
-    <figure className="rb-account-art">
-      <img src="/rebuska/playa-bocagrande.webp" alt="Playa de Bocagrande y el mar Caribe en Cartagena" width="1500" height="718" />
-      <figcaption><strong>Bocagrande, Cartagena</strong><small>Foto de <a href="https://commons.wikimedia.org/wiki/File:Bocagrande,_Cartagena_01.jpg" target="_blank" rel="noreferrer">Bernard Gagnon</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> · Adaptada al formato de la página</small></figcaption>
-    </figure>
+    <div className="rb-account-art">
+      <img src="/rebuska/acceso-playa-cartagena.webp" alt="Escena inspirada en Cartagena, con plástico recuperado a orillas del Caribe" width="960" height="1200" />
+    </div>
     <div className="rb-account-content">
     <div className="rb-account-brand">
       <a href="/" aria-label="Volver a REBUSKA"><img src="/rebuska/logo_claro.png" alt="REBUSKA" width="180" /></a>

@@ -353,7 +353,8 @@
   .rb-account-content { padding: clamp(12px, 4vw, 25px); }
 }
 
-.rb-account-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 49% 50%; z-index: -1; }
-.rb-account-art figcaption { display: grid; gap: 4px; padding: 27px 16px 12px; color: white; background: linear-gradient(transparent, #151c1de8); }
-.rb-account-art figcaption small { color: #fff; line-height: 1.35; }
-.rb-account-art figcaption a { color: inherit; }
+.rb-account-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 52%; z-index: -1; }
+
+@media (max-width: 760px) {
+  .rb-account-art > img { object-position: center 57%; }
+}
