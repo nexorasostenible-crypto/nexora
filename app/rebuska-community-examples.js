@@ -48,7 +48,11 @@ export default function CommunityExampleCards({ view = 'open', taken = false, on
         <span className="rb-tag" data-complete={Boolean(complete)}>{complete && <CheckCircle2 size={15} aria-hidden="true" />}{canTry ? 'Disponible' : status}</span>
         <ListingDetail title={title} photo={photo} alt={alt} kind={kind} details={detail}>
           {next && <p>{next}</p>}
-          {canTry && <form method="dialog" onSubmit={onAccept}>
+          {canTry && <form method="dialog" onSubmit={event => {
+            event.preventDefault();
+            event.currentTarget.closest('dialog')?.close();
+            onAccept();
+          }}>
             <button className="rb-primary">Ofrecer material</button>
           </form>}
         </ListingDetail>
