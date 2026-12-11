@@ -605,3 +605,65 @@
   .rb-listing-main > .rb-listing-questions { order: 4; }
   .rb-listing-dialog { width: calc(100% - 16px); }
 }
+
+.rb-community, .rb-listing-dialog {
+  --rb-market-green: #123e32;
+  --rb-market-copper: #a3613d;
+  --rb-market-edge: #d8e5dd;
+}
+.rb-app .rb-community { background: #fdfefd; }
+.rb-app .rb-community-heading {
+  padding-bottom: 17px; border-bottom-color: var(--rb-market-edge);
+}
+.rb-community-heading h2 { color: var(--rb-market-green); letter-spacing: -.032em; }
+.rb-community-heading h2 svg { color: var(--rb-market-copper); flex: none; }
+.rb-community-tabs {
+  padding: 5px 0; gap: 4px 12px; border-bottom: 1px solid var(--rb-market-edge);
+}
+.rb-app .rb-community-tabs button {
+  border: 0; border-radius: 7px 7px 2px 2px; padding: 8px 10px; min-height: 42px;
+  background: transparent; color: var(--rb-muted); box-shadow: inset 0 -2px transparent;
+}
+.rb-app .rb-community-tabs button:hover { background: #f1f7f3; color: var(--rb-market-green); }
+.rb-app .rb-community-tabs button[aria-pressed=true] {
+  background: #eaf4ee; color: var(--rb-market-green); box-shadow: inset 0 -2px var(--rb-market-copper);
+}
+.rb-app .rb-community-post {
+  min-width: 0; border: 1px solid #dae5de; border-radius: 13px; background: white;
+  box-shadow: 0 6px 20px #174b3420; align-content: start; gap: 10px;
+}
+.rb-app .rb-listing-open { justify-self: start; }
+.rb-app .rb-listing-title { color: #133d31; line-height: 1.25; letter-spacing: -.024em; }
+.rb-app .rb-listing-dialog {
+  padding: clamp(14px, 2.3vw, 28px);
+  border: 1px solid #c6d9ce; border-radius: 20px;
+  background: #fdfefd; box-shadow: 0 20px 80px #0e302b58;
+}
+.rb-listing-dialog[open] { gap: clamp(14px, 2.5vw, 25px); }
+.rb-app .rb-listing-toolbar { border-bottom: 1px solid var(--rb-market-edge); padding-bottom: 14px; }
+.rb-listing-brand { display: flex; align-items: center; gap: 9px 16px; flex-wrap: wrap; }
+.rb-listing-brand img { width: 105px; height: auto; border-radius: 0; background: transparent; }
+.rb-app .rb-listing-gallery .rb-listing-preview { border: 1px solid var(--rb-market-edge); border-radius: 13px; background: #f3f6f2; }
+.rb-app .rb-listing-panel {
+  background: white; border: 1px solid var(--rb-market-edge); border-top: 3px solid var(--rb-market-copper);
+  border-radius: 12px; box-shadow: 0 7px 23px #174b3414; gap: 15px;
+}
+.rb-app .rb-listing-panel h2 { color: var(--rb-market-green); letter-spacing: -.032em; line-height: 1.15; }
+.rb-app .rb-listing-kind { font-weight: 700; color: var(--rb-market-green); }
+.rb-listing-price { letter-spacing: -.025em; }
+.rb-listing-questions {
+  border: 1px solid var(--rb-market-edge); border-radius: 13px; padding: clamp(13px, 2vw, 22px);
+  background: #f4f8f5; gap: 14px;
+}
+.rb-questions-heading { display: flex; align-items: center; gap: 9px; }
+.rb-questions-icon { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 8px; color: var(--rb-market-green); background: #e0efe5; }
+.rb-app .rb-questions-heading h3 { color: var(--rb-market-green); }
+.rb-question-composer textarea { border-color: #aabfb2; background: white; resize: vertical; }
+.rb-question-meta { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.rb-question-meta small:last-child { flex: none; }
+.rb-question-thread { display: grid; gap: 5px; padding: 10px 12px; border-inline-start: 2px solid var(--rb-market-copper); border-radius: 3px 9px 9px 3px; background: white; overflow-wrap: anywhere; }
+.rb-app .rb-question-pending { color: #734b33; }
+@media (max-width: 700px) {
+  .rb-app .rb-listing-dialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); border-radius: 13px; }
+  .rb-listing-brand img { width: 84px; }
+}

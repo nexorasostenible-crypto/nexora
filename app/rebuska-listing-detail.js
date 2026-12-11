@@ -47,9 +47,12 @@ export default function ListingDetail({
     <button type="button" className="rb-secondary rb-listing-open" onClick={open} aria-label={'Ver detalles de ' + title}>Ver detalles</button>
     <dialog ref={dialog} className="rb-listing-dialog" aria-labelledby={id} onClose={onClose}>
       <header className="rb-listing-toolbar">
-        <button type="button" className="rb-secondary" aria-label="Cerrar detalle" onClick={() => dialog.current.close()}>
+        <div className="rb-listing-brand">
+          <img src="/rebuska/logo_claro.png" width="312" height="133" alt="REBUSKA" />
+          <button type="button" className="rb-secondary" aria-label="Cerrar detalle" onClick={() => dialog.current.close()}>
           <ArrowLeft size={17} aria-hidden="true" /> Volver a publicaciones
-        </button>
+          </button>
+        </div>
         <div className="rb-actions">
           {onSave && <button type="button" className="rb-secondary" aria-pressed={Boolean(saved)} onClick={onSave}>
             <Bookmark size={17} aria-hidden="true" /> {saved ? 'Guardada' : 'Guardar'}
@@ -73,7 +76,7 @@ export default function ListingDetail({
           {questions}
         </div>
         <aside className="rb-listing-panel" aria-label="Datos y coordinación">
-          <div className="rb-between"><small>{communityKinds[kind].title}</small>{status && <span className="rb-tag">{status}</span>}</div>
+          <div className="rb-between"><small className="rb-listing-kind">{communityKinds[kind].title}</small>{status && <span className="rb-tag">{status}</span>}</div>
           <h2 id={id}>{title}</h2>
           <strong className="rb-listing-price">{listingTerms(kind, budgetCop)}</strong>
           <dl className="rb-listing-specs">
