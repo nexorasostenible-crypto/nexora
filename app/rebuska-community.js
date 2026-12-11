@@ -103,6 +103,7 @@ export default function Community({ posts, profile, mutate, onReport, token }) {
     <div className="rb-between rb-citizen-tracking-head">
       <h2><Handshake size={23} aria-hidden="true" /> {onReport ? 'Publicaciones de la comunidad' : 'Solicitudes y aliados'}</h2>
       <div className="rb-actions">
+      {onReport && <a className="rb-secondary" href="/ejemplo-ciudadano">Ver ejemplo</a>}
       {onReport && <button className="rb-secondary" onClick={onReport}><MapPin size={17} aria-hidden="true" /> Reportar plástico</button>}
       {profile === 'citizen' && <button className="rb-primary" onClick={() => setPublishing(!publishing)} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
       </div>
