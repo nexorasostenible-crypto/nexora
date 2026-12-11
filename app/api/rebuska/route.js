@@ -1,6 +1,10 @@
 import { accessClients, accessResponse } from '../../../lib/access-server';
 import { impact, progress, reserved, transact } from '../../../lib/rebuska-operations.mjs';
 
+import { communityDraft } from '../../../lib/rebuska-community-draft.mjs';
+
+const draftCooldown = new Map();
+
 export const runtime = 'nodejs';
 const roles = ['citizen', 'recycler', 'collection', 'buyer', 'logistics', 'operator', 'entrepreneur'];
 
@@ -91,6 +95,18 @@ export async function POST(request) {
   try { body = JSON.parse(raw); } catch { return accessResponse({ error: 'Solicitud inválida.' }, 400); }
   if (typeof body?.action !== 'string' || !body.fields || typeof body.fields !== 'object' || Array.isArray(body.fields)) {
     return accessResponse({ error: 'Solicitud inválida.' }, 400);
+  }
+
+  if (body.action === 'communityDraft') {
+    if (user.role !== 'citizen') return accessResponse({ error: 'Función disponible para el perfil ciudadano.' }, 403);
+    const now = Date.now();
+    for (const [id, expires] of draftCooldown) if (expires <= now) draftCooldown.delete(id);
+    if (draftCooldown.has(user.id) || draftCooldown.size >= 500) {
+      return accessResponse({ error: 'Espera unos segundos para pedir otro borrador.' }, 429);
+    }
+    draftCooldown.set(user.id, now + 20_000);
+    const { status, ...result } = await communityDraft(body.fields, process.env.GEMINI_API_KEY);
+    return accessResponse(result, status);
   }
 
   if (body.action === 'assignRole') {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Handshake, MapPin, Plus } from 'lucide-react';
+import { Handshake, MapPin, Plus, Sparkles } from 'lucide-react';
 import { canTakeCommunity, communityKinds, plastics, roles } from '../lib/rebuska-operations.mjs';
 
 const labels = { open: 'Disponible', coordinating: 'En coordinación', completed: 'Entrega o apoyo confirmado', closed: 'Cerrada' };
@@ -47,11 +47,37 @@ function CommunityPost({ post, profile, mutate }) {
   </article>;
 }
 
-export default function Community({ posts, profile, mutate, onReport }) {
+export default function Community({ posts, profile, mutate, onReport, token }) {
   const [filter, setFilter] = useState('open');
   const [publishing, setPublishing] = useState(false);
   const [kind, setKind] = useState('need');
   const [busy, setBusy] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [draft, setDraft] = useState(null);
+  const [draftError, setDraftError] = useState('');
+  const [drafting, setDrafting] = useState(false);
+
+  async function suggest() {
+    setDrafting(true);
+    setDraft(null);
+    setDraftError('');
+    try {
+      const response = await fetch('/api/rebuska', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'communityDraft', fields: { kind, idea: description } }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setDraft(result.draft);
+    } catch (error) {
+      setDraftError(error.message || 'No se pudo preparar el borrador.');
+    } finally {
+      setDrafting(false);
+    }
+  }
+
   const shown = posts.filter(post => filter === 'open' ? post.status === 'open' && !post.own : post[filter]);
   const empty = { open: 'No hay solicitudes comunitarias abiertas en este momento.', own: 'Todavía no has publicado solicitudes ni ofrecido material.', joined: 'Aquí aparecerán las publicaciones en las que participes.' };
 
@@ -62,6 +88,10 @@ export default function Community({ posts, profile, mutate, onReport }) {
     try {
       if (await mutate('communityPublish', fields)) {
         setPublishing(false);
+        setTitle('');
+        setDescription('');
+        setDraft(null);
+        setDraftError('');
         setFilter('own');
       }
     } finally {
@@ -78,18 +108,31 @@ export default function Community({ posts, profile, mutate, onReport }) {
       </div>
     </div>
     {publishing && <form className="rb-form rb-card" onSubmit={publish}>
-      <label>¿Qué necesitas publicar?<select name="kind" value={kind} onChange={event => setKind(event.target.value)}>
+      <label>¿Qué necesitas publicar?<select name="kind" value={kind} disabled={drafting} onChange={event => { setKind(event.target.value); setDraft(null); setDraftError(''); }}>
         {Object.entries(communityKinds).map(([key, entry]) => <option value={key} key={key}>{entry.title}</option>)}
       </select></label>
-      <label>Título<input name="title" required maxLength={120} /></label>
+      <label>¿Qué necesitas u ofreces?<textarea name="description" rows={2} value={description} onChange={event => setDescription(event.target.value)} required maxLength={600} placeholder="Ej. Tengo botellas limpias para donar. Escribe sin datos personales." /></label>
+      <div className="rb-community-assist">
+        <button type="button" className="rb-secondary" disabled={drafting || busy || description.trim().length < 12} onClick={suggest}><Sparkles size={17} aria-hidden="true" /> {drafting ? 'Preparando borrador…' : 'Ayúdame a redactar'}</button>
+        <small>Gemini usa solo el texto del detalle y el tipo de publicación.</small>
+        {draftError && <p role="alert">{draftError}</p>}
+        {draft && <div className="rb-community-coordination" aria-live="polite">
+          <strong>{draft.title}</strong>
+          <p>{draft.description}</p>
+          <div className="rb-actions">
+            <button type="button" className="rb-secondary" onClick={() => { setTitle(draft.title); setDescription(draft.description); setDraft(null); }}>Usar borrador</button>
+            <button type="button" className="rb-secondary" onClick={() => setDraft(null)}>Descartar</button>
+          </div>
+        </div>}
+      </div>
+      <label>Título<input name="title" value={title} onChange={event => setTitle(event.target.value)} required maxLength={120} /></label>
       <label>Barrio, playa o sector de Cartagena<input name="zone" required maxLength={120} /></label>
       {kind !== 'support' && <div className="rb-grid">
         <label>Tipo de plástico<select name="material">{plastics.map(value => <option key={value}>{value}</option>)}</select></label>
         <label>Cantidad aproximada (kg)<input name="kg" required type="number" min="0.01" step="0.01" /></label>
       </div>}
-      <label>Detalle visible para la comunidad<textarea name="description" required maxLength={600} placeholder="Describe qué necesitas u ofreces. Evita incluir datos personales." /></label>
       <label>Instrucciones privadas de coordinación<textarea name="meeting" required maxLength={600} placeholder="Indica un horario y un punto público seguro. Se comparte con quien coordine contigo." /></label>
-      <button className="rb-primary" disabled={busy}>Publicar</button>
+      <button className="rb-primary" disabled={busy || drafting}>Publicar</button>
     </form>}
     <div className="rb-actions" role="group" aria-label="Filtrar solicitudes comunitarias">
       {filters.filter(([key]) => key !== 'own' || profile === 'citizen').map(([key, label]) => <button type="button" className="rb-secondary" aria-pressed={filter === key} key={key} onClick={() => setFilter(key)}>{label}</button>)}

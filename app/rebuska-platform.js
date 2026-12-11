@@ -566,10 +566,10 @@ export default function RebuskaPlatform() {
         </section>
       </>}
       {session && ready && layout && currentView === 'Mis operaciones' && <>
-        {citizen && area === 'records' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} onReport={() => openWorkspaceAction('report')} />}
+        {citizen && area === 'records' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} token={session.access_token} onReport={() => openWorkspaceAction('report')} />}
         {citizen ? (area === 'records' && <CitizenHeader onReport={() => openWorkspaceAction('report')} onMap={() => go('Mapa de recuperación')} />) :
           <WorkspaceHeader layout={layout} area={area} onArea={setSelectedArea} onAction={openWorkspaceAction} />}
-        {area === 'community' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} />}
+        {area === 'community' && <Community posts={state.community ?? []} profile={profile} mutate={mutate} token={session.access_token} />}
         {profile === 'citizen' && area !== 'community' && <CitizenReports reports={myReports} notices={notices} area={area}
           onReport={() => openWorkspaceAction('report')} onRead={() => mutate('read')}
           onFocus={report => { go('Mapa de recuperación'); setMapReport(report); }} />}

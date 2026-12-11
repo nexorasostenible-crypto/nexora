@@ -549,3 +549,7 @@
 @media (max-width: 660px) {
   .rb-app .rb-header .rb-role-menu > summary { max-width: 48vw; padding-inline: 6px; gap: 4px; font-size: .8rem; }
 }
+
+.rb-community-assist { display: grid; gap: 8px; justify-items: start; }
+.rb-community-assist .rb-community-coordination { width: 100%; }
+.rb-community-assist .rb-actions { margin-top: 8px; }
