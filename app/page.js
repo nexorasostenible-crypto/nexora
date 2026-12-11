@@ -505,9 +505,9 @@ export default function Home() {
     <aside className="sidebar nexora-sidebar">
       <button className="brand" onClick={() => go(portalId ? 'Mi ecosistema' : 'Inicio')} aria-label="NEXORA, inicio"><Mark small /><span>NEXORA</span></button>
       <p className="sidebar-tagline">Motor inteligente de oportunidades sostenibles</p>
-      <nav aria-label="Navegación principal">{destinations.map(([label, Icon]) =>
+      <nav aria-label="Navegación principal">{(portalId?[["",destinations]]:[["Principal",destinations.filter(([k])=>["Inicio","Mi ecosistema"].includes(k))],["Economía circular",destinations.filter(([k])=>["NEXORA Circular","NEXORA Scan","Circular IA","Trazabilidad"].includes(k))],["Herramientas",destinations.filter(([k])=>["Buscar","Generar","Conectar","Simular","Monitorear","Escanea y ahorra"].includes(k))],["Negocio",destinations.filter(([k])=>k==="NEXORA Business")]]).map(([group,items])=><div key={group} style={{display:"grid",gap:3,marginBottom:10}}>{group&&<small style={{padding:"6px 12px",color:"#cbbba9",fontSize:11,letterSpacing:".06em",textTransform:"uppercase"}}>{group}</small>}{items.map(([label, Icon]) =>
         <button key={label} onClick={() => go(label)} aria-current={label === view ? 'page' : undefined} className={label === view ? 'active' : ''}><Icon size={19} aria-hidden="true" /><span>{label === 'Mi ecosistema' && !portalId ? 'Mis ecosistemas' : label}</span></button>
-      )}</nav>
+      )}</div>)}</nav>
       <LegalNotice key={userId || "guest"} session={session} cloud={cloud} accepted={legalAccepted} onAccepted={setLegalAcceptedUser}/><div className="side-foot"><Globe2 size={15} /> ECONOVA 2026</div>
     </aside>
     {!(isHotelDemo && view === 'Mi ecosistema') && <BottomNavigation label="Navegación móvil de NEXORA" current={view} onSelect={go}
