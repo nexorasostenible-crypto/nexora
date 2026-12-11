@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Handshake, MapPin, Plus, Sparkles } from 'lucide-react';
+import CommunityExampleCards from './rebuska-community-examples';
 import PhotoField from './rebuska-photo-field';
 import { canTakeCommunity, communityKinds, plastics, roles } from '../lib/rebuska-operations.mjs';
 
@@ -82,7 +83,7 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
     }
   }
 
-  const shown = posts.filter(post => filter === 'open' ? post.status === 'open' && !post.own : post[filter]);
+  const shown = posts.filter(post => filter === 'open' ? post.status === 'open' : post[filter]);
   const empty = { open: 'No hay solicitudes comunitarias abiertas en este momento.', own: 'Todavía no has publicado solicitudes ni ofrecido material.', joined: 'Aquí aparecerán las publicaciones en las que participes.' };
 
   async function publish(event) {
@@ -109,7 +110,6 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
     <div className="rb-between rb-citizen-tracking-head">
       <h2><Handshake size={23} aria-hidden="true" /> {onReport ? 'Publicaciones de la comunidad' : 'Solicitudes y aliados'}</h2>
       <div className="rb-actions">
-      {onReport && <a className="rb-secondary" href="/ejemplo-ciudadano">Ver ejemplo</a>}
       {onReport && <button className="rb-secondary" onClick={onReport}><MapPin size={17} aria-hidden="true" /> Reportar plástico</button>}
       {profile === 'citizen' && <button className="rb-primary" onClick={() => { if (publishing) setPhoto(''); setPublishing(!publishing); }} disabled={photoPending} aria-expanded={publishing}><Plus size={17} aria-hidden="true" /> {publishing ? 'Cerrar formulario' : 'Nueva publicación'}</button>}
       </div>
@@ -151,6 +151,8 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
       <article className="rb-card"><h3>Recicladores y empresas</h3><p>Los recicladores pueden aportar o retirar material. Las empresas participan según su perfil de generador o transformador.</p></article>
     </div> : shown.length
       ? <div className="rb-grid">{shown.map(post => <CommunityPost key={post.id} post={post} profile={profile} mutate={mutate} />)}</div>
-      : <p className="rb-empty">{empty[filter]}</p>}
+      : (filter === 'open' && profile === 'citizen' && !publishing)
+        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards /></div>
+        : <p className="rb-empty">{empty[filter]}</p>}
   </section>;
 }
