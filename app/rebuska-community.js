@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Handshake, MapPin, Plus, Sparkles } from 'lucide-react';
 import CommunityExampleCards from './rebuska-community-examples';
+import ListingDetail, { listingTerms } from './rebuska-listing-detail';
 import PhotoField from './rebuska-photo-field';
 import { canTakeCommunity, communityKinds, plastics, roles } from '../lib/rebuska-operations.mjs';
 
@@ -22,11 +23,12 @@ function CommunityPost({ post, profile, mutate }) {
     }
   }
 
+  const location = post.zone + (post.material ? ' · ' + post.kg + ' kg de ' + post.material : '');
   return <article className="rb-card rb-community-post">
-    {post.photo && <img className="rb-community-image" src={post.photo} alt={'Foto de la publicación: ' + post.title} loading="lazy" />}
     <div className="rb-between"><small>{communityKinds[post.kind].title}</small><span className="rb-tag">{labels[post.status]}</span></div>
-    <h3>{post.title}</h3>
-    <p className="rb-community-zone"><MapPin size={16} aria-hidden="true" /> {post.zone}{post.material && ' · ' + post.kg + ' kg de ' + post.material}</p>
+    <p className="rb-community-zone"><MapPin size={16} aria-hidden="true" /> {location}</p>
+    <strong>{listingTerms(post.kind)}</strong>
+    <ListingDetail title={post.title} photo={post.photo} alt={post.title} kind={post.kind} details={location} onClose={() => setResponding(false)}>
     <p>{post.description}</p>
     {(post.own || post.joined) && <div className="rb-community-coordination">
       <strong>Coordinación privada</strong>
@@ -47,11 +49,13 @@ function CommunityPost({ post, profile, mutate }) {
         </form>
         : <button className="rb-primary" onClick={() => setResponding(true)}>{communityKinds[post.kind].action}</button>
     )}
+    </ListingDetail>
   </article>;
 }
 
 export default function Community({ posts, profile, mutate, onReport, token, initialPublishing = false }) {
   const [filter, setFilter] = useState('open');
+  const [sampleTaken, setSampleTaken] = useState(false);
   const [publishing, setPublishing] = useState(initialPublishing);
   const [kind, setKind] = useState('need');
   const [busy, setBusy] = useState(false);
@@ -164,7 +168,7 @@ export default function Community({ posts, profile, mutate, onReport, token, ini
     </div> : shown.length
       ? <div className="rb-grid">{shown.map(post => <CommunityPost key={post.id} post={post} profile={profile} mutate={mutate} />)}</div>
       : (profile === 'citizen' && !publishing)
-        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards view={filter} /></div>
+        ? <div className="rb-section"><small>Datos de prueba</small><CommunityExampleCards view={filter} taken={sampleTaken} onAccept={() => { setSampleTaken(true); setFilter('joined'); }} /></div>
         : <p className="rb-empty">{empty[filter]}</p>}
   </section>;
 }

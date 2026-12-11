@@ -562,5 +562,12 @@
 .rb-example-cases .rb-tag { display: inline-flex; align-items: center; gap: 5px; justify-self: start; background: #f5eadd; color: #6d4329; }
 .rb-example-cases .rb-tag[data-complete=true] { background: #e3f4e9; color: #185740; }
 
-.rb-example-photo { margin: 0; }
 .rb-community-image { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 9px; }
+
+.rb-app .rb-listing-title { grid-row: 3; justify-self: start; padding: 0; border: 0; background: transparent; color: #14382e; text-align: left; font-weight: 800; font-size: 1.15rem; }
+.rb-app .rb-listing-title:hover { color: #08715a; text-decoration: underline; }
+.rb-listing-dialog { width: min(680px, calc(100% - 24px)); max-height: 88vh; padding: clamp(14px, 3vw, 27px); border: 1px solid var(--rb-border); border-radius: 16px; background: white; color: var(--rb-ink); }
+.rb-listing-dialog[open] { display: grid; gap: 13px; }
+.rb-listing-dialog::backdrop { background: #112c24a6; }
+.rb-listing-dialog img { width: 100%; max-height: 46vh; object-fit: contain; background: #eef5f0; border-radius: 9px; }
+.rb-app .rb-listing-photo { grid-row: 1; display: block; width: 100%; padding: 0; border: 0; border-radius: 9px; background: transparent; }
