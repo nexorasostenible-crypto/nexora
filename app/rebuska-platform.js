@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowRight, Bell, LocateFixed, Search } from 'lucide-react';
+import { ArrowRight, Bell, LocateFixed, Search, MapPin, Package, CreditCard, ChartNoAxesColumnIncreasing } from 'lucide-react';
 import AccountAdmin from './rebuska-account-admin';
 import RebuskaCarousel from './rebuska-carousel';
 import LegalNotice from './legal-notice';
@@ -363,6 +363,7 @@ export default function RebuskaPlatform() {
     ['Ingresos registrados', money(metrics.income)], ['Solicitudes completadas', metrics.completed],
     ['Empresas con solicitudes', metrics.companies], ['Acopios colaborativos', metrics.pooled],
   ];
+  const openPurchases = state.requests.filter(request => request.operation === 'Venta' && request.status === 'open' && !expired(request.deadline));
   const requests = state.requests.filter((request) => !query || (request.material + ' ' + request.destination + ' ' + request.quality).toLowerCase().includes(query));
   const myReports = state.reports.filter((report) => profile === 'admin' || report.actor === actor || report.assignee === actor);
   const myRequests = state.requests.filter((request) => profile === 'admin' || request.actor === actor || request.pledges.some((pledge) => pledge.actor === actor) || (profile === 'logistics' && progress(request).committed === request.kg));
@@ -389,12 +390,12 @@ export default function RebuskaPlatform() {
       <nav className="rb-nav" aria-label="Navegación principal">{pages.map((destination) => <button type="button" key={destination} aria-current={view === destination ? 'page' : undefined} onClick={() => go(destination)}>{destination}</button>)}</nav>
     </header>
     <main className="rb-main">
-      {!session && <div className="rb-access"><p>Accede con tu cuenta para consultar el mapa, operar lotes o atender en un punto REBUSKA.</p><div className="rb-actions"><a className="rb-primary" href="/cuenta">Iniciar sesión</a><a className="rb-secondary" href="/cuenta?modo=solicitud">Solicitar cuenta</a></div></div>}
+      {!session && view !== 'Inicio' && <div className="rb-access"><p>Accede con tu cuenta para consultar el mapa, operar lotes o atender en un punto REBUSKA.</p><div className="rb-actions"><a className="rb-primary" href="/cuenta">Iniciar sesión</a><a className="rb-secondary" href="/cuenta?modo=solicitud">Solicitar cuenta</a></div></div>}
       {feedback && <p className={feedback.error ? 'rb-warning' : 'rb-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
       {view === 'Inicio' && <>
         <section className="rb-banner rb-banner-editorial">
           <div className="rb-banner-copy"><h1>El plástico tiene una segunda oportunidad</h1>
-          <p>Conectamos el plástico recuperado con nuevas oportunidades.</p>
+          <p>Conectamos el plástico recuperado en Cartagena con recicladores, centros de acopio y empresas transformadoras.</p>
           <div className="rb-actions">
             <button className="rb-primary" onClick={() => {
               if (!ready) { window.location.assign('/cuenta'); return; }
@@ -404,18 +405,49 @@ export default function RebuskaPlatform() {
           </div>
           </div><RebuskaCarousel />
         </section>
-        <section className="rb-section"><div className="rb-between"><h2>Puntos de recuperación recientes</h2><button className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Ver mapa</button></div>
-          {!state.reports.length && <p>Aún no hay puntos reportados registrados.</p>}
-          <div className="rb-grid">{state.reports.slice(0, 3).map((report) => <article className="rb-card" key={report.id}>
-            {report.photo && <img className="rb-card-photo" src={report.photo} alt={'Plástico en ' + report.location} />}
-            <h3>{report.location}</h3><small>{statuses[report.status]} · ≈ {units(report.kg)}</small>
-          </article>)}</div>
+        <section className="rb-section rb-home-section" aria-labelledby="rb-participate-title">
+          <h2 id="rb-participate-title">¿Cómo quieres participar?</h2>
+          <div className="rb-paths">
+            <article className="rb-path">
+              <span className="rb-path-icon"><MapPin size={23} aria-hidden="true" /></span>
+              <h3>Recuperar plástico</h3>
+              <p>Consulta el mapa para ubicar reportes en playas, canales y zonas turísticas.</p>
+              <button type="button" onClick={() => go('Mapa de recuperación')}>Explorar el mapa <ArrowRight size={16} aria-hidden="true" /></button>
+            </article>
+            <article className="rb-path">
+              <span className="rb-path-icon"><Package size={23} aria-hidden="true" /></span>
+              <h3>Ofrecer o comprar plástico</h3>
+              <p>Publica excedentes o encuentra material para una solicitud industrial.</p>
+              <button type="button" onClick={() => go('Mercado del plástico')}>Abrir el mercado <ArrowRight size={16} aria-hidden="true" /></button>
+            </article>
+            <article className="rb-path">
+              <span className="rb-path-icon"><CreditCard size={23} aria-hidden="true" /></span>
+              <h3>REBUSKA Puntos</h3>
+              <p>La tarjeta física permite consultar puntos y canjear recompensas en un centro autorizado.</p>
+              {operator || profile === 'admin' ? <button type="button" onClick={() => go('Mis operaciones')}>Abrir atención presencial <ArrowRight size={16} aria-hidden="true" /></button> :
+                <details><summary>Cómo funciona la tarjeta</summary><p>El operador registra al reciclador presencialmente. Basta presentar la tarjeta para consultar el saldo o solicitar un canje.</p></details>}
+            </article>
+          </div>
         </section>
-        <section className="rb-section"><h2>Solicitudes de compra</h2>
-          {!state.requests.some((request) => request.operation === 'Venta' && request.status === 'open') && <p>Aún no hay solicitudes de compra abiertas registrados.</p>}
-          <div className="rb-grid">{state.requests.filter((request) => request.operation === 'Venta' && request.status === 'open').slice(0, 3).map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} />)}</div>
+        {ready && <section className="rb-section rb-home-section" aria-labelledby="rb-activity-title">
+          <h2 id="rb-activity-title">Actividad reciente</h2>
+          <div className="rb-activity-grid">
+            <article className="rb-card rb-activity"><div className="rb-between"><h3>Puntos de recuperación</h3><button className="rb-secondary" onClick={() => go('Mapa de recuperación')}>Ver mapa</button></div>
+              {state.reports.length ? <ul>{state.reports.slice(0, 3).map(report => <li key={report.id}><strong>{report.location}</strong><small>{statuses[report.status]} · ≈ {units(report.kg)}</small></li>)}</ul> :
+                <p className="rb-empty">Aquí aparecerán los puntos a medida que se registren reportes.</p>}
+            </article>
+            <article className="rb-card rb-activity"><div className="rb-between"><h3>Solicitudes de compra</h3><button className="rb-secondary" onClick={() => go('Mercado del plástico')}>Ver mercado</button></div>
+              {openPurchases.length ? <ul>{openPurchases.slice(0, 3).map(request => <li key={request.id}><strong>{request.material} · {units(request.kg)}</strong><small>{money(request.price)}/kg · {request.destination}</small></li>)}</ul> :
+                <p className="rb-empty">Aquí aparecerán las solicitudes de compra vigentes de las empresas transformadoras.</p>}
+            </article>
+          </div>
+        </section>}
+        <section className="rb-impact-panel" aria-labelledby="rb-impact-title">
+          <div className="rb-impact-title"><ChartNoAxesColumnIncreasing size={25} aria-hidden="true" /><h2 id="rb-impact-title">Impacto de la recuperación</h2></div>
+          {ready ? <div className="rb-impact-grid">{metricRows.map(([label, value]) => <div key={label}><strong>{value}</strong><small>{label}</small></div>)}</div> :
+            <><p>{session ? 'Los indicadores se mostrarán cuando el registro esté disponible.' : 'Consulta cuánto plástico se ha recuperado, qué llegó a la industria y qué ingresos se han registrado.'}</p>
+              {!session && <a className="rb-impact-link" href="/cuenta">Iniciar sesión para ver indicadores <ArrowRight size={16} aria-hidden="true" /></a>}</>}
         </section>
-        <section className="rb-section"><h2>Impacto de la recuperación</h2><div className="rb-metrics">{metricRows.map(([label, value]) => <article className="rb-card" key={label}><strong>{value}</strong><small>{label}</small></article>)}</div></section>
       </>}
       {operator && activeMember && view !== 'Mis operaciones' && <p className="rb-success">Atención activa: {activeMember.code}. <button className="rb-secondary" onClick={() => go('Mis operaciones')}>Volver a la tarjeta</button></p>}
       {view === 'Mapa de recuperación' && <Recovery state={state} actor={actor} mutate={mutate} session={session} query={query} reporting={reporting} setReporting={setReporting} />}
@@ -457,6 +489,9 @@ export default function RebuskaPlatform() {
         {myRequests.length > 0 && <section className="rb-section"><h2>Acopios, entregas y resultados</h2><div className="rb-grid">{myRequests.map((request) => <RequestCard key={request.id} request={request} state={state} actor={actor} role={profile} mutate={mutate} operator={operator} operations />)}</div></section>}
       </>}
     </main>
-    <footer className="rb-footer"><LegalNotice /><span>REBUSKA · Cartagena</span></footer>
+    <footer className="rb-site-footer"><div className="rb-footer">
+      <div><strong>REBUSKA</strong><p>Recuperación y aprovechamiento del plástico en Cartagena.</p></div>
+      <div className="rb-actions">{!session && <a href="/cuenta?modo=solicitud">Solicitar cuenta</a>}<LegalNotice /></div>
+    </div></footer>
   </div>;
 }
